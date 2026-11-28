@@ -1,3 +1,5 @@
+using NexaHR.Application.Interfaces.Offers;
+using NexaHR.Infrastructure.Services.Offers;
 using NexaHR.Infrastructure.Services.CvAiAnalysis;
 using NexaHR.Application.Interfaces.CvAiAnalysis;
 using NexaHR.Application.Interfaces.CvMatching;
@@ -156,6 +158,19 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     NexaHR.Application.Interfaces.Interviews.IInterviewService,
     NexaHR.Infrastructure.Services.Interviews.InterviewService>();
+
+// Package 3: Offer Management (API-105 to API-110).
+builder.Services.AddScoped<OfferService>();
+
+builder.Services.AddScoped<IOfferService>(
+    services => services.GetRequiredService<OfferService>());
+
+// Enable automatic offer expiry after database deployment.
+if (builder.Configuration.GetValue<bool>(
+        "Offers:ExpiryWorkerEnabled"))
+{
+    builder.Services.AddHostedService<OfferExpiryWorker>();
+}
 
 var app = builder.Build();
 

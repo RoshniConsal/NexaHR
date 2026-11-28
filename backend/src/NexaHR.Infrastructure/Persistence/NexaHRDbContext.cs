@@ -1,6 +1,8 @@
 using NexaHR.Infrastructure.Persistence.Configurations.Employees;
 using NexaHR.Infrastructure.Persistence.Configurations.Policies;
 using NexaHR.Infrastructure.Persistence.Configurations.Interviews;
+using NexaHR.Infrastructure.Persistence.Configurations.Offers;
+using NexaHR.Domain.Constants;
 using NexaHR.Infrastructure.Persistence.Configurations.CvReviews;
 using NexaHR.Infrastructure.Persistence.Configurations.CvMatching;
 using Microsoft.AspNetCore.Identity;
@@ -132,6 +134,149 @@ public class NexaHRDbContext
 
     public DbSet<InterviewRating> InterviewRatings =>
         Set<InterviewRating>();
+
+    public DbSet<Offer> Offers =>
+        Set<Offer>();
+
+    public DbSet<OfferVersion> OfferVersions =>
+        Set<OfferVersion>();
+
+    public DbSet<OfferResponse> OfferResponses =>
+        Set<OfferResponse>();
+
+    public DbSet<OfferLifecycleEvent> OfferLifecycleEvents =>
+        Set<OfferLifecycleEvent>();
+
+    private void EnsureOfferHistoryImmutable()
+    {
+        ChangeTracker.DetectChanges();
+
+        if (ChangeTracker.Entries<Offer>()
+            .Any(x => x.State == EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Offers must be retained.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<Offer>())
+        {
+            if (entry.State != EntityState.Modified)
+                continue;
+
+            if (entry.Properties.Any(p =>
+                p.IsModified &&
+                p.Metadata.Name != nameof(Offer.CurrentVersion) &&
+                p.Metadata.Name != nameof(Offer.UpdatedAtUtc) &&
+                p.Metadata.Name != nameof(Offer.RowVersion)))
+            {
+                throw new InvalidOperationException(
+                    "Offer identity cannot be changed.");
+            }
+
+            var previousVersion = entry
+                .Property(x => x.CurrentVersion).OriginalValue;
+
+            if (entry.Entity.CurrentVersion < previousVersion ||
+                entry.Entity.CurrentVersion > previousVersion + 1)
+            {
+                throw new InvalidOperationException(
+                    "Invalid offer version progression.");
+            }
+        }
+
+        if (ChangeTracker.Entries<OfferResponse>().Any(x =>
+                x.State == EntityState.Modified ||
+                x.State == EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Offer responses cannot be modified or deleted.");
+        }
+
+        if (ChangeTracker.Entries<OfferLifecycleEvent>().Any(x =>
+                x.State == EntityState.Modified ||
+                x.State == EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Offer lifecycle history is immutable.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<OfferVersion>())
+        {
+            if (entry.State == EntityState.Deleted)
+            {
+                throw new InvalidOperationException(
+                    "Issued offer versions must be retained.");
+            }
+
+            if (entry.State == EntityState.Added)
+            {
+                if (entry.Entity.Status != OfferStatuses.AwaitingResponse ||
+                    entry.Entity.StatusChangedAtUtc.HasValue)
+                {
+                    throw new InvalidOperationException(
+                        "New offers must await a Candidate response.");
+                }
+
+                continue;
+            }
+
+            if (entry.State != EntityState.Modified)
+                continue;
+
+            var invalidChanges = entry.Properties.Any(p =>
+                p.IsModified &&
+                p.Metadata.Name != nameof(OfferVersion.Status) &&
+                p.Metadata.Name != nameof(OfferVersion.StatusChangedAtUtc) &&
+                p.Metadata.Name != nameof(OfferVersion.RowVersion));
+
+            if (invalidChanges)
+            {
+                throw new InvalidOperationException(
+                    "Issued offer terms cannot be changed.");
+            }
+
+            var previousStatus = entry
+                .Property(x => x.Status).OriginalValue;
+
+            var nextStatus = entry.Entity.Status;
+
+            var allowedTransition =
+                (previousStatus == OfferStatuses.AwaitingResponse &&
+                    nextStatus is (
+                        OfferStatuses.Accepted or
+                        OfferStatuses.Declined or
+                        OfferStatuses.Expired or
+                        OfferStatuses.Withdrawn or
+                        OfferStatuses.Superseded or
+                        OfferStatuses.ApplicationWithdrawn))
+                ||
+                (previousStatus == OfferStatuses.Accepted &&
+                    nextStatus == OfferStatuses.ApplicationWithdrawn);
+
+            if (!allowedTransition ||
+                !entry.Entity.StatusChangedAtUtc.HasValue)
+            {
+                throw new InvalidOperationException(
+                    "Invalid offer status transition.");
+            }
+
+            var matchingEvent = ChangeTracker
+                .Entries<OfferLifecycleEvent>()
+                .Any(x =>
+                    x.State == EntityState.Added &&
+                    x.Entity.OfferVersionId == entry.Entity.Id &&
+                    x.Entity.PreviousStatus == previousStatus &&
+                    x.Entity.NewStatus == nextStatus &&
+                    x.Entity.CreatedAtUtc ==
+                        entry.Entity.StatusChangedAtUtc);
+
+            if (!matchingEvent)
+            {
+                throw new InvalidOperationException(
+                    "Offer status changes require lifecycle history.");
+            }
+        }
+    }
 
     private void EnsureInterviewHistoryImmutable()
     {
@@ -682,6 +827,7 @@ public class NexaHRDbContext
         EnsureEmploymentHistoryImmutable();
         EnsurePolicyHistoryImmutable();
         EnsureInterviewHistoryImmutable();
+        EnsureOfferHistoryImmutable();
         EnsureVacancyHistoryImmutable();
         EnsureApplicationHistoryImmutable();
         EnsureCvHistoryImmutable();
@@ -700,6 +846,7 @@ public class NexaHRDbContext
         EnsureEmploymentHistoryImmutable();
         EnsurePolicyHistoryImmutable();
         EnsureInterviewHistoryImmutable();
+        EnsureOfferHistoryImmutable();
         EnsureVacancyHistoryImmutable();
         EnsureApplicationHistoryImmutable();
         EnsureCvHistoryImmutable();
@@ -752,6 +899,10 @@ public class NexaHRDbContext
         builder.ApplyConfiguration(new VacancyDecisionConfiguration());
 
         builder.ApplyConfiguration(new InterviewRoundConfiguration());
+        builder.ApplyConfiguration(new OfferConfiguration());
+        builder.ApplyConfiguration(new OfferVersionConfiguration());
+        builder.ApplyConfiguration(new OfferResponseConfiguration());
+        builder.ApplyConfiguration(new OfferLifecycleEventConfiguration());
         builder.ApplyConfiguration(new InterviewScheduleHistoryConfiguration());
         builder.ApplyConfiguration(new InterviewFeedbackConfiguration());
         builder.ApplyConfiguration(new InterviewRatingConfiguration());

@@ -389,7 +389,31 @@ public sealed class AuditWriter : IAuditWriter
             reasonCode is null &&
             action == "InterviewCancelledByWithdrawal";
 
-        if (!isAllowedEvent &&
+        var isOfferEvent =
+            module == "Recruitment" &&
+            entityType == "OfferVersion" &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            (
+                (role == AppRoles.HRManager &&
+                 action is
+                    ("OfferIssued" or
+                     "OfferReissued" or
+                     "OfferWithdrawn"))
+                ||
+                (role == AppRoles.Candidate &&
+                 action is
+                    ("OfferAccepted" or
+                     "OfferDeclined" or
+                     "OfferInvalidatedByWithdrawal"))
+                ||
+                (role == "System" &&
+                 action == "OfferExpired")
+            );
+
+        if (!isOfferEvent &&
+            !isAllowedEvent &&
             !isInterviewEvent &&
             !isInterviewWithdrawalEvent &&
             !isWorkEmailEvent &&
