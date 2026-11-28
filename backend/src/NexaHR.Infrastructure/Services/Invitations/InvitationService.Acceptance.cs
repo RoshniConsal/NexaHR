@@ -138,6 +138,14 @@ public sealed partial class InvitationService
                 "Invitation is unavailable.");
         }
 
+        if (await IsWorkEmailUnavailableAsync(
+                invitation.NormalizedEmail))
+        {
+            return AcceptFail(
+                "invalid_invitation",
+                "Invitation is unavailable.");
+        }
+
         // Existing verified identity.
         if (user is not null)
         {

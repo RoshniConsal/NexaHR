@@ -346,6 +346,84 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NexaHR.Domain.Entities.ApplicationWorkEmailVerification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ConfirmedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NormalizedProposedEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid>("OfferVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProposedEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId")
+                        .IsUnique()
+                        .HasFilter("[RevokedAtUtc] IS NULL AND [ConsumedAtUtc] IS NULL");
+
+                    b.HasIndex("NormalizedProposedEmail");
+
+                    b.HasIndex("OfferVersionId");
+
+                    b.HasIndex("RequestedByUserId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("ApplicationWorkEmailVerifications", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ApplicationWorkEmailVerification_Confirmation", "[ConfirmedAtUtc] IS NULL OR ([ConfirmedAtUtc] >= [CreatedAtUtc] AND [ConfirmedAtUtc] < [ExpiresAtUtc])");
+
+                            t.HasCheckConstraint("CK_ApplicationWorkEmailVerification_Consumption", "[ConsumedAtUtc] IS NULL OR ([ConfirmedAtUtc] IS NOT NULL AND [RevokedAtUtc] IS NULL AND [ConsumedAtUtc] >= [ConfirmedAtUtc])");
+
+                            t.HasCheckConstraint("CK_ApplicationWorkEmailVerification_Expiry", "[ExpiresAtUtc] > [CreatedAtUtc]");
+
+                            t.HasCheckConstraint("CK_ApplicationWorkEmailVerification_Revocation", "[RevokedAtUtc] IS NULL OR [RevokedAtUtc] >= [CreatedAtUtc]");
+                        });
+                });
+
             modelBuilder.Entity("NexaHR.Domain.Entities.AuditEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1344,6 +1422,83 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                     b.ToTable("Employees", (string)null);
                 });
 
+            modelBuilder.Entity("NexaHR.Domain.Entities.EmployeeActivation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ActivatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ActivatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AllocatedOpeningNumber")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidateUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("IdempotencyKeyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("OfferVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("VacancyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("VacancyRevisionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("WorkEmailVerificationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId")
+                        .IsUnique();
+
+                    b.HasIndex("CandidateUserId")
+                        .IsUnique();
+
+                    b.HasIndex("EmployeeId")
+                        .IsUnique();
+
+                    b.HasIndex("OfferVersionId")
+                        .IsUnique();
+
+                    b.HasIndex("VacancyRevisionId");
+
+                    b.HasIndex("WorkEmailVerificationId")
+                        .IsUnique();
+
+                    b.HasIndex("ActivatedByUserId", "IdempotencyKeyHash")
+                        .IsUnique();
+
+                    b.HasIndex("VacancyId", "AllocatedOpeningNumber")
+                        .IsUnique();
+
+                    b.ToTable("EmployeeActivations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EmployeeActivation_OpeningNumber", "[AllocatedOpeningNumber] >= 1");
+                        });
+                });
+
             modelBuilder.Entity("NexaHR.Domain.Entities.EmploymentHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2134,6 +2289,126 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_OfferVersions_StatusTimestamp", "([Status] = 'AwaitingResponse' AND [StatusChangedAtUtc] IS NULL) OR ([Status] <> 'AwaitingResponse' AND [StatusChangedAtUtc] IS NOT NULL AND [StatusChangedAtUtc] >= [IssuedAtUtc])");
 
                             t.HasCheckConstraint("CK_OfferVersions_Version", "[Version] >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.OnboardingTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActivationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CompletedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CompletionNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("OwnerRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid?>("PolicyAcknowledgementId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PolicyVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("TaskKey")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("TaskType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("TaskVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivationId");
+
+                    b.HasIndex("AssignedUserId");
+
+                    b.HasIndex("CompletedByUserId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("PolicyAcknowledgementId");
+
+                    b.HasIndex("PolicyVersionId");
+
+                    b.HasIndex("EmployeeId", "Status");
+
+                    b.HasIndex("EmployeeId", "TaskKey", "TaskVersion")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerRole", "Status", "DueDate");
+
+                    b.ToTable("OnboardingTasks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OnboardingTask_Completion", "([Status] = 'Pending' AND [CompletedByUserId] IS NULL AND [CompletedAtUtc] IS NULL AND [CompletionNote] IS NULL) OR ([Status] = 'Completed' AND [CompletedByUserId] IS NOT NULL AND [CompletedAtUtc] IS NOT NULL AND [CompletedAtUtc] >= [CreatedAtUtc])");
+
+                            t.HasCheckConstraint("CK_OnboardingTask_OwnerRole", "[OwnerRole] IN ('Employee', 'HRManager')");
+
+                            t.HasCheckConstraint("CK_OnboardingTask_Ownership", "([TaskType] IN ('ProfileCompletion', 'PolicyAcknowledgement') AND [OwnerRole] = 'Employee' AND [AssignedUserId] IS NOT NULL) OR ([TaskType] IN ('EquipmentProvision', 'TeamInduction', 'ExternalAccountConfirmation') AND [OwnerRole] = 'HRManager')");
+
+                            t.HasCheckConstraint("CK_OnboardingTask_PolicyEvidence", "([Status] = 'Pending' AND [PolicyAcknowledgementId] IS NULL) OR ([Status] = 'Completed' AND ([TaskType] <> 'PolicyAcknowledgement' OR [PolicyAcknowledgementId] IS NOT NULL))");
+
+                            t.HasCheckConstraint("CK_OnboardingTask_PolicyVersion", "([TaskType] = 'PolicyAcknowledgement' AND [PolicyVersionId] IS NOT NULL) OR ([TaskType] <> 'PolicyAcknowledgement' AND [PolicyVersionId] IS NULL AND [PolicyAcknowledgementId] IS NULL)");
+
+                            t.HasCheckConstraint("CK_OnboardingTask_Status", "[Status] IN ('Pending', 'Completed')");
+
+                            t.HasCheckConstraint("CK_OnboardingTask_Type", "[TaskType] IN ('ProfileCompletion', 'PolicyAcknowledgement', 'EquipmentProvision', 'TeamInduction', 'ExternalAccountConfirmation')");
+
+                            t.HasCheckConstraint("CK_OnboardingTask_Version", "[TaskVersion] >= 1");
                         });
                 });
 
@@ -2936,6 +3211,27 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NexaHR.Domain.Entities.ApplicationWorkEmailVerification", b =>
+                {
+                    b.HasOne("NexaHR.Domain.Entities.CandidateApplication", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.OfferVersion", null)
+                        .WithMany()
+                        .HasForeignKey("OfferVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("NexaHR.Domain.Entities.AuthSession", b =>
                 {
                     b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
@@ -3203,6 +3499,57 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NexaHR.Domain.Entities.EmployeeActivation", b =>
+                {
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActivatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.CandidateApplication", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.OfferVersion", null)
+                        .WithMany()
+                        .HasForeignKey("OfferVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.Vacancy", null)
+                        .WithMany()
+                        .HasForeignKey("VacancyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.VacancyRevision", null)
+                        .WithMany()
+                        .HasForeignKey("VacancyRevisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.ApplicationWorkEmailVerification", null)
+                        .WithMany()
+                        .HasForeignKey("WorkEmailVerificationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("NexaHR.Domain.Entities.EmploymentHistory", b =>
                 {
                     b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
@@ -3434,6 +3781,47 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         .HasForeignKey("VacancyRevisionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.OnboardingTask", b =>
+                {
+                    b.HasOne("NexaHR.Domain.Entities.EmployeeActivation", null)
+                        .WithMany()
+                        .HasForeignKey("ActivationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CompletedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.PolicyAcknowledgement", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyAcknowledgementId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexaHR.Domain.Entities.HrPolicyVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("NexaHR.Domain.Entities.PolicyAcknowledgement", b =>

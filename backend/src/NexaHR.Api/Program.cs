@@ -172,6 +172,12 @@ if (builder.Configuration.GetValue<bool>(
     builder.Services.AddHostedService<OfferExpiryWorker>();
 }
 
+
+// Employee activation (API-111 to API-113).
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Activation.IEmployeeActivationService,
+    NexaHR.Infrastructure.Services.Activation.EmployeeActivationService>();
+
 var app = builder.Build();
 
 // Initialize configured application roles

@@ -31,6 +31,32 @@ public sealed partial class InvitationService
         _audit = audit;
     }
 
+    private async Task<bool> IsWorkEmailUnavailableAsync(
+        string normalizedEmail)
+    {
+        if (_db.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException(
+                "Email availability requires a transaction.");
+        }
+
+        var now = DateTime.UtcNow;
+
+        return await _db.Employees.AnyAsync(
+                x => x.NormalizedWorkEmail == normalizedEmail)
+            || await _db.WorkEmailVerifications.AnyAsync(
+                x => x.NormalizedProposedEmail == normalizedEmail
+                    && x.ConfirmedAtUtc == null
+                    && x.RevokedAtUtc == null
+                    && x.ExpiresAtUtc > now)
+            || await _db.ApplicationWorkEmailVerifications.AnyAsync(
+                x => x.NormalizedProposedEmail == normalizedEmail
+                    && x.RevokedAtUtc == null
+                    && x.ConsumedAtUtc == null
+                    && (x.ConfirmedAtUtc != null
+                        || x.ExpiresAtUtc > now));
+    }
+
     private async Task<ApplicationUser?> GetActorAsync(
         Guid actorId)
     {
@@ -228,6 +254,13 @@ public sealed partial class InvitationService
         if (string.IsNullOrWhiteSpace(normalizedEmail))
             return Fail("invalid_email", "Invalid email.");
 
+        if (await IsWorkEmailUnavailableAsync(normalizedEmail))
+        {
+            return Fail(
+                "account_conflict",
+                "Invitation cannot be issued for this account.");
+        }
+
         var pending = await _db.AccountInvitations
             .AnyAsync(i =>
                 i.NormalizedEmail == normalizedEmail &&
@@ -332,6 +365,14 @@ public sealed partial class InvitationService
         if (previous.AcceptedAtUtc.HasValue)
             return Fail("already_accepted",
                 "Accepted invitations cannot be reissued.");
+
+        if (await IsWorkEmailUnavailableAsync(
+                previous.NormalizedEmail))
+        {
+            return Fail(
+                "account_conflict",
+                "Invitation cannot be reissued.");
+        }
 
         var existing = await _users.FindByEmailAsync(
             previous.Email);

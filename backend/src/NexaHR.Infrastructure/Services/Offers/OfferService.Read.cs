@@ -349,6 +349,7 @@ public sealed partial class OfferService
 
         return Ok(new OfferDetailsResponse(
             offer.Id,
+            version.Id,
             application.Id,
             application.VacancyId,
             version.VacancyRevisionId,

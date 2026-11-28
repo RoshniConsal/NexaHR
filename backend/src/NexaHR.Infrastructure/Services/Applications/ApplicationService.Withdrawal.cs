@@ -263,6 +263,23 @@ public sealed partial class ApplicationService
             now,
             cancellationToken);
 
+        // Release pre-activation work email reservations.
+        // Preserve verification history and commit atomically
+        // with application withdrawal.
+
+        var activationVerifications =
+            await _db.ApplicationWorkEmailVerifications
+                .Where(x =>
+                    x.ApplicationId == application.Id
+                    && x.RevokedAtUtc == null
+                    && x.ConsumedAtUtc == null)
+                .ToListAsync(cancellationToken);
+
+        foreach (var verification in activationVerifications)
+        {
+            verification.RevokedAtUtc = now;
+        }
+
         _db.Entry(application)
             .Property(a => a.RowVersion)
             .OriginalValue = expectedVersion;
