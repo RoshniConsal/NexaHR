@@ -1049,7 +1049,158 @@ public sealed partial class ApplicationService : IApplicationService
         var previousStage = application.Stage;
         var targetStage = request.TargetStage;
 
-        if (!ApplicationStageTransitionRules.IsAllowed(
+        var isOfferReturnToReview =
+            targetStage == ApplicationStatuses.UnderReview &&
+            previousStage is (
+                ApplicationStatuses.OfferSent or
+                ApplicationStatuses.OfferDeclined);
+
+        if (isOfferReturnToReview)
+        {
+            if (reason is null)
+            {
+                return TransitionFailure(
+                    "stage_transition_reason_required",
+                    "A return-to-review reason is required.");
+            }
+
+            var offer = await _db.Offers
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    x => x.ApplicationId == application.Id,
+                    cancellationToken);
+
+            if (offer is null)
+            {
+                return TransitionFailure(
+                    "invalid_stage_transition",
+                    "Current offer history is unavailable.");
+            }
+
+            var versions = await _db.OfferVersions
+                .AsNoTracking()
+                .Where(x => x.OfferId == offer.Id)
+                .OrderBy(x => x.Version)
+                .ToListAsync(cancellationToken);
+
+            if (versions.Count == 0 ||
+                versions.Count != offer.CurrentVersion ||
+                versions.Where((x, index) =>
+                    x.Version != index + 1 ||
+                    x.VacancyRevisionId !=
+                        application.VacancyRevisionId ||
+                    !OfferStatuses.IsValid(x.Status)).Any() ||
+                versions.Take(versions.Count - 1).Any(x =>
+                    x.Status is OfferStatuses.AwaitingResponse
+                        or OfferStatuses.Accepted))
+            {
+                return TransitionFailure(
+                    "application_source_invalid",
+                    "Offer version history is inconsistent.");
+            }
+
+            var current = versions[^1];
+
+            // Require persisted terminal status.
+            // The expiry worker handles elapsed active offers.
+            if (current.Status is not (
+                    OfferStatuses.Expired or
+                    OfferStatuses.Withdrawn or
+                    OfferStatuses.Declined))
+            {
+                return TransitionFailure(
+                    "invalid_stage_transition",
+                    "The current offer must expire, be withdrawn or be declined before review.");
+            }
+
+            var declined =
+                current.Status == OfferStatuses.Declined;
+
+            if ((declined &&
+                 previousStage != ApplicationStatuses.OfferDeclined) ||
+                (!declined &&
+                 previousStage != ApplicationStatuses.OfferSent))
+            {
+                return TransitionFailure(
+                    "application_source_invalid",
+                    "Offer and application states are inconsistent.");
+            }
+
+            var response = await _db.OfferResponses
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    x => x.OfferVersionId == current.Id,
+                    cancellationToken);
+
+            if ((declined &&
+                 (response is null ||
+                  response.CandidateUserId !=
+                      application.CandidateUserId ||
+                  response.Decision !=
+                      OfferResponseDecisions.Decline ||
+                  !response.AcknowledgedTerms)) ||
+                (!declined && response is not null))
+            {
+                return TransitionFailure(
+                    "application_source_invalid",
+                    "Offer response history is inconsistent.");
+            }
+
+            var history = await _db.OfferLifecycleEvents
+                .AsNoTracking()
+                .Where(x => x.OfferVersionId == current.Id)
+                .OrderBy(x => x.Sequence)
+                .ToListAsync(cancellationToken);
+
+            var expectedAction = current.Status switch
+            {
+                OfferStatuses.Expired =>
+                    OfferLifecycleActions.Expired,
+                OfferStatuses.Withdrawn =>
+                    OfferLifecycleActions.Withdrawn,
+                _ => OfferLifecycleActions.Declined
+            };
+
+            if (history.Count != 2 ||
+                history[0].Sequence != 1 ||
+                history[0].Action != OfferLifecycleActions.Issued ||
+                history[0].NewStatus != OfferStatuses.AwaitingResponse ||
+                history[1].Sequence != 2 ||
+                history[1].Action != expectedAction ||
+                history[1].PreviousStatus != OfferStatuses.AwaitingResponse ||
+                history[1].NewStatus != current.Status ||
+                history[1].CreatedAtUtc < history[0].CreatedAtUtc ||
+                current.StatusChangedAtUtc != history[1].CreatedAtUtc)
+            {
+                return TransitionFailure(
+                    "application_source_invalid",
+                    "Offer lifecycle history is inconsistent.");
+            }
+
+            var latestStage = await _db.ApplicationStageEvents
+                .AsNoTracking()
+                .Where(x => x.ApplicationId == application.Id)
+                .OrderByDescending(x => x.AtUtc)
+                .ThenByDescending(x => x.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (latestStage is null ||
+                latestStage.ToStage != previousStage ||
+                latestStage.AtUtc > DateTime.UtcNow ||
+                await _db.ApplicationStageEvents.AnyAsync(
+                    x => x.ApplicationId == application.Id &&
+                         (x.ToStage == ApplicationStatuses.Hired ||
+                          x.ToStage == ApplicationStatuses.Withdrawn),
+                    cancellationToken))
+            {
+                return TransitionFailure(
+                    "application_source_invalid",
+                    "Application stage history is inconsistent.");
+            }
+        }
+
+        if (!isOfferReturnToReview &&
+            !ApplicationStageTransitionRules.IsAllowed(
                 previousStage,
                 targetStage))
         {

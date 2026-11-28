@@ -179,16 +179,21 @@ public sealed partial class ApplicationService
                 "The application cannot be withdrawn in its current stage.");
         }
 
-        // Interview cancellation is integrated below.
-        // Offer cancellation remains fail-closed until
-        // the offer lifecycle is implemented.
-        if (previousStage is
-            ApplicationStatuses.OfferSent or
-            ApplicationStatuses.OfferAccepted)
+        // Retain fail-closed protection for previously hired
+        // applications and inconsistent offer history.
+        var hasHiredStageHistory =
+            await _db.ApplicationStageEvents
+                .AsNoTracking()
+                .AnyAsync(
+                    e => e.ApplicationId == application.Id &&
+                         e.ToStage == ApplicationStatuses.Hired,
+                    cancellationToken);
+
+        if (hasHiredStageHistory)
         {
             return WithdrawalFailure(
-                "withdrawal_dependencies_unavailable",
-                "Withdrawal requires offer cancellation integration.");
+                "application_withdrawal_not_allowed",
+                "A previously hired application cannot be withdrawn.");
         }
 
         var hasOfferStageHistory =
@@ -199,16 +204,18 @@ public sealed partial class ApplicationService
                          (
                              e.ToStage == ApplicationStatuses.OfferSent ||
                              e.ToStage == ApplicationStatuses.OfferAccepted ||
-                             e.ToStage == ApplicationStatuses.Hired ||
                              e.ToStage == ApplicationStatuses.OfferDeclined
                          ),
                     cancellationToken);
 
-        if (hasOfferStageHistory)
+        if (hasOfferStageHistory &&
+            !await _db.Offers.AnyAsync(
+                x => x.ApplicationId == application.Id,
+                cancellationToken))
         {
             return WithdrawalFailure(
-                "withdrawal_dependencies_unavailable",
-                "Withdrawal requires offer cancellation integration.");
+                "application_source_invalid",
+                "Expected offer history is unavailable.");
         }
 
         // Confirm the current stage matches the latest history.
@@ -247,6 +254,14 @@ public sealed partial class ApplicationService
                 actorUserId,
                 now,
                 cancellationToken);
+
+        // Stage offer invalidation in the same transaction.
+        // Preserve all issued terms and recorded responses.
+        await StageOfferWithdrawalInvalidationAsync(
+            application,
+            actorUserId,
+            now,
+            cancellationToken);
 
         _db.Entry(application)
             .Property(a => a.RowVersion)

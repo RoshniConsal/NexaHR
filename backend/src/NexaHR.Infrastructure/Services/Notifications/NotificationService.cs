@@ -82,6 +82,35 @@ public sealed class NotificationService : INotificationService
                      _db.InterviewRounds.Any(round =>
                          round.Id == n.TargetId.Value &&
                          round.CreatedByUserId == actorId))
+                    ||
+                    (n.TargetType == "OfferVersion" &&
+                     n.TargetId.HasValue &&
+                     actorRoles.Any(role =>
+                         role == AppRoles.Candidate ||
+                         role == AppRoles.Employee) &&
+                     (n.Type == "OfferIssued" ||
+                      n.Type == "OfferReissued" ||
+                      n.Type == "OfferWithdrawn" ||
+                      n.Type == "OfferExpired") &&
+                     _db.OfferVersions.Any(version =>
+                         version.Id == n.TargetId.Value &&
+                         _db.Offers.Any(offer =>
+                             offer.Id == version.OfferId &&
+                             _db.CandidateApplications.Any(application =>
+                                 application.Id == offer.ApplicationId &&
+                                 application.CandidateUserId == actorId))))
+                    ||
+                    (n.TargetType == "OfferVersion" &&
+                     n.TargetId.HasValue &&
+                     actorRoles.Any(role =>
+                         role == AppRoles.HRManager) &&
+                     (n.Type == "OfferAcceptedForHr" ||
+                      n.Type == "OfferDeclinedForHr" ||
+                      n.Type == "OfferExpiredForHr" ||
+                      n.Type == "OfferInvalidatedForHr") &&
+                     _db.OfferVersions.Any(version =>
+                         version.Id == n.TargetId.Value &&
+                         version.IssuedByUserId == actorId))
                 ));
     }
 
