@@ -365,7 +365,33 @@ public sealed class AuditWriter : IAuditWriter
                   role == AppRoles.Employee))
             );
 
+        // Interview events contain safe metadata only.
+        var isInterviewEvent =
+            module == "Recruitment" &&
+            entityType == "InterviewRound" &&
+            role == AppRoles.HRManager &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            action is
+                ("InterviewScheduled" or
+                 "InterviewRescheduled" or
+                 "InterviewCancelled" or
+                 "InterviewFeedbackSaved" or
+                 "InterviewCompleted");
+
+        var isInterviewWithdrawalEvent =
+            module == "Recruitment" &&
+            entityType == "InterviewRound" &&
+            role == AppRoles.Candidate &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            action == "InterviewCancelledByWithdrawal";
+
         if (!isAllowedEvent &&
+            !isInterviewEvent &&
+            !isInterviewWithdrawalEvent &&
             !isWorkEmailEvent &&
             !isAiAnalysisEvent &&
             !isEmployeeUpdateEvent &&

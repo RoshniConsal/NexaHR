@@ -152,6 +152,11 @@ builder.Services.AddScoped<
     NexaHR.Application.Interfaces.Policies.IHrPolicyService,
     NexaHR.Infrastructure.Services.Policies.HrPolicyService>();
 
+// Package 3: Interview Management
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Interviews.IInterviewService,
+    NexaHR.Infrastructure.Services.Interviews.InterviewService>();
+
 var app = builder.Build();
 
 // Initialize configured application roles
