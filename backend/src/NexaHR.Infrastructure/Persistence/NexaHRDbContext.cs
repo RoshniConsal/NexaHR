@@ -1,5 +1,6 @@
 using NexaHR.Infrastructure.Persistence.Configurations.Employees;
 using NexaHR.Infrastructure.Persistence.Configurations.Policies;
+using NexaHR.Infrastructure.Persistence.Configurations.Interviews;
 using NexaHR.Infrastructure.Persistence.Configurations.CvReviews;
 using NexaHR.Infrastructure.Persistence.Configurations.CvMatching;
 using Microsoft.AspNetCore.Identity;
@@ -119,6 +120,90 @@ public class NexaHRDbContext
 
     public DbSet<PolicyAcknowledgement> PolicyAcknowledgements =>
         Set<PolicyAcknowledgement>();
+
+    public DbSet<InterviewRound> InterviewRounds =>
+        Set<InterviewRound>();
+
+    public DbSet<InterviewScheduleHistory> InterviewScheduleHistories =>
+        Set<InterviewScheduleHistory>();
+
+    public DbSet<InterviewFeedback> InterviewFeedbacks =>
+        Set<InterviewFeedback>();
+
+    public DbSet<InterviewRating> InterviewRatings =>
+        Set<InterviewRating>();
+
+    private void EnsureInterviewHistoryImmutable()
+    {
+        ChangeTracker.DetectChanges();
+
+        var invalidScheduleHistoryChanges = ChangeTracker
+            .Entries<InterviewScheduleHistory>()
+            .Any(entry =>
+                entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted);
+
+        if (invalidScheduleHistoryChanges)
+        {
+            throw new InvalidOperationException(
+                "Interview schedule history cannot be modified or deleted.");
+        }
+
+        var invalidFeedbackChanges = ChangeTracker
+            .Entries<InterviewFeedback>()
+            .Any(entry =>
+                entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted);
+
+        if (invalidFeedbackChanges)
+        {
+            throw new InvalidOperationException(
+                "Interview feedback versions cannot be modified or deleted.");
+        }
+
+        var invalidRatingChanges = ChangeTracker
+            .Entries<InterviewRating>()
+            .Any(entry =>
+                entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted);
+
+        if (invalidRatingChanges)
+        {
+            throw new InvalidOperationException(
+                "Interview ratings cannot be modified or deleted.");
+        }
+
+        // Ratings may only be inserted together with
+        // their new immutable feedback version.
+        var newFeedbackIds = ChangeTracker
+            .Entries<InterviewFeedback>()
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity.Id)
+            .ToHashSet();
+
+        var invalidRatingInsertions = ChangeTracker
+            .Entries<InterviewRating>()
+            .Any(entry =>
+                entry.State == EntityState.Added &&
+                !newFeedbackIds.Contains(
+                    entry.Entity.InterviewFeedbackId));
+
+        if (invalidRatingInsertions)
+        {
+            throw new InvalidOperationException(
+                "Ratings cannot be appended to existing feedback versions.");
+        }
+
+        var deletedRounds = ChangeTracker
+            .Entries<InterviewRound>()
+            .Any(entry => entry.State == EntityState.Deleted);
+
+        if (deletedRounds)
+        {
+            throw new InvalidOperationException(
+                "Interview rounds must be retained.");
+        }
+    }
 
     private void EnsurePolicyHistoryImmutable()
     {
@@ -596,6 +681,7 @@ public class NexaHRDbContext
         EnsureAuditAppendOnly();
         EnsureEmploymentHistoryImmutable();
         EnsurePolicyHistoryImmutable();
+        EnsureInterviewHistoryImmutable();
         EnsureVacancyHistoryImmutable();
         EnsureApplicationHistoryImmutable();
         EnsureCvHistoryImmutable();
@@ -613,6 +699,7 @@ public class NexaHRDbContext
         EnsureAuditAppendOnly();
         EnsureEmploymentHistoryImmutable();
         EnsurePolicyHistoryImmutable();
+        EnsureInterviewHistoryImmutable();
         EnsureVacancyHistoryImmutable();
         EnsureApplicationHistoryImmutable();
         EnsureCvHistoryImmutable();
@@ -663,6 +750,11 @@ public class NexaHRDbContext
         builder.ApplyConfiguration(new VacancyRevisionConfiguration());
         builder.ApplyConfiguration(new VacancyCriterionConfiguration());
         builder.ApplyConfiguration(new VacancyDecisionConfiguration());
+
+        builder.ApplyConfiguration(new InterviewRoundConfiguration());
+        builder.ApplyConfiguration(new InterviewScheduleHistoryConfiguration());
+        builder.ApplyConfiguration(new InterviewFeedbackConfiguration());
+        builder.ApplyConfiguration(new InterviewRatingConfiguration());
 
 
         builder.Entity<ProcessingPolicy>(entity =>

@@ -179,26 +179,24 @@ public sealed partial class ApplicationService
                 "The application cannot be withdrawn in its current stage.");
         }
 
-        // Temporary fail-closed integration guard.
-        // Interview and Offer cancellation must be implemented
-        // in the same transaction before these stages are enabled.
-        if (ApplicationWithdrawalRules
-                .RequiresCancellationIntegration(previousStage))
+        // Interview cancellation is integrated below.
+        // Offer cancellation remains fail-closed until
+        // the offer lifecycle is implemented.
+        if (previousStage is
+            ApplicationStatuses.OfferSent or
+            ApplicationStatuses.OfferAccepted)
         {
             return WithdrawalFailure(
                 "withdrawal_dependencies_unavailable",
-                "Withdrawal is temporarily unavailable for this stage.");
+                "Withdrawal requires offer cancellation integration.");
         }
 
-        // Also block earlier-stage applications with historical
-        // interview or offer activity until integration is complete.
-        var hasLaterStageHistory =
+        var hasOfferStageHistory =
             await _db.ApplicationStageEvents
                 .AsNoTracking()
                 .AnyAsync(
                     e => e.ApplicationId == application.Id &&
                          (
-                             e.ToStage == ApplicationStatuses.Interview ||
                              e.ToStage == ApplicationStatuses.OfferSent ||
                              e.ToStage == ApplicationStatuses.OfferAccepted ||
                              e.ToStage == ApplicationStatuses.Hired ||
@@ -206,11 +204,11 @@ public sealed partial class ApplicationService
                          ),
                     cancellationToken);
 
-        if (hasLaterStageHistory)
+        if (hasOfferStageHistory)
         {
             return WithdrawalFailure(
                 "withdrawal_dependencies_unavailable",
-                "Withdrawal requires recruitment cancellation integration.");
+                "Withdrawal requires offer cancellation integration.");
         }
 
         // Confirm the current stage matches the latest history.
@@ -240,6 +238,15 @@ public sealed partial class ApplicationService
         }
 
         var reason = request.Reason.Trim();
+
+        // Stage interview cancellation in this transaction.
+        // The helper does not save or commit independently.
+        var cancelledRounds =
+            await StageInterviewWithdrawalCancellationAsync(
+                application.Id,
+                actorUserId,
+                now,
+                cancellationToken);
 
         _db.Entry(application)
             .Property(a => a.RowVersion)
@@ -290,6 +297,17 @@ public sealed partial class ApplicationService
         // review, matching, AI and consent history.
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        foreach (var cancelled in cancelledRounds)
+        {
+            if (cancelled.Round.RowVersion.Length != 8 ||
+                cancelled.Round.RowVersion.SequenceEqual(
+                    cancelled.PreviousVersion))
+            {
+                throw new InvalidOperationException(
+                    "Interview concurrency token did not advance.");
+            }
+        }
 
         if (application.RowVersion.Length != 8 ||
             application.RowVersion.SequenceEqual(

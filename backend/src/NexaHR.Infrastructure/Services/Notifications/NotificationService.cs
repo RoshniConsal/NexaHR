@@ -43,13 +43,46 @@ public sealed class NotificationService : INotificationService
 
     private IQueryable<Notification> OwnNotifications(Guid actorId)
     {
+        // Preserve existing generic notifications.
+        // Interview notifications require current role and ownership.
+        var actorRoles =
+            from membership in _db.UserRoles
+            join role in _db.Roles
+                on membership.RoleId equals role.Id
+            where membership.UserId == actorId
+            select role.Name;
+
         return _db.Notifications
-            // Target-specific notifications remain hidden
-            // until target authorization is integrated.
             .Where(n =>
                 n.RecipientUserId == actorId &&
-                n.TargetType == null &&
-                n.TargetId == null);
+                (
+                    (n.TargetType == null &&
+                     n.TargetId == null)
+                    ||
+                    (n.TargetType == "InterviewRound" &&
+                     n.TargetId.HasValue &&
+                     actorRoles.Any(role =>
+                         role == AppRoles.Candidate ||
+                         role == AppRoles.Employee) &&
+                     (n.Type == "InterviewScheduled" ||
+                      n.Type == "InterviewRescheduled" ||
+                      n.Type == "InterviewCancelled" ||
+                      n.Type == "InterviewCompleted") &&
+                     _db.InterviewRounds.Any(round =>
+                         round.Id == n.TargetId.Value &&
+                         _db.CandidateApplications.Any(application =>
+                             application.Id == round.ApplicationId &&
+                             application.CandidateUserId == actorId)))
+                    ||
+                    (n.TargetType == "InterviewRound" &&
+                     n.TargetId.HasValue &&
+                     n.Type == "InterviewCancelledForHr" &&
+                     actorRoles.Any(role =>
+                         role == AppRoles.HRManager) &&
+                     _db.InterviewRounds.Any(round =>
+                         round.Id == n.TargetId.Value &&
+                         round.CreatedByUserId == actorId))
+                ));
     }
 
     private static NotificationResponse Map(Notification notification)
