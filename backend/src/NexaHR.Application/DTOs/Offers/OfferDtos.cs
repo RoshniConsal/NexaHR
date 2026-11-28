@@ -61,6 +61,7 @@ public sealed record OfferHrDetails(
 
 public sealed record OfferDetailsResponse(
     Guid OfferId,
+    Guid OfferVersionId,
     Guid ApplicationId,
     Guid VacancyId,
     Guid VacancyRevisionId,

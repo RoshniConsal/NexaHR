@@ -158,6 +158,70 @@ public sealed class AuthEmailWorker : BackgroundService
                     }
                 }
 
+
+                if (entry.EmailType ==
+                    "ApplicationWorkEmailVerification")
+                {
+                    var checkTime = DateTime.UtcNow;
+
+                    var parts = token.Split(':');
+
+                    var valid = parts.Length == 2
+                        && Guid.TryParseExact(
+                            parts[0], "D",
+                            out var applicationId)
+                        && WorkEmailToken.TryHash(
+                            parts[1], out var tokenHash)
+                        && await (
+                            from verification in
+                                db.ApplicationWorkEmailVerifications
+                                    .AsNoTracking()
+                            join application in
+                                db.CandidateApplications
+                                    .AsNoTracking()
+                                on verification.ApplicationId
+                                equals application.Id
+                            join version in
+                                db.OfferVersions.AsNoTracking()
+                                on verification.OfferVersionId
+                                equals version.Id
+                            join offer in
+                                db.Offers.AsNoTracking()
+                                on version.OfferId
+                                equals offer.Id
+                            where
+                                verification.ApplicationId ==
+                                    applicationId
+                                && verification.TokenHash ==
+                                    tokenHash
+                                && verification.ProposedEmail ==
+                                    entry.RecipientEmail
+                                && verification.ConfirmedAtUtc == null
+                                && verification.RevokedAtUtc == null
+                                && verification.ConsumedAtUtc == null
+                                && verification.ExpiresAtUtc > checkTime
+                                && application.Stage == "OfferAccepted"
+                                && offer.ApplicationId == application.Id
+                                && offer.CurrentVersion == version.Version
+                                && version.Status == "Accepted"
+                                && version.VacancyRevisionId ==
+                                    application.VacancyRevisionId
+                            select verification.Id
+                        ).AnyAsync(cancellationToken);
+
+                    if (!valid)
+                    {
+                        entry.ProtectedToken = string.Empty;
+                        entry.ExpiresAtUtc = checkTime;
+                        entry.NextAttemptAtUtc = null;
+
+                        await db.SaveChangesAsync(
+                            cancellationToken);
+
+                        continue;
+                    }
+                }
+
                 await SendEmailAsync(
                     entry.RecipientEmail,
                     entry.EmailType,
@@ -231,6 +295,10 @@ public sealed class AuthEmailWorker : BackgroundService
                 "verify-work-email",
                 "NexaHR - Verify your work email"),
 
+            "ApplicationWorkEmailVerification" => (
+                "verify-application-work-email",
+                "NexaHR - Verify your intended work email"),
+
             "Invitation" => (
                 "accept-invitation",
                 "NexaHR - Account invitation"),
@@ -239,9 +307,36 @@ public sealed class AuthEmailWorker : BackgroundService
                 "Unsupported email type.")
         };
 
+        string? activationApplicationId = null;
+
+        if (emailType == "ApplicationWorkEmailVerification")
+        {
+            var parts = token.Split(':');
+
+            if (parts.Length != 2
+                || !Guid.TryParseExact(
+                    parts[0], "D", out var applicationId)
+                || !WorkEmailToken.TryHash(parts[1], out _))
+            {
+                throw new InvalidOperationException(
+                    "Invalid activation verification payload.");
+            }
+
+            activationApplicationId =
+                applicationId.ToString("D");
+
+            token = parts[1];
+        }
+
         var link = $"{frontendUrl.TrimEnd('/')}/{route}" +
             $"?email={Uri.EscapeDataString(email)}" +
             $"&token={Uri.EscapeDataString(token)}";
+
+        if (activationApplicationId is not null)
+        {
+            link += "&applicationId=" +
+                Uri.EscapeDataString(activationApplicationId);
+        }
 
         using var message = new MailMessage(sender, email);
 

@@ -91,7 +91,28 @@ public sealed partial class EmployeeService : IEmployeeService
             u => u.NormalizedEmail == normalized,
             cancellationToken);
 
-        if (duplicate || loginEmailExists)
+        var reservationTime = DateTime.UtcNow;
+
+        var activationEmailReserved =
+            await _db.ApplicationWorkEmailVerifications.AnyAsync(
+                x => x.NormalizedProposedEmail == normalized
+                    && x.RevokedAtUtc == null
+                    && x.ConsumedAtUtc == null
+                    && (x.ConfirmedAtUtc != null
+                        || x.ExpiresAtUtc > reservationTime),
+                cancellationToken);
+
+        var invitationEmailReserved =
+            await _db.AccountInvitations.AnyAsync(
+                x => x.NormalizedEmail == normalized
+                    && x.AcceptedAtUtc == null
+                    && x.RevokedAtUtc == null
+                    && x.ExpiresAtUtc > reservationTime,
+                cancellationToken);
+
+        if (duplicate || loginEmailExists
+            || activationEmailReserved
+            || invitationEmailReserved)
             return Fail<WorkEmailVerificationResponse>(
                 "Conflict", "Work email is unavailable.");
 
@@ -224,7 +245,29 @@ public sealed partial class EmployeeService : IEmployeeService
                     verification.NormalizedProposedEmail,
                 cancellationToken);
 
-            if (duplicate || loginEmailExists)
+            var reservationTime = DateTime.UtcNow;
+
+            var activationEmailReserved =
+                await _db.ApplicationWorkEmailVerifications.AnyAsync(
+                    x => x.NormalizedProposedEmail ==
+                            verification.NormalizedProposedEmail
+                        && x.RevokedAtUtc == null
+                        && x.ConsumedAtUtc == null
+                        && (x.ConfirmedAtUtc != null
+                            || x.ExpiresAtUtc > reservationTime),
+                    cancellationToken);
+
+            var invitationEmailReserved =
+                await _db.AccountInvitations.AnyAsync(
+                    x => x.NormalizedEmail == verification.NormalizedProposedEmail
+                        && x.AcceptedAtUtc == null
+                        && x.RevokedAtUtc == null
+                        && x.ExpiresAtUtc > reservationTime,
+                    cancellationToken);
+
+            if (duplicate || loginEmailExists
+                || activationEmailReserved
+                || invitationEmailReserved)
                 return Fail<bool>(
                     "Conflict", "Work email is unavailable.");
 

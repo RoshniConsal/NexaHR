@@ -412,7 +412,40 @@ public sealed class AuditWriter : IAuditWriter
                  action == "OfferExpired")
             );
 
-        if (!isOfferEvent &&
+
+        var isActivationEvent =
+            module == "Employees" &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            (
+                (
+                    entityType ==
+                        "ApplicationWorkEmailVerification" &&
+                    (
+                        (
+                            role == AppRoles.HRManager &&
+                            action ==
+                                "ApplicationWorkEmailVerificationRequested"
+                        )
+                        ||
+                        (
+                            role == "System" &&
+                            action ==
+                                "ApplicationWorkEmailVerified"
+                        )
+                    )
+                )
+                ||
+                (
+                    entityType == "EmployeeActivation" &&
+                    role == AppRoles.HRManager &&
+                    action == "EmployeeActivated"
+                )
+            );
+
+        if (!isActivationEvent &&
+            !isOfferEvent &&
             !isAllowedEvent &&
             !isInterviewEvent &&
             !isInterviewWithdrawalEvent &&

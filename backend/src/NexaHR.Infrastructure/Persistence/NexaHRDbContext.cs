@@ -2,6 +2,7 @@ using NexaHR.Infrastructure.Persistence.Configurations.Employees;
 using NexaHR.Infrastructure.Persistence.Configurations.Policies;
 using NexaHR.Infrastructure.Persistence.Configurations.Interviews;
 using NexaHR.Infrastructure.Persistence.Configurations.Offers;
+using NexaHR.Infrastructure.Persistence.Configurations.Activation;
 using NexaHR.Domain.Constants;
 using NexaHR.Infrastructure.Persistence.Configurations.CvReviews;
 using NexaHR.Infrastructure.Persistence.Configurations.CvMatching;
@@ -141,11 +142,238 @@ public class NexaHRDbContext
     public DbSet<OfferVersion> OfferVersions =>
         Set<OfferVersion>();
 
+    public DbSet<ApplicationWorkEmailVerification>
+        ApplicationWorkEmailVerifications =>
+        Set<ApplicationWorkEmailVerification>();
+
+    public DbSet<EmployeeActivation> EmployeeActivations =>
+        Set<EmployeeActivation>();
+
+    public DbSet<OnboardingTask> OnboardingTasks =>
+        Set<OnboardingTask>();
+
+
     public DbSet<OfferResponse> OfferResponses =>
         Set<OfferResponse>();
 
     public DbSet<OfferLifecycleEvent> OfferLifecycleEvents =>
         Set<OfferLifecycleEvent>();
+
+
+    private void EnsureActivationHistoryImmutable()
+    {
+        ChangeTracker.DetectChanges();
+
+        foreach (var entry in
+            ChangeTracker.Entries<EmployeeActivation>())
+        {
+            if (entry.State is EntityState.Modified
+                or EntityState.Deleted)
+            {
+                throw new InvalidOperationException(
+                    "Employee activation history is immutable.");
+            }
+        }
+
+        foreach (var entry in
+            ChangeTracker.Entries<ApplicationWorkEmailVerification>())
+        {
+            if (entry.State == EntityState.Deleted)
+            {
+                throw new InvalidOperationException(
+                    "Application verification history cannot be deleted.");
+            }
+
+            var current = entry.Entity;
+
+            if (entry.State == EntityState.Added)
+            {
+                if (current.ConfirmedAtUtc.HasValue
+                    || current.RevokedAtUtc.HasValue
+                    || current.ConsumedAtUtc.HasValue)
+                {
+                    throw new InvalidOperationException(
+                        "New application verification must be pending.");
+                }
+
+                continue;
+            }
+
+            if (entry.State != EntityState.Modified)
+                continue;
+
+            var allowed = new[]
+            {
+                nameof(ApplicationWorkEmailVerification.ConfirmedAtUtc),
+                nameof(ApplicationWorkEmailVerification.RevokedAtUtc),
+                nameof(ApplicationWorkEmailVerification.ConsumedAtUtc),
+                nameof(ApplicationWorkEmailVerification.RowVersion)
+            };
+
+            if (entry.Properties.Any(property =>
+                property.IsModified
+                && !allowed.Contains(property.Metadata.Name)))
+            {
+                throw new InvalidOperationException(
+                    "Application verification identity and token "
+                    + "evidence are immutable.");
+            }
+
+            var previousConfirmed = entry
+                .Property(x => x.ConfirmedAtUtc).OriginalValue;
+
+            var previousRevoked = entry
+                .Property(x => x.RevokedAtUtc).OriginalValue;
+
+            var previousConsumed = entry
+                .Property(x => x.ConsumedAtUtc).OriginalValue;
+
+            if (previousRevoked.HasValue
+                || previousConsumed.HasValue)
+            {
+                throw new InvalidOperationException(
+                    "Terminal application verification is immutable.");
+            }
+
+            if (previousConfirmed.HasValue
+                && previousConfirmed != current.ConfirmedAtUtc)
+            {
+                throw new InvalidOperationException(
+                    "Work email confirmation evidence is immutable.");
+            }
+
+            if (current.ConfirmedAtUtc.HasValue
+                && (current.ConfirmedAtUtc.Value < current.CreatedAtUtc
+                    || current.ConfirmedAtUtc.Value >= current.ExpiresAtUtc))
+            {
+                throw new InvalidOperationException(
+                    "Invalid application verification confirmation time.");
+            }
+
+            if (!previousConfirmed.HasValue
+                && current.ConfirmedAtUtc.HasValue
+                && (current.RevokedAtUtc.HasValue
+                    || current.ConsumedAtUtc.HasValue))
+            {
+                throw new InvalidOperationException(
+                    "Confirmation requires a separate pending transition.");
+            }
+
+            if (current.ConsumedAtUtc.HasValue
+                && (!previousConfirmed.HasValue
+                    || current.RevokedAtUtc.HasValue
+                    || current.ConsumedAtUtc.Value
+                        < previousConfirmed.Value))
+            {
+                throw new InvalidOperationException(
+                    "Only a confirmed verification can be consumed.");
+            }
+
+            if (current.RevokedAtUtc.HasValue
+                && current.RevokedAtUtc.Value < current.CreatedAtUtc)
+            {
+                throw new InvalidOperationException(
+                    "Invalid application verification revocation time.");
+            }
+        }
+
+        foreach (var entry in
+            ChangeTracker.Entries<OnboardingTask>())
+        {
+            if (entry.State == EntityState.Deleted)
+            {
+                throw new InvalidOperationException(
+                    "Onboarding task history cannot be deleted.");
+            }
+
+            var task = entry.Entity;
+
+            if (entry.State == EntityState.Added)
+            {
+                if (task.Status != OnboardingTaskStatuses.Pending
+                    || task.CompletedAtUtc.HasValue
+                    || task.CompletedByUserId.HasValue
+                    || task.PolicyAcknowledgementId.HasValue
+                    || task.CompletionNote is not null)
+                {
+                    throw new InvalidOperationException(
+                        "New onboarding task must be pending.");
+                }
+
+                continue;
+            }
+
+            if (entry.State != EntityState.Modified)
+                continue;
+
+            var previousStatus = entry
+                .Property(x => x.Status).OriginalValue;
+
+            if (previousStatus != OnboardingTaskStatuses.Pending
+                || task.Status != OnboardingTaskStatuses.Completed)
+            {
+                throw new InvalidOperationException(
+                    "Only pending-to-completed onboarding "
+                    + "transitions are permitted.");
+            }
+
+            var allowed = new[]
+            {
+                nameof(OnboardingTask.Status),
+                nameof(OnboardingTask.CompletedByUserId),
+                nameof(OnboardingTask.CompletedAtUtc),
+                nameof(OnboardingTask.CompletionNote),
+                nameof(OnboardingTask.PolicyAcknowledgementId),
+                nameof(OnboardingTask.RowVersion)
+            };
+
+            if (entry.Properties.Any(property =>
+                property.IsModified
+                && !allowed.Contains(property.Metadata.Name)))
+            {
+                throw new InvalidOperationException(
+                    "Issued onboarding task definitions are immutable.");
+            }
+
+            if (!task.CompletedByUserId.HasValue
+                || !task.CompletedAtUtc.HasValue
+                || task.CompletedAtUtc.Value < task.CreatedAtUtc)
+            {
+                throw new InvalidOperationException(
+                    "Onboarding completion evidence is required.");
+            }
+
+            if (task.OwnerRole == OnboardingTaskOwners.Employee
+                && task.AssignedUserId != task.CompletedByUserId)
+            {
+                throw new InvalidOperationException(
+                    "Employee onboarding task requires its assigned owner.");
+            }
+
+            if (task.AssignedUserId.HasValue
+                && task.AssignedUserId != task.CompletedByUserId)
+            {
+                throw new InvalidOperationException(
+                    "Assigned onboarding task owner mismatch.");
+            }
+
+            if (task.TaskType ==
+                OnboardingTaskTypes.PolicyAcknowledgement)
+            {
+                if (!task.PolicyVersionId.HasValue
+                    || !task.PolicyAcknowledgementId.HasValue)
+                {
+                    throw new InvalidOperationException(
+                        "Exact policy acknowledgement evidence is required.");
+                }
+            }
+            else if (task.PolicyAcknowledgementId.HasValue)
+            {
+                throw new InvalidOperationException(
+                    "Unexpected policy acknowledgement evidence.");
+            }
+        }
+    }
 
     private void EnsureOfferHistoryImmutable()
     {
@@ -828,6 +1056,7 @@ public class NexaHRDbContext
         EnsurePolicyHistoryImmutable();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
+        EnsureActivationHistoryImmutable();
         EnsureVacancyHistoryImmutable();
         EnsureApplicationHistoryImmutable();
         EnsureCvHistoryImmutable();
@@ -847,6 +1076,7 @@ public class NexaHRDbContext
         EnsurePolicyHistoryImmutable();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
+        EnsureActivationHistoryImmutable();
         EnsureVacancyHistoryImmutable();
         EnsureApplicationHistoryImmutable();
         EnsureCvHistoryImmutable();
@@ -901,6 +1131,16 @@ public class NexaHRDbContext
         builder.ApplyConfiguration(new InterviewRoundConfiguration());
         builder.ApplyConfiguration(new OfferConfiguration());
         builder.ApplyConfiguration(new OfferVersionConfiguration());
+
+        builder.ApplyConfiguration(
+            new ApplicationWorkEmailVerificationConfiguration());
+
+        builder.ApplyConfiguration(
+            new EmployeeActivationConfiguration());
+
+        builder.ApplyConfiguration(
+            new OnboardingTaskConfiguration());
+
         builder.ApplyConfiguration(new OfferResponseConfiguration());
         builder.ApplyConfiguration(new OfferLifecycleEventConfiguration());
         builder.ApplyConfiguration(new InterviewScheduleHistoryConfiguration());

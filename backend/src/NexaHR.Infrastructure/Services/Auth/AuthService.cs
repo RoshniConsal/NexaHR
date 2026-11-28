@@ -42,7 +42,8 @@ public sealed class AuthService : IAuthService
         var email = request.Email.Trim();
 
         await using var transaction =
-            await _dbContext.Database.BeginTransactionAsync();
+            await _dbContext.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
 
         var normalizedEmail =
             _userManager.NormalizeEmail(email);
@@ -55,6 +56,33 @@ public sealed class AuthService : IAuthService
             .SingleOrDefaultAsync();
 
         if (existingUser is not null)
+        {
+            return new RegisterResponse
+            {
+                Success = false,
+                Message = "Registration could not be completed."
+            };
+        }
+
+        var reservationTime = DateTime.UtcNow;
+
+        var workEmailUnavailable =
+            await _dbContext.Employees.AnyAsync(
+                x => x.NormalizedWorkEmail == normalizedEmail)
+            || await _dbContext.WorkEmailVerifications.AnyAsync(
+                x => x.NormalizedProposedEmail == normalizedEmail
+                    && x.ConfirmedAtUtc == null
+                    && x.RevokedAtUtc == null
+                    && x.ExpiresAtUtc > reservationTime)
+            || await _dbContext.ApplicationWorkEmailVerifications
+                .AnyAsync(
+                    x => x.NormalizedProposedEmail == normalizedEmail
+                        && x.RevokedAtUtc == null
+                        && x.ConsumedAtUtc == null
+                        && (x.ConfirmedAtUtc != null
+                            || x.ExpiresAtUtc > reservationTime));
+
+        if (workEmailUnavailable)
         {
             return new RegisterResponse
             {
