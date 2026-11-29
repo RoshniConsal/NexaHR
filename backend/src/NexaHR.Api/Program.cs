@@ -193,6 +193,10 @@ builder.Services.AddScoped<
     NexaHR.Application.Interfaces.Calendar.IHolidayService,
     NexaHR.Infrastructure.Services.Calendar.HolidayService>();
 
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Leave.ILeaveTypeService,
+    NexaHR.Infrastructure.Services.Leave.LeaveTypeService>();
+
 var app = builder.Build();
 
 // Initialize configured application roles

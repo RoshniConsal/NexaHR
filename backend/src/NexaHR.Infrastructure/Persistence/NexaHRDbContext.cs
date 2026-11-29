@@ -39,6 +39,9 @@ public class NexaHRDbContext
     public DbSet<LeaveType> LeaveTypes =>
         Set<LeaveType>();
 
+    public DbSet<LeaveTypePolicyVersion> LeaveTypePolicyVersions =>
+        Set<LeaveTypePolicyVersion>();
+
     public DbSet<LeaveEntitlement> LeaveEntitlements =>
         Set<LeaveEntitlement>();
 
@@ -624,6 +627,42 @@ public class NexaHRDbContext
         }
     }
 
+    private void EnsureLeaveCalculationHistoryImmutable()
+    {
+        ChangeTracker.DetectChanges();
+
+        var hasInvalidHistoryChanges =
+            ChangeTracker
+                .Entries<LeaveCalculationSnapshot>()
+                .Any(entry =>
+                    entry.State == EntityState.Modified ||
+                    entry.State == EntityState.Deleted);
+
+        if (hasInvalidHistoryChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing leave calculation snapshots cannot be modified or deleted.");
+        }
+    }
+
+    private void EnsureLeaveTypePolicyHistoryImmutable()
+    {
+        ChangeTracker.DetectChanges();
+
+        var hasInvalidHistoryChanges =
+            ChangeTracker
+                .Entries<LeaveTypePolicyVersion>()
+                .Any(entry =>
+                    entry.State == EntityState.Modified ||
+                    entry.State == EntityState.Deleted);
+
+        if (hasInvalidHistoryChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing leave type policy versions cannot be modified or deleted.");
+        }
+    }
+
     private void EnsureCalendarHistoryImmutable()
     {
         ChangeTracker.DetectChanges();
@@ -1149,6 +1188,8 @@ public class NexaHRDbContext
         EnsureEmploymentHistoryImmutable();
         EnsurePolicyHistoryImmutable();
         EnsureCalendarHistoryImmutable();
+        EnsureLeaveTypePolicyHistoryImmutable();
+        EnsureLeaveCalculationHistoryImmutable();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
         EnsureActivationHistoryImmutable();
@@ -1170,6 +1211,8 @@ public class NexaHRDbContext
         EnsureEmploymentHistoryImmutable();
         EnsurePolicyHistoryImmutable();
         EnsureCalendarHistoryImmutable();
+        EnsureLeaveTypePolicyHistoryImmutable();
+        EnsureLeaveCalculationHistoryImmutable();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
         EnsureActivationHistoryImmutable();
@@ -1196,6 +1239,9 @@ public class NexaHRDbContext
 
         builder.ApplyConfiguration(
             new LeaveTypeConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveTypePolicyVersionConfiguration());
 
         builder.ApplyConfiguration(
             new LeaveEntitlementConfiguration());

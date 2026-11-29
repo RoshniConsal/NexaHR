@@ -475,7 +475,24 @@ public sealed class AuditWriter : IAuditWriter
                      "HolidayDeleted"))
             );
 
-        if (!isCalendarEvent &&
+        // Leave type policy revision audit events.
+        // Store identifiers and safe metadata only.
+        var isLeaveTypeEvent =
+            module == "Leave" &&
+            entityType == "LeaveTypePolicyVersion" &&
+            role == AppRoles.HRManager &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            action is
+                ("LeaveTypeCreated" or
+                 "LeaveTypeUpdated" or
+                 "LeaveTypeArchived");
+
+        if (!isLeaveTypeEvent &&
+            !isCalendarEvent &&
             !isOnboardingEvent &&
             !isActivationEvent &&
             !isOfferEvent &&
@@ -535,6 +552,7 @@ public sealed class AuditWriter : IAuditWriter
             ReasonCode = reasonCode,
 
             IsHrVisible =
+                isLeaveTypeEvent ||
                 isCalendarEvent ||
                 isDepartmentEvent ||
                 isCompanyEvent ||

@@ -16,6 +16,11 @@ public sealed class LeaveCalculationSnapshot
 
     public int CalculatedDays { get; set; }
 
+    public Guid LeaveTypePolicyVersionId { get; set; }
+
+    public LeaveTypePolicyVersion LeaveTypePolicyVersion
+        { get; set; } = null!;
+
     public Guid CalendarPolicyVersionId { get; set; }
 
     public CalendarPolicyVersion CalendarPolicyVersion

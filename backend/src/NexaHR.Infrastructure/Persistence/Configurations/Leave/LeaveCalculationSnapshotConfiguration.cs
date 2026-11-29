@@ -34,6 +34,11 @@ public sealed class LeaveCalculationSnapshotConfiguration
 
         builder.HasKey(x => x.Id);
 
+        builder.HasOne(x => x.LeaveTypePolicyVersion)
+            .WithMany()
+            .HasForeignKey(x => x.LeaveTypePolicyVersionId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasAlternateKey(x => new
         {
             x.LeaveRequestId,

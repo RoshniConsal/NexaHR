@@ -104,6 +104,14 @@ internal sealed class CalendarTransactionExecutor
         {
             return Conflict<T>();
         }
+        catch (InvalidOperationException exception)
+            when (IsConcurrencyConflict(exception))
+        {
+            // EF Core may wrap SQL Server concurrency failures
+            // inside an InvalidOperationException.
+            // Only recognized SQL conflict codes are handled.
+            return Conflict<T>();
+        }
     }
 
     private static bool IsConcurrencyConflict(

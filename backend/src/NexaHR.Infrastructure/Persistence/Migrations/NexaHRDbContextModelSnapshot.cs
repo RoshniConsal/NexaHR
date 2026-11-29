@@ -2437,6 +2437,9 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("LeaveRequestId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("LeaveTypePolicyVersionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("RevisionNumber")
                         .HasColumnType("int");
 
@@ -2448,6 +2451,8 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                     b.HasIndex("CalendarPolicyVersionId");
 
                     b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("LeaveTypePolicyVersionId");
 
                     b.HasIndex("LeaveRequestId", "RevisionNumber")
                         .IsUnique();
@@ -2915,6 +2920,68 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_LeaveTypes_Name", "LEN(LTRIM(RTRIM([Name]))) > 0");
 
                             t.HasCheckConstraint("CK_LeaveTypes_NormalizedName", "LEN(LTRIM(RTRIM([NormalizedName]))) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveTypePolicyVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPaid")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("LeaveTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("LeaveTypeId", "VersionNumber")
+                        .IsUnique();
+
+                    b.ToTable("LeaveTypePolicyVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LeaveTypePolicyVersions_ChangeReason", "LEN(LTRIM(RTRIM([ChangeReason]))) > 0");
+
+                            t.HasCheckConstraint("CK_LeaveTypePolicyVersions_Name", "LEN(LTRIM(RTRIM([Name]))) > 0");
+
+                            t.HasCheckConstraint("CK_LeaveTypePolicyVersions_NormalizedName", "LEN(LTRIM(RTRIM([NormalizedName]))) > 0");
+
+                            t.HasCheckConstraint("CK_LeaveTypePolicyVersions_VersionNumber", "[VersionNumber] > 0");
                         });
                 });
 
@@ -4890,9 +4957,17 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("NexaHR.Domain.Entities.LeaveTypePolicyVersion", "LeaveTypePolicyVersion")
+                        .WithMany()
+                        .HasForeignKey("LeaveTypePolicyVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("CalendarPolicyVersion");
 
                     b.Navigation("LeaveRequest");
+
+                    b.Navigation("LeaveTypePolicyVersion");
                 });
 
             modelBuilder.Entity("NexaHR.Domain.Entities.LeaveCancellationDecision", b =>
@@ -5044,6 +5119,23 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UpdatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveTypePolicyVersion", b =>
+                {
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveType", "LeaveType")
+                        .WithMany()
+                        .HasForeignKey("LeaveTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("LeaveType");
                 });
 
             modelBuilder.Entity("NexaHR.Domain.Entities.LegalHold", b =>
