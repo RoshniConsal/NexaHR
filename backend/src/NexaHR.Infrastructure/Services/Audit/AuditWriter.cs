@@ -454,7 +454,29 @@ public sealed class AuditWriter : IAuditWriter
             (role == AppRoles.HRManager ||
              role == AppRoles.Employee);
 
-        if (!isOnboardingEvent &&
+        // Calendar policy and holiday audit events.
+        // Store safe metadata only.
+        var isCalendarEvent =
+            module == "Calendar" &&
+            role == AppRoles.HRManager &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            (
+                (entityType == "CalendarPolicyVersion" &&
+                 action == "CalendarPolicyUpdated")
+                ||
+                (entityType == "CalendarHoliday" &&
+                 action is
+                    ("HolidayCreated" or
+                     "HolidayUpdated" or
+                     "HolidayDeleted"))
+            );
+
+        if (!isCalendarEvent &&
+            !isOnboardingEvent &&
             !isActivationEvent &&
             !isOfferEvent &&
             !isAllowedEvent &&
@@ -513,6 +535,7 @@ public sealed class AuditWriter : IAuditWriter
             ReasonCode = reasonCode,
 
             IsHrVisible =
+                isCalendarEvent ||
                 isDepartmentEvent ||
                 isCompanyEvent ||
                 isEmployeeUpdateEvent ||

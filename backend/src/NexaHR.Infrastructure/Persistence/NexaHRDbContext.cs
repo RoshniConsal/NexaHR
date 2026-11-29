@@ -1,3 +1,6 @@
+using NexaHR.Infrastructure.Persistence.Configurations.Leave;
+using NexaHR.Infrastructure.Persistence.Configurations.Attendance;
+using NexaHR.Infrastructure.Persistence.Configurations.Calendar;
 using NexaHR.Infrastructure.Persistence.Configurations.Employees;
 using NexaHR.Infrastructure.Persistence.Configurations.Policies;
 using NexaHR.Infrastructure.Persistence.Configurations.Interviews;
@@ -25,6 +28,49 @@ public class NexaHRDbContext
         : base(options)
     {
     }
+
+
+    public DbSet<CalendarPolicyVersion> CalendarPolicyVersions =>
+        Set<CalendarPolicyVersion>();
+
+    public DbSet<CalendarHoliday> CalendarHolidays =>
+        Set<CalendarHoliday>();
+
+    public DbSet<LeaveType> LeaveTypes =>
+        Set<LeaveType>();
+
+    public DbSet<LeaveEntitlement> LeaveEntitlements =>
+        Set<LeaveEntitlement>();
+
+    public DbSet<LeaveRequest> LeaveRequests =>
+        Set<LeaveRequest>();
+
+    public DbSet<LeaveCalculationSnapshot> LeaveCalculationSnapshots =>
+        Set<LeaveCalculationSnapshot>();
+
+    public DbSet<LeaveDecision> LeaveDecisions =>
+        Set<LeaveDecision>();
+
+    public DbSet<LeaveCancellationRequest> LeaveCancellationRequests =>
+        Set<LeaveCancellationRequest>();
+
+    public DbSet<LeaveCancellationDecision> LeaveCancellationDecisions =>
+        Set<LeaveCancellationDecision>();
+
+    public DbSet<LeaveBalanceLedger> LeaveBalanceLedger =>
+        Set<LeaveBalanceLedger>();
+
+    public DbSet<AttendanceSession> AttendanceSessions =>
+        Set<AttendanceSession>();
+
+    public DbSet<AttendanceCorrectionRequest> AttendanceCorrectionRequests =>
+        Set<AttendanceCorrectionRequest>();
+
+    public DbSet<AttendanceCorrectionSnapshot> AttendanceCorrectionSnapshots =>
+        Set<AttendanceCorrectionSnapshot>();
+
+    public DbSet<AttendanceCorrectionDecision> AttendanceCorrectionDecisions =>
+        Set<AttendanceCorrectionDecision>();
 
     public DbSet<AuthSession> AuthSessions =>
         Set<AuthSession>();
@@ -578,6 +624,54 @@ public class NexaHRDbContext
         }
     }
 
+    private void EnsureCalendarHistoryImmutable()
+    {
+        ChangeTracker.DetectChanges();
+
+        var invalidVersionChanges = ChangeTracker
+            .Entries<CalendarPolicyVersion>()
+            .Any(entry =>
+                entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted);
+
+        if (invalidVersionChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing calendar policy versions cannot be modified or deleted.");
+        }
+
+        var invalidHolidayChanges = ChangeTracker
+            .Entries<CalendarHoliday>()
+            .Any(entry =>
+                entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted);
+
+        if (invalidHolidayChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing calendar holiday snapshots cannot be modified or deleted.");
+        }
+
+        var newVersionIds = ChangeTracker
+            .Entries<CalendarPolicyVersion>()
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity.Id)
+            .ToHashSet();
+
+        var invalidHolidayInsertions = ChangeTracker
+            .Entries<CalendarHoliday>()
+            .Any(entry =>
+                entry.State == EntityState.Added &&
+                !newVersionIds.Contains(
+                    entry.Entity.CalendarPolicyVersionId));
+
+        if (invalidHolidayInsertions)
+        {
+            throw new InvalidOperationException(
+                "Holiday snapshots can only be added with a new calendar policy version.");
+        }
+    }
+
     private void EnsurePolicyHistoryImmutable()
     {
         ChangeTracker.DetectChanges();
@@ -1054,6 +1148,7 @@ public class NexaHRDbContext
         EnsureAuditAppendOnly();
         EnsureEmploymentHistoryImmutable();
         EnsurePolicyHistoryImmutable();
+        EnsureCalendarHistoryImmutable();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
         EnsureActivationHistoryImmutable();
@@ -1074,6 +1169,7 @@ public class NexaHRDbContext
         EnsureAuditAppendOnly();
         EnsureEmploymentHistoryImmutable();
         EnsurePolicyHistoryImmutable();
+        EnsureCalendarHistoryImmutable();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
         EnsureActivationHistoryImmutable();
@@ -1091,6 +1187,49 @@ public class NexaHRDbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.ApplyConfiguration(
+            new CalendarPolicyVersionConfiguration());
+
+        builder.ApplyConfiguration(
+            new CalendarHolidayConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveTypeConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveEntitlementConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveRequestConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveCalculationSnapshotConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveDecisionConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveCancellationRequestConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveCancellationDecisionConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveBalanceLedgerConfiguration());
+
+        builder.ApplyConfiguration(
+            new AttendanceSessionConfiguration());
+
+        builder.ApplyConfiguration(
+            new AttendanceCorrectionRequestConfiguration());
+
+        builder.ApplyConfiguration(
+            new AttendanceCorrectionSnapshotConfiguration());
+
+        builder.ApplyConfiguration(
+            new AttendanceCorrectionDecisionConfiguration());
+
 
         builder.ApplyConfiguration(
             new EmployeeConfiguration());

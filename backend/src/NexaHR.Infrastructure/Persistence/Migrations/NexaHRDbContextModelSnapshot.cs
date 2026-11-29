@@ -424,6 +424,329 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NexaHR.Domain.Entities.AttendanceCorrectionDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AppliedAttendanceSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AppliedSnapshotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AttendanceCorrectionRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("DecidedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DecidedByRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("DecidedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("OriginalSnapshotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProposedSnapshotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RequestRowVersionSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("varbinary(8)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppliedAttendanceSessionId");
+
+                    b.HasIndex("AttendanceCorrectionRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("DecidedByUserId");
+
+                    b.HasIndex("AttendanceCorrectionRequestId", "AppliedSnapshotId");
+
+                    b.HasIndex("AttendanceCorrectionRequestId", "OriginalSnapshotId");
+
+                    b.HasIndex("AttendanceCorrectionRequestId", "ProposedSnapshotId");
+
+                    b.ToTable("AttendanceCorrectionDecisions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AttendanceCorrectionDecisions_Applied", "([Decision] = 'Approved' AND [AppliedSnapshotId] IS NOT NULL AND [AppliedAttendanceSessionId] IS NOT NULL) OR ([Decision] = 'Rejected' AND [AppliedSnapshotId] IS NULL AND [AppliedAttendanceSessionId] IS NULL)");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionDecisions_Comment", "[Decision] <> 'Rejected' OR ([Comment] IS NOT NULL AND LEN(LTRIM(RTRIM([Comment]))) > 0)");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionDecisions_Decision", "[Decision] IN ('Approved','Rejected')");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionDecisions_RequestVersion", "DATALENGTH([RequestRowVersionSnapshot]) = 8");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionDecisions_Role", "[DecidedByRole] IN ('HRManager','CEO')");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionDecisions_Snapshots", "[OriginalSnapshotId] <> [ProposedSnapshotId] AND ([AppliedSnapshotId] IS NULL OR ([AppliedSnapshotId] <> [OriginalSnapshotId] AND [AppliedSnapshotId] <> [ProposedSnapshotId]))");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.AttendanceCorrectionRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AttendanceSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("OriginalAttendanceRowVersion")
+                        .HasMaxLength(8)
+                        .HasColumnType("varbinary(8)");
+
+                    b.Property<bool>("OriginalRecordExists")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("RequesterRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("RequiredApproverRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<bool>("RequiresRevalidation")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttendanceSessionId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("EmployeeId", "BusinessDate")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'Pending'");
+
+                    b.HasIndex("Status", "BusinessDate");
+
+                    b.HasIndex("RequiredApproverRole", "Status", "CreatedAtUtc");
+
+                    b.ToTable("AttendanceCorrectionRequests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AttendanceCorrectionRequests_OriginalRecord", "([OriginalRecordExists] = 1 AND [AttendanceSessionId] IS NOT NULL AND [OriginalAttendanceRowVersion] IS NOT NULL AND DATALENGTH([OriginalAttendanceRowVersion]) = 8) OR ([OriginalRecordExists] = 0 AND [AttendanceSessionId] IS NULL AND [OriginalAttendanceRowVersion] IS NULL)");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionRequests_Reason", "LEN(LTRIM(RTRIM([Reason]))) > 0");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionRequests_Routing", "([RequesterRole] = 'Employee' AND [RequiredApproverRole] = 'HRManager') OR ([RequesterRole] = 'HRManager' AND [RequiredApproverRole] = 'CEO')");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionRequests_Status", "[Status] IN ('Pending','Approved','Rejected')");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.AttendanceCorrectionSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AttendanceCorrectionRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("AttendanceRowVersionSnapshot")
+                        .HasMaxLength(8)
+                        .HasColumnType("varbinary(8)");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("CalendarPolicyVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ClockInAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ClockOutAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool?>("IsAttendanceOnApprovedLeave")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("IsLate")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("IsWorkingDay")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("RecordExists")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SnapshotKind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CalendarPolicyVersionId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("AttendanceCorrectionRequestId", "SnapshotKind")
+                        .IsUnique();
+
+                    b.ToTable("AttendanceCorrectionSnapshots", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AttendanceCorrectionSnapshots_ClockOrder", "[ClockOutAtUtc] IS NULL OR ([ClockInAtUtc] IS NOT NULL AND [ClockOutAtUtc] > [ClockInAtUtc])");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionSnapshots_Kind", "[SnapshotKind] IN ('Original','Proposed','Applied')");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionSnapshots_Late", "[IsLate] IS NULL OR [IsLate] = 0 OR [IsWorkingDay] = 1");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionSnapshots_Record", "([RecordExists] = 1 AND [ClockInAtUtc] IS NOT NULL AND [Location] IS NOT NULL AND LEN(LTRIM(RTRIM([Location]))) > 0 AND [CalendarPolicyVersionId] IS NOT NULL AND [IsWorkingDay] IS NOT NULL AND [IsLate] IS NOT NULL AND [IsAttendanceOnApprovedLeave] IS NOT NULL) OR ([RecordExists] = 0 AND [ClockInAtUtc] IS NULL AND [ClockOutAtUtc] IS NULL AND [Location] IS NULL AND [CalendarPolicyVersionId] IS NULL AND [IsWorkingDay] IS NULL AND [IsLate] IS NULL AND [IsAttendanceOnApprovedLeave] IS NULL AND [AttendanceRowVersionSnapshot] IS NULL)");
+
+                            t.HasCheckConstraint("CK_AttendanceCorrectionSnapshots_Version", "[AttendanceRowVersionSnapshot] IS NULL OR DATALENGTH([AttendanceRowVersionSnapshot]) = 8");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.AttendanceSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("CalendarPolicyVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ClockInAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ClockOutAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsAttendanceOnApprovedLeave")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsLate")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsWorkingDay")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BusinessDate");
+
+                    b.HasIndex("CalendarPolicyVersionId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("EmployeeId", "BusinessDate")
+                        .IsUnique();
+
+                    b.ToTable("AttendanceSessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AttendanceSessions_ClockOrder", "[ClockOutAtUtc] IS NULL OR [ClockOutAtUtc] > [ClockInAtUtc]");
+
+                            t.HasCheckConstraint("CK_AttendanceSessions_LateWorkingDay", "[IsLate] = 0 OR [IsWorkingDay] = 1");
+
+                            t.HasCheckConstraint("CK_AttendanceSessions_Location", "LEN(LTRIM(RTRIM([Location]))) > 0");
+                        });
+                });
+
             modelBuilder.Entity("NexaHR.Domain.Entities.AuditEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -573,6 +896,102 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("AuthSessions", (string)null);
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.CalendarHoliday", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CalendarPolicyVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("HolidayDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("HolidayId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CalendarPolicyVersionId", "HolidayDate")
+                        .IsUnique();
+
+                    b.HasIndex("CalendarPolicyVersionId", "HolidayId")
+                        .IsUnique();
+
+                    b.ToTable("CalendarHolidays", (string)null);
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.CalendarPolicyVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BusinessTimeZone")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<int>("GraceMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<TimeOnly>("StandardStartTime")
+                        .HasColumnType("time(0)");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkingDaysMask")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("VersionNumber")
+                        .IsUnique();
+
+                    b.HasIndex("EffectiveFrom", "VersionNumber")
+                        .IsUnique();
+
+                    b.ToTable("CalendarPolicyVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CalendarPolicyVersions_GraceMinutes", "[GraceMinutes] BETWEEN 0 AND 1439");
+
+                            t.HasCheckConstraint("CK_CalendarPolicyVersions_TimeZone", "[BusinessTimeZone] = 'Asia/Colombo'");
+
+                            t.HasCheckConstraint("CK_CalendarPolicyVersions_VersionNumber", "[VersionNumber] > 0");
+
+                            t.HasCheckConstraint("CK_CalendarPolicyVersions_WorkingDaysMask", "[WorkingDaysMask] BETWEEN 1 AND 127");
+                        });
                 });
 
             modelBuilder.Entity("NexaHR.Domain.Entities.CandidateApplication", b =>
@@ -1907,6 +2326,598 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveBalanceLedger", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("BalanceAfterDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BalanceBeforeDays")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DaysDelta")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EntryType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid?>("LeaveCancellationDecisionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("LeaveDecisionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("LeaveEntitlementId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("LeaveRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("LeaveCancellationDecisionId")
+                        .IsUnique()
+                        .HasFilter("[LeaveCancellationDecisionId] IS NOT NULL");
+
+                    b.HasIndex("LeaveDecisionId")
+                        .IsUnique()
+                        .HasFilter("[LeaveDecisionId] IS NOT NULL");
+
+                    b.HasIndex("LeaveEntitlementId")
+                        .IsUnique()
+                        .HasFilter("[EntryType] = 'Opening'");
+
+                    b.HasIndex("LeaveEntitlementId", "CreatedAtUtc");
+
+                    b.HasIndex("LeaveEntitlementId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
+
+                    b.HasIndex("LeaveRequestId", "EntryType")
+                        .IsUnique()
+                        .HasFilter("[LeaveRequestId] IS NOT NULL");
+
+                    b.ToTable("LeaveBalanceLedger", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LeaveBalanceLedger_Balance", "[BalanceBeforeDays] >= 0 AND [BalanceAfterDays] >= 0 AND CAST([BalanceAfterDays] AS bigint) = CAST([BalanceBeforeDays] AS bigint) + [DaysDelta]");
+
+                            t.HasCheckConstraint("CK_LeaveBalanceLedger_Entry", "([EntryType] = 'Opening' AND [DaysDelta] >= 0 AND [BalanceBeforeDays] = 0 AND [LeaveRequestId] IS NULL AND [LeaveDecisionId] IS NULL AND [LeaveCancellationDecisionId] IS NULL) OR ([EntryType] = 'Adjustment' AND [DaysDelta] <> 0 AND [LeaveRequestId] IS NULL AND [LeaveDecisionId] IS NULL AND [LeaveCancellationDecisionId] IS NULL) OR ([EntryType] = 'ApprovalDebit' AND [DaysDelta] < 0 AND [LeaveRequestId] IS NOT NULL AND [LeaveDecisionId] IS NOT NULL AND [LeaveCancellationDecisionId] IS NULL) OR ([EntryType] = 'CancellationCredit' AND [DaysDelta] > 0 AND [LeaveRequestId] IS NOT NULL AND [LeaveDecisionId] IS NULL AND [LeaveCancellationDecisionId] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_LeaveBalanceLedger_Reason", "LEN(LTRIM(RTRIM([Reason]))) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveCalculationSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CalculatedDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CalculationDetailsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("CalendarPolicyVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("LeaveRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RevisionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CalendarPolicyVersionId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("LeaveRequestId", "RevisionNumber")
+                        .IsUnique();
+
+                    b.ToTable("LeaveCalculationSnapshots", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LeaveCalculationSnapshots_Dates", "[EndDate] >= [StartDate] AND YEAR([StartDate]) = YEAR([EndDate])");
+
+                            t.HasCheckConstraint("CK_LeaveCalculationSnapshots_Days", "[CalculatedDays] >= 0 AND [CalculatedDays] <= DATEDIFF(day,[StartDate],[EndDate])+1");
+
+                            t.HasCheckConstraint("CK_LeaveCalculationSnapshots_Json", "ISJSON([CalculationDetailsJson]) = 1");
+
+                            t.HasCheckConstraint("CK_LeaveCalculationSnapshots_Revision", "[RevisionNumber] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveCancellationDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("CancellationRowVersionSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("varbinary(8)");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("DecidedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DecidedByRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("DecidedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("LeaveCancellationRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("PreviousBalanceDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RestoredDays")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ResultingBalanceDays")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DecidedByUserId");
+
+                    b.HasIndex("LeaveCancellationRequestId")
+                        .IsUnique();
+
+                    b.ToTable("LeaveCancellationDecisions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LeaveCancellationDecisions_Balance", "([PreviousBalanceDays] IS NULL AND [ResultingBalanceDays] IS NULL AND [RestoredDays] = 0) OR ([PreviousBalanceDays] IS NOT NULL AND [ResultingBalanceDays] IS NOT NULL AND [PreviousBalanceDays] >= 0 AND [ResultingBalanceDays] >= 0 AND CAST([ResultingBalanceDays] AS bigint) = CAST([PreviousBalanceDays] AS bigint) + [RestoredDays])");
+
+                            t.HasCheckConstraint("CK_LeaveCancellationDecisions_Comment", "[Decision] <> 'Rejected' OR ([Comment] IS NOT NULL AND LEN(LTRIM(RTRIM([Comment]))) > 0)");
+
+                            t.HasCheckConstraint("CK_LeaveCancellationDecisions_Decision", "[Decision] IN ('Approved','Rejected')");
+
+                            t.HasCheckConstraint("CK_LeaveCancellationDecisions_RequestVersion", "DATALENGTH([CancellationRowVersionSnapshot]) = 8");
+
+                            t.HasCheckConstraint("CK_LeaveCancellationDecisions_RestoredDays", "[RestoredDays] >= 0 AND ([Decision] <> 'Rejected' OR [RestoredDays] = 0)");
+
+                            t.HasCheckConstraint("CK_LeaveCancellationDecisions_Role", "[DecidedByRole] IN ('HRManager','CEO')");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveCancellationRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("LeaveRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("LeaveRequestRowVersionSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("varbinary(8)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("RequesterRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("RequiredApproverRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("LeaveRequestId")
+                        .IsUnique()
+                        .HasFilter("[Status] IN ('Pending','Approved')");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("RequiredApproverRole", "Status", "CreatedAtUtc");
+
+                    b.ToTable("LeaveCancellationRequests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LeaveCancellationRequests_LeaveVersion", "DATALENGTH([LeaveRequestRowVersionSnapshot]) = 8");
+
+                            t.HasCheckConstraint("CK_LeaveCancellationRequests_Reason", "LEN(LTRIM(RTRIM([Reason]))) > 0");
+
+                            t.HasCheckConstraint("CK_LeaveCancellationRequests_Routing", "([RequesterRole] = 'Employee' AND [RequiredApproverRole] = 'HRManager') OR ([RequesterRole] = 'HRManager' AND [RequiredApproverRole] = 'CEO')");
+
+                            t.HasCheckConstraint("CK_LeaveCancellationRequests_Status", "[Status] IN ('Pending','Approved','Rejected')");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("DecidedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DecidedByRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("DecidedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("LeaveCalculationSnapshotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("LeaveRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("PreviousBalanceDays")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RequestRowVersionSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("varbinary(8)");
+
+                    b.Property<int?>("ResultingBalanceDays")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DecidedByUserId");
+
+                    b.HasIndex("LeaveRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("LeaveRequestId", "LeaveCalculationSnapshotId");
+
+                    b.ToTable("LeaveDecisions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LeaveDecisions_ApproverRole", "[DecidedByRole] IN ('HRManager','CEO')");
+
+                            t.HasCheckConstraint("CK_LeaveDecisions_Balance", "([PreviousBalanceDays] IS NULL AND [ResultingBalanceDays] IS NULL) OR ([PreviousBalanceDays] IS NOT NULL AND [ResultingBalanceDays] IS NOT NULL AND [PreviousBalanceDays] >= 0 AND [ResultingBalanceDays] >= 0 AND (([Decision] = 'Rejected' AND [ResultingBalanceDays] = [PreviousBalanceDays]) OR ([Decision] = 'Approved' AND [ResultingBalanceDays] < [PreviousBalanceDays])))");
+
+                            t.HasCheckConstraint("CK_LeaveDecisions_Decision", "[Decision] IN ('Approved','Rejected')");
+
+                            t.HasCheckConstraint("CK_LeaveDecisions_RejectionComment", "[Decision] <> 'Rejected' OR ([Comment] IS NOT NULL AND LEN(LTRIM(RTRIM([Comment]))) > 0)");
+
+                            t.HasCheckConstraint("CK_LeaveDecisions_RequestVersion", "DATALENGTH([RequestRowVersionSnapshot]) = 8");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveEntitlement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("LeaveTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("LeaveYear")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OpeningAllowanceDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RemainingDays")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("LeaveTypeId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("LeaveYear", "LeaveTypeId");
+
+                    b.HasIndex("EmployeeId", "LeaveTypeId", "LeaveYear")
+                        .IsUnique();
+
+                    b.ToTable("LeaveEntitlements", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LeaveEntitlements_LeaveYear", "[LeaveYear] BETWEEN 1 AND 9999");
+
+                            t.HasCheckConstraint("CK_LeaveEntitlements_OpeningAllowance", "[OpeningAllowanceDays] >= 0");
+
+                            t.HasCheckConstraint("CK_LeaveEntitlements_RemainingDays", "[RemainingDays] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CancelledByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsPaidSnapshot")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("LeaveEntitlementId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("LeaveTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LeaveTypeNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("LeaveYear")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("RequestedDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RequesterRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("RequiredApproverRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<bool>("RequiresRevalidation")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CancelledByUserId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("LeaveEntitlementId");
+
+                    b.HasIndex("LeaveTypeId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("RequiredApproverRole", "Status", "CreatedAtUtc");
+
+                    b.HasIndex("EmployeeId", "Status", "StartDate", "EndDate");
+
+                    b.ToTable("LeaveRequests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LeaveRequests_ApprovalRouting", "([RequesterRole] = 'Employee' AND [RequiredApproverRole] = 'HRManager') OR ([RequesterRole] = 'HRManager' AND [RequiredApproverRole] = 'CEO')");
+
+                            t.HasCheckConstraint("CK_LeaveRequests_DateRange", "[EndDate] >= [StartDate]");
+
+                            t.HasCheckConstraint("CK_LeaveRequests_Days", "[RequestedDays] > 0 AND [RequestedDays] <= DATEDIFF(day,[StartDate],[EndDate])+1");
+
+                            t.HasCheckConstraint("CK_LeaveRequests_LeaveYear", "[LeaveYear] BETWEEN 1 AND 9999 AND YEAR([StartDate]) = [LeaveYear] AND YEAR([EndDate]) = [LeaveYear]");
+
+                            t.HasCheckConstraint("CK_LeaveRequests_PaidEntitlement", "([IsPaidSnapshot] = 1 AND [LeaveEntitlementId] IS NOT NULL) OR ([IsPaidSnapshot] = 0 AND [LeaveEntitlementId] IS NULL)");
+
+                            t.HasCheckConstraint("CK_LeaveRequests_Status", "[Status] IN ('Pending','Approved','Rejected','Cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPaid")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.ToTable("LeaveTypes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LeaveTypes_Name", "LEN(LTRIM(RTRIM([Name]))) > 0");
+
+                            t.HasCheckConstraint("CK_LeaveTypes_NormalizedName", "LEN(LTRIM(RTRIM([NormalizedName]))) > 0");
+                        });
+                });
+
             modelBuilder.Entity("NexaHR.Domain.Entities.LegalHold", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3232,6 +4243,139 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NexaHR.Domain.Entities.AttendanceCorrectionDecision", b =>
+                {
+                    b.HasOne("NexaHR.Domain.Entities.AttendanceSession", "AppliedAttendanceSession")
+                        .WithMany()
+                        .HasForeignKey("AppliedAttendanceSessionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexaHR.Domain.Entities.AttendanceCorrectionRequest", "AttendanceCorrectionRequest")
+                        .WithMany()
+                        .HasForeignKey("AttendanceCorrectionRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.AttendanceCorrectionSnapshot", "AppliedSnapshot")
+                        .WithMany()
+                        .HasForeignKey("AttendanceCorrectionRequestId", "AppliedSnapshotId")
+                        .HasPrincipalKey("AttendanceCorrectionRequestId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexaHR.Domain.Entities.AttendanceCorrectionSnapshot", "OriginalSnapshot")
+                        .WithMany()
+                        .HasForeignKey("AttendanceCorrectionRequestId", "OriginalSnapshotId")
+                        .HasPrincipalKey("AttendanceCorrectionRequestId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.AttendanceCorrectionSnapshot", "ProposedSnapshot")
+                        .WithMany()
+                        .HasForeignKey("AttendanceCorrectionRequestId", "ProposedSnapshotId")
+                        .HasPrincipalKey("AttendanceCorrectionRequestId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AppliedAttendanceSession");
+
+                    b.Navigation("AppliedSnapshot");
+
+                    b.Navigation("AttendanceCorrectionRequest");
+
+                    b.Navigation("OriginalSnapshot");
+
+                    b.Navigation("ProposedSnapshot");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.AttendanceCorrectionRequest", b =>
+                {
+                    b.HasOne("NexaHR.Domain.Entities.AttendanceSession", "AttendanceSession")
+                        .WithMany()
+                        .HasForeignKey("AttendanceSessionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AttendanceSession");
+
+                    b.Navigation("Employee");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.AttendanceCorrectionSnapshot", b =>
+                {
+                    b.HasOne("NexaHR.Domain.Entities.AttendanceCorrectionRequest", "AttendanceCorrectionRequest")
+                        .WithMany("Snapshots")
+                        .HasForeignKey("AttendanceCorrectionRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.CalendarPolicyVersion", "CalendarPolicyVersion")
+                        .WithMany()
+                        .HasForeignKey("CalendarPolicyVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AttendanceCorrectionRequest");
+
+                    b.Navigation("CalendarPolicyVersion");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.AttendanceSession", b =>
+                {
+                    b.HasOne("NexaHR.Domain.Entities.CalendarPolicyVersion", "CalendarPolicyVersion")
+                        .WithMany()
+                        .HasForeignKey("CalendarPolicyVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CalendarPolicyVersion");
+
+                    b.Navigation("Employee");
+                });
+
             modelBuilder.Entity("NexaHR.Domain.Entities.AuthSession", b =>
                 {
                     b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
@@ -3239,6 +4383,25 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.CalendarHoliday", b =>
+                {
+                    b.HasOne("NexaHR.Domain.Entities.CalendarPolicyVersion", "CalendarPolicyVersion")
+                        .WithMany("Holidays")
+                        .HasForeignKey("CalendarPolicyVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CalendarPolicyVersion");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.CalendarPolicyVersion", b =>
+                {
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("NexaHR.Domain.Entities.CandidateApplication", b =>
@@ -3669,6 +4832,220 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveBalanceLedger", b =>
+                {
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveCancellationDecision", "LeaveCancellationDecision")
+                        .WithMany()
+                        .HasForeignKey("LeaveCancellationDecisionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveDecision", "LeaveDecision")
+                        .WithMany()
+                        .HasForeignKey("LeaveDecisionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveEntitlement", "LeaveEntitlement")
+                        .WithMany()
+                        .HasForeignKey("LeaveEntitlementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveRequest", "LeaveRequest")
+                        .WithMany()
+                        .HasForeignKey("LeaveRequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("LeaveCancellationDecision");
+
+                    b.Navigation("LeaveDecision");
+
+                    b.Navigation("LeaveEntitlement");
+
+                    b.Navigation("LeaveRequest");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveCalculationSnapshot", b =>
+                {
+                    b.HasOne("NexaHR.Domain.Entities.CalendarPolicyVersion", "CalendarPolicyVersion")
+                        .WithMany()
+                        .HasForeignKey("CalendarPolicyVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveRequest", "LeaveRequest")
+                        .WithMany("CalculationSnapshots")
+                        .HasForeignKey("LeaveRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CalendarPolicyVersion");
+
+                    b.Navigation("LeaveRequest");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveCancellationDecision", b =>
+                {
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveCancellationRequest", "LeaveCancellationRequest")
+                        .WithMany()
+                        .HasForeignKey("LeaveCancellationRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("LeaveCancellationRequest");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveCancellationRequest", b =>
+                {
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveRequest", "LeaveRequest")
+                        .WithMany()
+                        .HasForeignKey("LeaveRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("LeaveRequest");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveDecision", b =>
+                {
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveRequest", "LeaveRequest")
+                        .WithMany()
+                        .HasForeignKey("LeaveRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveCalculationSnapshot", "LeaveCalculationSnapshot")
+                        .WithMany()
+                        .HasForeignKey("LeaveRequestId", "LeaveCalculationSnapshotId")
+                        .HasPrincipalKey("LeaveRequestId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("LeaveCalculationSnapshot");
+
+                    b.Navigation("LeaveRequest");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveEntitlement", b =>
+                {
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveType", "LeaveType")
+                        .WithMany()
+                        .HasForeignKey("LeaveTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Employee");
+
+                    b.Navigation("LeaveType");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveRequest", b =>
+                {
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CancelledByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveEntitlement", "LeaveEntitlement")
+                        .WithMany()
+                        .HasForeignKey("LeaveEntitlementId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NexaHR.Domain.Entities.LeaveType", "LeaveType")
+                        .WithMany()
+                        .HasForeignKey("LeaveTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Employee");
+
+                    b.Navigation("LeaveEntitlement");
+
+                    b.Navigation("LeaveType");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveType", b =>
+                {
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("NexaHR.Domain.Entities.LegalHold", b =>
                 {
                     b.HasOne("NexaHR.Infrastructure.Identity.ApplicationUser", null)
@@ -3977,6 +5354,21 @@ namespace NexaHR.Infrastructure.Persistence.Migrations
                         .HasForeignKey("RequestedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.AttendanceCorrectionRequest", b =>
+                {
+                    b.Navigation("Snapshots");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.CalendarPolicyVersion", b =>
+                {
+                    b.Navigation("Holidays");
+                });
+
+            modelBuilder.Entity("NexaHR.Domain.Entities.LeaveRequest", b =>
+                {
+                    b.Navigation("CalculationSnapshots");
                 });
 #pragma warning restore 612, 618
         }
