@@ -183,6 +183,20 @@ builder.Services.AddScoped<
     NexaHR.Application.Interfaces.Onboarding.IOnboardingService,
     NexaHR.Infrastructure.Services.Onboarding.OnboardingService>();
 
+
+// Calendar module: API-027 to API-034.
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Calendar.IWorkCalendarService,
+    NexaHR.Infrastructure.Services.Calendar.WorkCalendarService>();
+
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Calendar.IHolidayService,
+    NexaHR.Infrastructure.Services.Calendar.HolidayService>();
+
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Leave.ILeaveTypeService,
+    NexaHR.Infrastructure.Services.Leave.LeaveTypeService>();
+
 var app = builder.Build();
 
 // Initialize configured application roles
