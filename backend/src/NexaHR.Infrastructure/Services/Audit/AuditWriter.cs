@@ -521,7 +521,25 @@ public sealed class AuditWriter : IAuditWriter
                 ("AttendanceClockedIn" or
                  "AttendanceClockedOut");
 
-        if (!isAttendanceEvent &&
+        var isAttendanceCorrectionEvent =
+            module == "Attendance" &&
+            entityType == "AttendanceCorrectionRequest" &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            (
+                (action == "AttendanceCorrectionSubmitted" &&
+                 (role == AppRoles.Employee ||
+                  role == AppRoles.HRManager))
+                ||
+                ((action == "AttendanceCorrectionApproved" ||
+                  action == "AttendanceCorrectionRejected") &&
+                 (role == AppRoles.HRManager ||
+                  role == AppRoles.CEO))
+            );
+
+        if (!isAttendanceCorrectionEvent &&
+            !isAttendanceEvent &&
             !isLeaveEntitlementEvent &&
             !isLeaveTypeEvent &&
             !isCalendarEvent &&
@@ -584,6 +602,8 @@ public sealed class AuditWriter : IAuditWriter
             ReasonCode = reasonCode,
 
             IsHrVisible =
+                (isAttendanceCorrectionEvent &&
+                 role != AppRoles.CEO) ||
                 isAttendanceEvent ||
                 isLeaveEntitlementEvent ||
                 isLeaveTypeEvent ||
@@ -595,6 +615,10 @@ public sealed class AuditWriter : IAuditWriter
                  role == AppRoles.HRManager),
 
             IsCeoVisible =
+                (isAttendanceCorrectionEvent &&
+                 (role == AppRoles.CEO ||
+                  (role == AppRoles.HRManager &&
+                   action == "AttendanceCorrectionSubmitted"))) ||
                 isDepartmentEvent || isCompanyEvent,
 
             CorrelationId =

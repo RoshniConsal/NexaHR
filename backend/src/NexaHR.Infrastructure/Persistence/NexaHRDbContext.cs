@@ -627,6 +627,240 @@ public class NexaHRDbContext
         }
     }
 
+    private void EnsureAttendanceCorrectionHistoryImmutable()
+    {
+        ChangeTracker.DetectChanges();
+
+        var invalidSnapshotChanges = ChangeTracker
+            .Entries<AttendanceCorrectionSnapshot>()
+            .Any(entry =>
+                entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted);
+
+        if (invalidSnapshotChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing attendance correction snapshots " +
+                "cannot be modified or deleted.");
+        }
+
+        var invalidDecisionChanges = ChangeTracker
+            .Entries<AttendanceCorrectionDecision>()
+            .Any(entry =>
+                entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted);
+
+        if (invalidDecisionChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing attendance correction decisions " +
+                "cannot be modified or deleted.");
+        }
+
+        var requestEntries = ChangeTracker
+            .Entries<AttendanceCorrectionRequest>()
+            .ToArray();
+
+        if (requestEntries.Any(entry =>
+                entry.State == EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Attendance correction requests must be retained.");
+        }
+
+        var newRequestIds = requestEntries
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity.Id)
+            .ToHashSet();
+
+        var newDecisions = ChangeTracker
+            .Entries<AttendanceCorrectionDecision>()
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity)
+            .ToArray();
+
+        var newSnapshots = ChangeTracker
+            .Entries<AttendanceCorrectionSnapshot>()
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity)
+            .ToArray();
+
+        foreach (var snapshot in newSnapshots)
+        {
+            if (snapshot.SnapshotKind ==
+                    AttendanceCorrectionSnapshotKinds.Original ||
+                snapshot.SnapshotKind ==
+                    AttendanceCorrectionSnapshotKinds.Proposed)
+            {
+                if (!newRequestIds.Contains(
+                        snapshot.AttendanceCorrectionRequestId))
+                {
+                    throw new InvalidOperationException(
+                        "Original and proposed snapshots must be " +
+                        "created with their correction request.");
+                }
+            }
+            else if (snapshot.SnapshotKind ==
+                     AttendanceCorrectionSnapshotKinds.Applied)
+            {
+                var matchingDecision = newDecisions.Any(
+                    decision =>
+                        decision.AttendanceCorrectionRequestId ==
+                            snapshot.AttendanceCorrectionRequestId &&
+                        decision.Decision ==
+                            AttendanceCorrectionStatuses.Approved &&
+                        decision.AppliedSnapshotId == snapshot.Id);
+
+                if (!matchingDecision)
+                {
+                    throw new InvalidOperationException(
+                        "Applied snapshots require a matching " +
+                        "new approval decision.");
+                }
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    "Invalid correction snapshot kind.");
+            }
+        }
+
+        foreach (var entry in requestEntries)
+        {
+            if (entry.State == EntityState.Added)
+            {
+                var originalCount = newSnapshots.Count(
+                    snapshot =>
+                        snapshot.AttendanceCorrectionRequestId ==
+                            entry.Entity.Id &&
+                        snapshot.SnapshotKind ==
+                            AttendanceCorrectionSnapshotKinds.Original);
+
+                var proposedCount = newSnapshots.Count(
+                    snapshot =>
+                        snapshot.AttendanceCorrectionRequestId ==
+                            entry.Entity.Id &&
+                        snapshot.SnapshotKind ==
+                            AttendanceCorrectionSnapshotKinds.Proposed);
+
+                if (entry.Entity.Status !=
+                        AttendanceCorrectionStatuses.Pending ||
+                    originalCount != 1 ||
+                    proposedCount != 1)
+                {
+                    throw new InvalidOperationException(
+                        "New corrections require Pending status " +
+                        "and original and proposed snapshots.");
+                }
+
+                continue;
+            }
+
+            if (entry.State != EntityState.Modified)
+            {
+                continue;
+            }
+
+            var originalStatus = entry
+                .Property(x => x.Status)
+                .OriginalValue;
+
+            if (originalStatus !=
+                AttendanceCorrectionStatuses.Pending)
+            {
+                throw new InvalidOperationException(
+                    "Finalized attendance correction requests " +
+                    "cannot be modified.");
+            }
+
+            var invalidEvidenceChanges = entry.Properties.Any(
+                property =>
+                    property.IsModified &&
+                    property.Metadata.Name is not
+                        (nameof(AttendanceCorrectionRequest.Status) or
+                         nameof(AttendanceCorrectionRequest.RequiresRevalidation) or
+                         nameof(AttendanceCorrectionRequest.UpdatedAtUtc) or
+                         nameof(AttendanceCorrectionRequest.UpdatedByUserId)));
+
+            if (invalidEvidenceChanges)
+            {
+                throw new InvalidOperationException(
+                    "Original correction request evidence " +
+                    "cannot be modified.");
+            }
+
+            var currentStatus = entry.Entity.Status;
+
+            if (currentStatus ==
+                AttendanceCorrectionStatuses.Pending)
+            {
+                continue;
+            }
+
+            if (currentStatus is not
+                (AttendanceCorrectionStatuses.Approved or
+                 AttendanceCorrectionStatuses.Rejected))
+            {
+                throw new InvalidOperationException(
+                    "Invalid correction status transition.");
+            }
+
+            var matchingDecisions = newDecisions.Count(
+                decision =>
+                    decision.AttendanceCorrectionRequestId ==
+                        entry.Entity.Id &&
+                    decision.Decision == currentStatus);
+
+            if (matchingDecisions != 1)
+            {
+                throw new InvalidOperationException(
+                    "Finalizing a correction requires exactly " +
+                    "one matching new decision.");
+            }
+        }
+
+        foreach (var decision in newDecisions)
+        {
+            var matchingRequest = requestEntries.Any(
+                entry =>
+                    entry.State == EntityState.Modified &&
+                    entry.Entity.Id ==
+                        decision.AttendanceCorrectionRequestId &&
+                    entry.Property(x => x.Status).OriginalValue ==
+                        AttendanceCorrectionStatuses.Pending &&
+                    entry.Entity.Status == decision.Decision &&
+                    entry.Entity.Status is
+                        (AttendanceCorrectionStatuses.Approved or
+                         AttendanceCorrectionStatuses.Rejected));
+
+            if (!matchingRequest)
+            {
+                throw new InvalidOperationException(
+                    "Correction decisions require a matching " +
+                    "Pending-to-final request transition.");
+            }
+
+            if (decision.Decision ==
+                AttendanceCorrectionStatuses.Approved)
+            {
+                var appliedCount = newSnapshots.Count(
+                    snapshot =>
+                        snapshot.AttendanceCorrectionRequestId ==
+                            decision.AttendanceCorrectionRequestId &&
+                        snapshot.SnapshotKind ==
+                            AttendanceCorrectionSnapshotKinds.Applied &&
+                        snapshot.Id == decision.AppliedSnapshotId);
+
+                if (appliedCount != 1)
+                {
+                    throw new InvalidOperationException(
+                        "Approval requires exactly one new " +
+                        "matching applied snapshot.");
+                }
+            }
+        }
+    }
+
     private void EnsureLeaveCalculationHistoryImmutable()
     {
         ChangeTracker.DetectChanges();
@@ -1190,6 +1424,7 @@ public class NexaHRDbContext
         EnsureCalendarHistoryImmutable();
         EnsureLeaveTypePolicyHistoryImmutable();
         EnsureLeaveCalculationHistoryImmutable();
+        EnsureAttendanceCorrectionHistoryImmutable();
         EnsureLeaveBalanceLedgerAppendOnly();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
@@ -1214,6 +1449,7 @@ public class NexaHRDbContext
         EnsureCalendarHistoryImmutable();
         EnsureLeaveTypePolicyHistoryImmutable();
         EnsureLeaveCalculationHistoryImmutable();
+        EnsureAttendanceCorrectionHistoryImmutable();
         EnsureLeaveBalanceLedgerAppendOnly();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
