@@ -491,7 +491,23 @@ public sealed class AuditWriter : IAuditWriter
                  "LeaveTypeUpdated" or
                  "LeaveTypeArchived");
 
-        if (!isLeaveTypeEvent &&
+        // Leave entitlement and balance adjustment audit events.
+        // Reference the exact immutable ledger entry.
+        var isLeaveEntitlementEvent =
+            module == "Leave" &&
+            entityType == "LeaveBalanceLedger" &&
+            role == AppRoles.HRManager &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            action is
+                ("LeaveEntitlementCreated" or
+                 "LeaveBalanceAdjusted");
+
+        if (!isLeaveEntitlementEvent &&
+            !isLeaveTypeEvent &&
             !isCalendarEvent &&
             !isOnboardingEvent &&
             !isActivationEvent &&
@@ -552,6 +568,7 @@ public sealed class AuditWriter : IAuditWriter
             ReasonCode = reasonCode,
 
             IsHrVisible =
+                isLeaveEntitlementEvent ||
                 isLeaveTypeEvent ||
                 isCalendarEvent ||
                 isDepartmentEvent ||
