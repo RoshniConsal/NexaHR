@@ -32,23 +32,19 @@ public sealed partial class HrPolicyService
                 "Invalid policy version.");
         }
 
-        await using var transaction =
-            await _db.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
-                cancellationToken);
-
         try
         {
-            var policyVisible = await VisiblePolicies(role)
-                .AnyAsync(
-                    x => x.Id == policyId,
+            await using var transaction =
+                await _db.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable,
                     cancellationToken);
+            role = await GetActorRoleAsync(actorUserId);
 
-            if (!policyVisible)
+            if (!CanAcknowledge(role))
             {
                 return Fail<PolicyAcknowledgementResponse>(
-                    "NotFound",
-                    "Policy version was not found.");
+                    "Forbidden",
+                    "Policy acknowledgement is not permitted.");
             }
 
             var publishedVersion = await VisibleVersions(role)
@@ -57,7 +53,12 @@ public sealed partial class HrPolicyService
                          x.Version == version,
                     cancellationToken);
 
-            if (publishedVersion is null)
+            if (publishedVersion is null ||
+                !await CanAccessExactPolicyVersionAsync(
+                    actorUserId,
+                    role,
+                    publishedVersion,
+                    cancellationToken))
             {
                 return Fail<PolicyAcknowledgementResponse>(
                     "NotFound",
@@ -82,7 +83,22 @@ public sealed partial class HrPolicyService
 
             if (existing is not null)
             {
-                await transaction.CommitAsync(cancellationToken);
+                var onboardingChanged =
+                    await StageOnboardingPolicyCompletionAsync(
+                        actorUserId,
+                        role!,
+                        publishedVersion,
+                        existing,
+                        cancellationToken);
+
+                if (onboardingChanged)
+                {
+                    await _db.SaveChangesAsync(
+                        cancellationToken);
+                }
+
+                await transaction.CommitAsync(
+                    CancellationToken.None);
 
                 return Ok(
                     new PolicyAcknowledgementResponse(
@@ -126,6 +142,13 @@ public sealed partial class HrPolicyService
 
             _db.PolicyAcknowledgements.Add(acknowledgement);
 
+            await StageOnboardingPolicyCompletionAsync(
+                actorUserId,
+                role!,
+                publishedVersion,
+                acknowledgement,
+                cancellationToken);
+
             StagePolicyAudit(
                 actorUserId,
                 role!,
@@ -135,7 +158,8 @@ public sealed partial class HrPolicyService
 
             await _db.SaveChangesAsync(cancellationToken);
 
-            await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(
+                CancellationToken.None);
 
             return Ok(
                 new PolicyAcknowledgementResponse(
@@ -146,18 +170,17 @@ public sealed partial class HrPolicyService
                          DateTimeKind.Utc)),
                 "Policy version acknowledged.");
         }
-        catch (DbUpdateException exception)
-            when (exception.InnerException is SqlException sql &&
-                  sql.Number is 2601 or 2627 or 1205)
+        catch (DbUpdateConcurrencyException)
         {
-            // SQL Server automatically rolls back
-            // transactions selected as deadlock victims.
-            if (sql.Number != 1205)
-            {
-                await transaction.RollbackAsync(
-                    CancellationToken.None);
-            }
+            _db.ChangeTracker.Clear();
 
+            return Fail<PolicyAcknowledgementResponse>(
+                "Conflict",
+                "Onboarding task changed concurrently. Retry the acknowledgement.");
+        }
+        catch (DbUpdateException exception)
+            when (IsPolicySqlConflict(exception))
+        {
             _db.ChangeTracker.Clear();
 
             return Fail<PolicyAcknowledgementResponse>(
@@ -165,9 +188,17 @@ public sealed partial class HrPolicyService
                 "Concurrent acknowledgement detected. Retry the request.");
         }
         catch (SqlException exception)
-            when (exception.Number == 1205)
+            when (IsPolicySqlConflict(exception))
         {
-            // SQL Server has rolled back the deadlock victim.
+            _db.ChangeTracker.Clear();
+
+            return Fail<PolicyAcknowledgementResponse>(
+                "Conflict",
+                "Concurrent policy operation detected. Retry the request.");
+        }
+        catch (InvalidOperationException exception)
+            when (IsPolicySqlConflict(exception))
+        {
             _db.ChangeTracker.Clear();
 
             return Fail<PolicyAcknowledgementResponse>(

@@ -43,6 +43,47 @@ public sealed partial class HrPolicyService
                     policy.CurrentPublishedVersion));
     }
 
+    // Preserve access to an exact published version
+    // already assigned to this active employee.
+    // General policy list visibility is unchanged.
+    private async Task<bool> CanAccessExactPolicyVersionAsync(
+        Guid actorUserId,
+        string? role,
+        HrPolicyVersion version,
+        CancellationToken cancellationToken)
+    {
+        var policyVisible = await VisiblePolicies(role)
+            .AnyAsync(
+                x => x.Id == version.PolicyId,
+                cancellationToken);
+
+        if (policyVisible)
+            return true;
+
+        if (role != AppRoles.Employee ||
+            !version.VisibleToEmployees ||
+            !version.RequiresAcknowledgement)
+        {
+            return false;
+        }
+
+        return await (
+            from task in _db.OnboardingTasks.AsNoTracking()
+            join employee in _db.Employees.AsNoTracking()
+                on task.EmployeeId equals employee.Id
+            where employee.IsActive &&
+                  employee.UserId == actorUserId &&
+                  task.AssignedUserId == actorUserId &&
+                  task.OwnerRole == AppRoles.Employee &&
+                  task.TaskType ==
+                      NexaHR.Domain.Constants.OnboardingTaskTypes
+                          .PolicyAcknowledgement &&
+                  task.PolicyVersionId == version.Id &&
+                  task.TaskVersion == version.Version
+            select task.Id
+        ).AnyAsync(cancellationToken);
+    }
+
     private async Task<Dictionary<Guid, DateTime>>
         GetOwnAcknowledgementsAsync(
             Guid actorUserId,
@@ -322,25 +363,18 @@ public sealed partial class HrPolicyService
                 "Invalid policy version.");
         }
 
-        var policyVisible = await VisiblePolicies(role)
-            .AnyAsync(
-                x => x.Id == policyId,
-                cancellationToken);
-
-        if (!policyVisible)
-        {
-            return Fail<PolicyVersionResponse>(
-                "NotFound",
-                "Policy version was not found.");
-        }
-
         var publishedVersion = await VisibleVersions(role)
             .SingleOrDefaultAsync(
                 x => x.PolicyId == policyId &&
                      x.Version == version,
                 cancellationToken);
 
-        if (publishedVersion is null)
+        if (publishedVersion is null ||
+            !await CanAccessExactPolicyVersionAsync(
+                actorUserId,
+                role,
+                publishedVersion,
+                cancellationToken))
         {
             return Fail<PolicyVersionResponse>(
                 "NotFound",
