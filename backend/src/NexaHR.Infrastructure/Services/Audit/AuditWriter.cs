@@ -506,7 +506,23 @@ public sealed class AuditWriter : IAuditWriter
                 ("LeaveEntitlementCreated" or
                  "LeaveBalanceAdjusted");
 
-        if (!isLeaveEntitlementEvent &&
+        // Staff attendance audit events.
+        var isAttendanceEvent =
+            module == "Attendance" &&
+            entityType == "AttendanceSession" &&
+            (role == AppRoles.Employee ||
+             role == AppRoles.HRManager) &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            action is
+                ("AttendanceClockedIn" or
+                 "AttendanceClockedOut");
+
+        if (!isAttendanceEvent &&
+            !isLeaveEntitlementEvent &&
             !isLeaveTypeEvent &&
             !isCalendarEvent &&
             !isOnboardingEvent &&
@@ -568,6 +584,7 @@ public sealed class AuditWriter : IAuditWriter
             ReasonCode = reasonCode,
 
             IsHrVisible =
+                isAttendanceEvent ||
                 isLeaveEntitlementEvent ||
                 isLeaveTypeEvent ||
                 isCalendarEvent ||
