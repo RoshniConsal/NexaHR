@@ -197,6 +197,11 @@ builder.Services.AddScoped<
     NexaHR.Application.Interfaces.Leave.ILeaveTypeService,
     NexaHR.Infrastructure.Services.Leave.LeaveTypeService>();
 
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Leave.ILeaveEntitlementService,
+    NexaHR.Infrastructure.Services.Leave.LeaveEntitlementService>();
+
+
 var app = builder.Build();
 
 // Initialize configured application roles

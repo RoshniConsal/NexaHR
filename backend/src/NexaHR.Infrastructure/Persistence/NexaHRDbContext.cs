@@ -1190,6 +1190,7 @@ public class NexaHRDbContext
         EnsureCalendarHistoryImmutable();
         EnsureLeaveTypePolicyHistoryImmutable();
         EnsureLeaveCalculationHistoryImmutable();
+        EnsureLeaveBalanceLedgerAppendOnly();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
         EnsureActivationHistoryImmutable();
@@ -1213,6 +1214,7 @@ public class NexaHRDbContext
         EnsureCalendarHistoryImmutable();
         EnsureLeaveTypePolicyHistoryImmutable();
         EnsureLeaveCalculationHistoryImmutable();
+        EnsureLeaveBalanceLedgerAppendOnly();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
         EnsureActivationHistoryImmutable();
@@ -1887,5 +1889,21 @@ public class NexaHRDbContext
                 .HasForeignKey(session => session.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+    }
+
+    private void EnsureLeaveBalanceLedgerAppendOnly()
+    {
+        var entries = ChangeTracker
+            .Entries<LeaveBalanceLedger>();
+
+        foreach (var entry in entries)
+        {
+            if (entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted)
+            {
+                throw new InvalidOperationException(
+                    "Leave balance ledger history is append-only.");
+            }
+        }
     }
 }
