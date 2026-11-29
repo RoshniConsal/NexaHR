@@ -201,6 +201,10 @@ builder.Services.AddScoped<
     NexaHR.Application.Interfaces.Leave.ILeaveEntitlementService,
     NexaHR.Infrastructure.Services.Leave.LeaveEntitlementService>();
 
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Attendance.IAttendanceService,
+    NexaHR.Infrastructure.Services.Attendance.AttendanceService>();
+
 
 var app = builder.Build();
 
