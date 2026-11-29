@@ -178,6 +178,11 @@ builder.Services.AddScoped<
     NexaHR.Application.Interfaces.Activation.IEmployeeActivationService,
     NexaHR.Infrastructure.Services.Activation.EmployeeActivationService>();
 
+// Package 3: Onboarding API-114 to API-116.
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Onboarding.IOnboardingService,
+    NexaHR.Infrastructure.Services.Onboarding.OnboardingService>();
+
 var app = builder.Build();
 
 // Initialize configured application roles

@@ -444,7 +444,18 @@ public sealed class AuditWriter : IAuditWriter
                 )
             );
 
-        if (!isActivationEvent &&
+        var isOnboardingEvent =
+            module == "Onboarding" &&
+            entityType == "OnboardingTask" &&
+            action == "OnboardingTaskCompleted" &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            (role == AppRoles.HRManager ||
+             role == AppRoles.Employee);
+
+        if (!isOnboardingEvent &&
+            !isActivationEvent &&
             !isOfferEvent &&
             !isAllowedEvent &&
             !isInterviewEvent &&
