@@ -183,6 +183,11 @@ builder.Services.AddScoped<
     NexaHR.Application.Interfaces.Onboarding.IOnboardingService,
     NexaHR.Infrastructure.Services.Onboarding.OnboardingService>();
 
+// API-150 and API-151: Reports and CSV export.
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Reports.IReportService,
+    NexaHR.Infrastructure.Services.Reports.ReportService>();
+
 var app = builder.Build();
 
 // Initialize configured application roles
