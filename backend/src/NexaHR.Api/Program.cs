@@ -206,6 +206,10 @@ builder.Services.AddScoped<
     NexaHR.Infrastructure.Services.Attendance.AttendanceService>();
 
 
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.AttendanceCorrections.IAttendanceCorrectionService,
+    NexaHR.Infrastructure.Services.AttendanceCorrections.AttendanceCorrectionService>();
+
 var app = builder.Build();
 
 // Initialize configured application roles
