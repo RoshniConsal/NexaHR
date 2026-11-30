@@ -210,6 +210,11 @@ builder.Services.AddScoped<
     NexaHR.Application.Interfaces.AttendanceCorrections.IAttendanceCorrectionService,
     NexaHR.Infrastructure.Services.AttendanceCorrections.AttendanceCorrectionService>();
 
+// Package 4: Leave Management API-126 to API-135.
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.LeaveManagement.ILeaveManagementService,
+    NexaHR.Infrastructure.Services.LeaveManagement.LeaveManagementService>();
+
 var app = builder.Build();
 
 // Initialize configured application roles
