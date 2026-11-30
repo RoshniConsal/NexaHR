@@ -575,7 +575,70 @@ public sealed class AuditWriter : IAuditWriter
                   role == AppRoles.CEO))
             );
 
-        if (!isLeaveCancellationEvent &&
+        // Jira connection audit events.
+        // Store identifiers and safe metadata only.
+        var isJiraConnectionEvent =
+            module == "Jira" &&
+            entityType == "JiraConnection" &&
+            role == AppRoles.HRManager &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            action is
+                ("JiraConnectionCreated" or
+                 "JiraConnectionUpdated");
+
+        // Jira employee mapping audit events.
+        // Store internal identifiers and safe metadata only.
+        var isJiraMappingEvent =
+            module == "Jira" &&
+            entityType == "JiraEmployeeMapping" &&
+            role == AppRoles.HRManager &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            action is
+                ("JiraMappingCreated" or
+                 "JiraMappingUpdated" or
+                 "JiraMappingRemoved");
+
+        // Jira sync queue audit metadata.
+        // Never include credentials or Jira issue contents.
+        var isJiraSyncRequestEvent =
+            module == "Jira" &&
+            entityType == "JiraSyncRun" &&
+            (role == AppRoles.HRManager ||
+             role == AppRoles.Employee) &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            action == "JiraSyncRequested";
+
+        var isJiraSyncTerminalEvent =
+            module == "Jira" &&
+            entityType == "JiraSyncRun" &&
+            (role == AppRoles.HRManager ||
+             role == AppRoles.Employee) &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            hasEntityId &&
+            reasonCode is null &&
+            ((action == "JiraSyncCompleted" &&
+              outcome == "success") ||
+             (action == "JiraSyncFailed" &&
+              outcome == "failure") ||
+             (action == "JiraSyncSuperseded" &&
+              outcome == "failure"));
+
+        if (!isJiraSyncTerminalEvent &&
+            !isJiraSyncRequestEvent &&
+            !isJiraMappingEvent &&
+            !isJiraConnectionEvent &&
+            !isLeaveCancellationEvent &&
             !isLeaveManagementEvent &&
             !isAttendanceCorrectionEvent &&
             !isAttendanceEvent &&
@@ -641,6 +704,10 @@ public sealed class AuditWriter : IAuditWriter
             ReasonCode = reasonCode,
 
             IsHrVisible =
+                isJiraSyncTerminalEvent ||
+                isJiraSyncRequestEvent ||
+                isJiraMappingEvent ||
+                isJiraConnectionEvent ||
                 (isLeaveCancellationEvent &&
                  role != AppRoles.CEO) ||
                 (isLeaveManagementEvent &&
