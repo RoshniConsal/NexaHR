@@ -1,3 +1,6 @@
+using System.Data;
+using System.Data.Common;
+using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NexaHR.Application.DTOs.Dashboard;
@@ -5,6 +8,7 @@ using NexaHR.Application.Interfaces.Dashboard;
 using NexaHR.Domain.Constants;
 using NexaHR.Infrastructure.Identity;
 using NexaHR.Infrastructure.Persistence;
+using NexaHR.Infrastructure.Services.Jira;
 
 namespace NexaHR.Infrastructure.Services.Dashboard;
 
@@ -13,12 +17,21 @@ public sealed class DashboardService : IDashboardService
     private readonly NexaHRDbContext _db;
     private readonly UserManager<ApplicationUser> _users;
 
+    private readonly JiraClientConfigurationProvider?
+        _jiraConfiguration;
+
     public DashboardService(
         NexaHRDbContext db,
-        UserManager<ApplicationUser> users)
+        UserManager<ApplicationUser> users,
+        IConfiguration? configuration = null)
     {
         _db = db;
         _users = users;
+
+        _jiraConfiguration = configuration is null
+            ? null
+            : new JiraClientConfigurationProvider(
+                configuration);
     }
 
     private async Task<string?> GetAuthorizedRoleAsync(
@@ -128,6 +141,14 @@ public sealed class DashboardService : IDashboardService
                 integrations.AddRange(
                     ["EmployeeManagement", "Recruitment"]);
 
+                var jiraMetric =
+                    await GetJiraAggregateAsync();
+
+                metrics.Add(jiraMetric);
+
+                if (jiraMetric.Status != "available")
+                    integrations.Add("Jira");
+
                 break;
             }
 
@@ -217,6 +238,117 @@ public sealed class DashboardService : IDashboardService
             Metrics = metrics,
             PendingIntegrations = integrations
         };
+    }
+
+    private async Task<DashboardMetric>
+        GetJiraAggregateAsync()
+    {
+        const string key = "jira_project_tasks";
+        const string label = "Jira Project Tasks";
+
+        static DashboardMetric Unavailable(
+            string status)
+        {
+            return new DashboardMetric
+            {
+                Key = "jira_project_tasks",
+                Label = "Jira Project Tasks",
+                Value = null,
+                Status = status
+            };
+        }
+
+        try
+        {
+            if (_jiraConfiguration is null ||
+                !_jiraConfiguration.TryGetConfiguration(
+                    out var settings) ||
+                settings is null)
+            {
+                return Unavailable("unavailable");
+            }
+
+            await using var transaction =
+                await _db.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable);
+
+            var connection = await _db.JiraConnections
+                .AsNoTracking()
+                .SingleOrDefaultAsync(x => x.IsActive);
+
+            if (connection is null ||
+                !Guid.TryParse(
+                    connection.CloudId,
+                    out var cloudId) ||
+                cloudId != settings.CloudId ||
+                !string.Equals(
+                    connection.SiteUrl.TrimEnd('/'),
+                    settings.SiteUri.AbsoluteUri.TrimEnd('/'),
+                    StringComparison.OrdinalIgnoreCase) ||
+                !settings.IsProjectAuthorized(
+                    connection.ProjectKey))
+            {
+                return Unavailable("unavailable");
+            }
+
+            var runs = _db.JiraSyncRuns
+                .AsNoTracking()
+                .Where(x =>
+                    x.JiraConnectionId == connection.Id &&
+                    x.ConfigurationVersion ==
+                        connection.ConfigurationVersion &&
+                    x.Scope == JiraSyncScopes.Project);
+
+            var latest = await runs
+                .OrderByDescending(x => x.RequestedAtUtc)
+                .ThenByDescending(x => x.Id)
+                .FirstOrDefaultAsync();
+
+            var successful = await runs
+                .Where(x =>
+                    x.Status == JiraSyncStatuses.Succeeded &&
+                    x.CompletedAtUtc.HasValue)
+                .OrderByDescending(x => x.CompletedAtUtc)
+                .ThenByDescending(x => x.Id)
+                .FirstOrDefaultAsync();
+
+            if (successful is null)
+                return Unavailable("unavailable");
+
+            var count = await _db.JiraCachedIssues
+                .AsNoTracking()
+                .CountAsync(x =>
+                    x.JiraConnectionId == connection.Id &&
+                    x.ConfigurationVersion ==
+                        connection.ConfigurationVersion &&
+                    x.JiraSyncRunId == successful.Id &&
+                    x.ProjectId == connection.ProjectId &&
+                    x.ProjectKey == connection.ProjectKey);
+
+            var stale =
+                successful.CompletedAtUtc!.Value <
+                    DateTime.UtcNow.AddMinutes(
+                        -JiraIntegrationLimits.StaleAfterMinutes) ||
+                latest?.Status != JiraSyncStatuses.Succeeded;
+
+            await transaction.CommitAsync();
+
+            return new DashboardMetric
+            {
+                Key = key,
+                Label = label,
+                Value = count,
+                Status = stale ? "stale" : "available"
+            };
+        }
+        catch (DbException)
+        {
+            return Unavailable("unavailable");
+        }
+        catch (InvalidOperationException)
+        {
+            return Unavailable("unavailable");
+        }
     }
 
     // API-149: Authorized pending actions

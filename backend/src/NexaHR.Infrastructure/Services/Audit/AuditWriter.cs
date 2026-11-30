@@ -454,7 +454,198 @@ public sealed class AuditWriter : IAuditWriter
             (role == AppRoles.HRManager ||
              role == AppRoles.Employee);
 
-        if (!isOnboardingEvent &&
+        // Calendar policy and holiday audit events.
+        // Store safe metadata only.
+        var isCalendarEvent =
+            module == "Calendar" &&
+            role == AppRoles.HRManager &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            (
+                (entityType == "CalendarPolicyVersion" &&
+                 action == "CalendarPolicyUpdated")
+                ||
+                (entityType == "CalendarHoliday" &&
+                 action is
+                    ("HolidayCreated" or
+                     "HolidayUpdated" or
+                     "HolidayDeleted"))
+            );
+
+        // Leave type policy revision audit events.
+        // Store identifiers and safe metadata only.
+        var isLeaveTypeEvent =
+            module == "Leave" &&
+            entityType == "LeaveTypePolicyVersion" &&
+            role == AppRoles.HRManager &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            action is
+                ("LeaveTypeCreated" or
+                 "LeaveTypeUpdated" or
+                 "LeaveTypeArchived");
+
+        // Leave entitlement and balance adjustment audit events.
+        // Reference the exact immutable ledger entry.
+        var isLeaveEntitlementEvent =
+            module == "Leave" &&
+            entityType == "LeaveBalanceLedger" &&
+            role == AppRoles.HRManager &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            action is
+                ("LeaveEntitlementCreated" or
+                 "LeaveBalanceAdjusted");
+
+        // Staff attendance audit events.
+        var isAttendanceEvent =
+            module == "Attendance" &&
+            entityType == "AttendanceSession" &&
+            (role == AppRoles.Employee ||
+             role == AppRoles.HRManager) &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            action is
+                ("AttendanceClockedIn" or
+                 "AttendanceClockedOut");
+
+        var isAttendanceCorrectionEvent =
+            module == "Attendance" &&
+            entityType == "AttendanceCorrectionRequest" &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            (
+                (action == "AttendanceCorrectionSubmitted" &&
+                 (role == AppRoles.Employee ||
+                  role == AppRoles.HRManager))
+                ||
+                ((action == "AttendanceCorrectionApproved" ||
+                  action == "AttendanceCorrectionRejected") &&
+                 (role == AppRoles.HRManager ||
+                  role == AppRoles.CEO))
+            );
+
+        // Leave management audit events.
+        var isLeaveManagementEvent =
+            module == "Leave" &&
+            entityType == "LeaveRequest" &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            (
+                ((action == "LeaveRequestSubmitted" ||
+                  action == "LeaveRequestWithdrawn") &&
+                 (role == AppRoles.Employee ||
+                  role == AppRoles.HRManager))
+                ||
+                ((action == "LeaveRequestApproved" ||
+                  action == "LeaveRequestRejected") &&
+                 (role == AppRoles.HRManager ||
+                  role == AppRoles.CEO))
+            );
+
+        // Approved leave cancellation audit events.
+        var isLeaveCancellationEvent =
+            module == "Leave" &&
+            entityType == "LeaveCancellationRequest" &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            (
+                (action == "LeaveCancellationSubmitted" &&
+                 (role == AppRoles.Employee ||
+                  role == AppRoles.HRManager))
+                ||
+                ((action == "LeaveCancellationApproved" ||
+                  action == "LeaveCancellationRejected") &&
+                 (role == AppRoles.HRManager ||
+                  role == AppRoles.CEO))
+            );
+
+        // Jira connection audit events.
+        // Store identifiers and safe metadata only.
+        var isJiraConnectionEvent =
+            module == "Jira" &&
+            entityType == "JiraConnection" &&
+            role == AppRoles.HRManager &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            action is
+                ("JiraConnectionCreated" or
+                 "JiraConnectionUpdated");
+
+        // Jira employee mapping audit events.
+        // Store internal identifiers and safe metadata only.
+        var isJiraMappingEvent =
+            module == "Jira" &&
+            entityType == "JiraEmployeeMapping" &&
+            role == AppRoles.HRManager &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            action is
+                ("JiraMappingCreated" or
+                 "JiraMappingUpdated" or
+                 "JiraMappingRemoved");
+
+        // Jira sync queue audit metadata.
+        // Never include credentials or Jira issue contents.
+        var isJiraSyncRequestEvent =
+            module == "Jira" &&
+            entityType == "JiraSyncRun" &&
+            (role == AppRoles.HRManager ||
+             role == AppRoles.Employee) &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            action == "JiraSyncRequested";
+
+        var isJiraSyncTerminalEvent =
+            module == "Jira" &&
+            entityType == "JiraSyncRun" &&
+            (role == AppRoles.HRManager ||
+             role == AppRoles.Employee) &&
+            request.ActorUserId.HasValue &&
+            request.ActorUserId.Value != Guid.Empty &&
+            hasEntityId &&
+            reasonCode is null &&
+            ((action == "JiraSyncCompleted" &&
+              outcome == "success") ||
+             (action == "JiraSyncFailed" &&
+              outcome == "failure") ||
+             (action == "JiraSyncSuperseded" &&
+              outcome == "failure"));
+
+        if (!isJiraSyncTerminalEvent &&
+            !isJiraSyncRequestEvent &&
+            !isJiraMappingEvent &&
+            !isJiraConnectionEvent &&
+            !isLeaveCancellationEvent &&
+            !isLeaveManagementEvent &&
+            !isAttendanceCorrectionEvent &&
+            !isAttendanceEvent &&
+            !isLeaveEntitlementEvent &&
+            !isLeaveTypeEvent &&
+            !isCalendarEvent &&
+            !isOnboardingEvent &&
             !isActivationEvent &&
             !isOfferEvent &&
             !isAllowedEvent &&
@@ -513,6 +704,20 @@ public sealed class AuditWriter : IAuditWriter
             ReasonCode = reasonCode,
 
             IsHrVisible =
+                isJiraSyncTerminalEvent ||
+                isJiraSyncRequestEvent ||
+                isJiraMappingEvent ||
+                isJiraConnectionEvent ||
+                (isLeaveCancellationEvent &&
+                 role != AppRoles.CEO) ||
+                (isLeaveManagementEvent &&
+                 role != AppRoles.CEO) ||
+                (isAttendanceCorrectionEvent &&
+                 role != AppRoles.CEO) ||
+                isAttendanceEvent ||
+                isLeaveEntitlementEvent ||
+                isLeaveTypeEvent ||
+                isCalendarEvent ||
                 isDepartmentEvent ||
                 isCompanyEvent ||
                 isEmployeeUpdateEvent ||
@@ -520,6 +725,19 @@ public sealed class AuditWriter : IAuditWriter
                  role == AppRoles.HRManager),
 
             IsCeoVisible =
+                (isLeaveCancellationEvent &&
+                 (role == AppRoles.CEO ||
+                  (role == AppRoles.HRManager &&
+                   action == "LeaveCancellationSubmitted"))) ||
+                (isLeaveManagementEvent &&
+                 (role == AppRoles.CEO ||
+                  (role == AppRoles.HRManager &&
+                   (action == "LeaveRequestSubmitted" ||
+                    action == "LeaveRequestWithdrawn")))) ||
+                (isAttendanceCorrectionEvent &&
+                 (role == AppRoles.CEO ||
+                  (role == AppRoles.HRManager &&
+                   action == "AttendanceCorrectionSubmitted"))) ||
                 isDepartmentEvent || isCompanyEvent,
 
             CorrelationId =

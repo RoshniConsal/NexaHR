@@ -183,6 +183,40 @@ builder.Services.AddScoped<
     NexaHR.Application.Interfaces.Onboarding.IOnboardingService,
     NexaHR.Infrastructure.Services.Onboarding.OnboardingService>();
 
+
+// Calendar module: API-027 to API-034.
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Calendar.IWorkCalendarService,
+    NexaHR.Infrastructure.Services.Calendar.WorkCalendarService>();
+
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Calendar.IHolidayService,
+    NexaHR.Infrastructure.Services.Calendar.HolidayService>();
+
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Leave.ILeaveTypeService,
+    NexaHR.Infrastructure.Services.Leave.LeaveTypeService>();
+
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Leave.ILeaveEntitlementService,
+    NexaHR.Infrastructure.Services.Leave.LeaveEntitlementService>();
+
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.Attendance.IAttendanceService,
+    NexaHR.Infrastructure.Services.Attendance.AttendanceService>();
+
+
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.AttendanceCorrections.IAttendanceCorrectionService,
+    NexaHR.Infrastructure.Services.AttendanceCorrections.AttendanceCorrectionService>();
+
+// Package 4: Leave Management API-126 to API-135.
+builder.Services.AddScoped<
+    NexaHR.Application.Interfaces.LeaveManagement.ILeaveManagementService,
+    NexaHR.Infrastructure.Services.LeaveManagement.LeaveManagementService>();
+
+NexaHR.Infrastructure.Services.Jira.JiraClientServiceCollectionExtensions.AddJiraReadOnlyClient(builder.Services);
+
 // API-150 and API-151: Reports and CSV export.
 builder.Services.AddScoped<
     NexaHR.Application.Interfaces.Reports.IReportService,

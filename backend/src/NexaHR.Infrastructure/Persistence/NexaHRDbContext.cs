@@ -1,3 +1,6 @@
+using NexaHR.Infrastructure.Persistence.Configurations.Leave;
+using NexaHR.Infrastructure.Persistence.Configurations.Attendance;
+using NexaHR.Infrastructure.Persistence.Configurations.Calendar;
 using NexaHR.Infrastructure.Persistence.Configurations.Employees;
 using NexaHR.Infrastructure.Persistence.Configurations.Policies;
 using NexaHR.Infrastructure.Persistence.Configurations.Interviews;
@@ -25,6 +28,52 @@ public class NexaHRDbContext
         : base(options)
     {
     }
+
+
+    public DbSet<CalendarPolicyVersion> CalendarPolicyVersions =>
+        Set<CalendarPolicyVersion>();
+
+    public DbSet<CalendarHoliday> CalendarHolidays =>
+        Set<CalendarHoliday>();
+
+    public DbSet<LeaveType> LeaveTypes =>
+        Set<LeaveType>();
+
+    public DbSet<LeaveTypePolicyVersion> LeaveTypePolicyVersions =>
+        Set<LeaveTypePolicyVersion>();
+
+    public DbSet<LeaveEntitlement> LeaveEntitlements =>
+        Set<LeaveEntitlement>();
+
+    public DbSet<LeaveRequest> LeaveRequests =>
+        Set<LeaveRequest>();
+
+    public DbSet<LeaveCalculationSnapshot> LeaveCalculationSnapshots =>
+        Set<LeaveCalculationSnapshot>();
+
+    public DbSet<LeaveDecision> LeaveDecisions =>
+        Set<LeaveDecision>();
+
+    public DbSet<LeaveCancellationRequest> LeaveCancellationRequests =>
+        Set<LeaveCancellationRequest>();
+
+    public DbSet<LeaveCancellationDecision> LeaveCancellationDecisions =>
+        Set<LeaveCancellationDecision>();
+
+    public DbSet<LeaveBalanceLedger> LeaveBalanceLedger =>
+        Set<LeaveBalanceLedger>();
+
+    public DbSet<AttendanceSession> AttendanceSessions =>
+        Set<AttendanceSession>();
+
+    public DbSet<AttendanceCorrectionRequest> AttendanceCorrectionRequests =>
+        Set<AttendanceCorrectionRequest>();
+
+    public DbSet<AttendanceCorrectionSnapshot> AttendanceCorrectionSnapshots =>
+        Set<AttendanceCorrectionSnapshot>();
+
+    public DbSet<AttendanceCorrectionDecision> AttendanceCorrectionDecisions =>
+        Set<AttendanceCorrectionDecision>();
 
     public DbSet<AuthSession> AuthSessions =>
         Set<AuthSession>();
@@ -105,6 +154,11 @@ public class NexaHRDbContext
 
     public DbSet<CvAiAnalysisRun> CvAiAnalysisRuns =>
         Set<CvAiAnalysisRun>();
+
+    public DbSet<JiraConnection> JiraConnections => Set<JiraConnection>();
+    public DbSet<JiraEmployeeMapping> JiraEmployeeMappings => Set<JiraEmployeeMapping>();
+    public DbSet<JiraSyncRun> JiraSyncRuns => Set<JiraSyncRun>();
+    public DbSet<JiraCachedIssue> JiraCachedIssues => Set<JiraCachedIssue>();
 
     public DbSet<Employee> Employees =>
         Set<Employee>();
@@ -575,6 +629,324 @@ public class NexaHRDbContext
         {
             throw new InvalidOperationException(
                 "Interview rounds must be retained.");
+        }
+    }
+
+    private void EnsureAttendanceCorrectionHistoryImmutable()
+    {
+        ChangeTracker.DetectChanges();
+
+        var invalidSnapshotChanges = ChangeTracker
+            .Entries<AttendanceCorrectionSnapshot>()
+            .Any(entry =>
+                entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted);
+
+        if (invalidSnapshotChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing attendance correction snapshots " +
+                "cannot be modified or deleted.");
+        }
+
+        var invalidDecisionChanges = ChangeTracker
+            .Entries<AttendanceCorrectionDecision>()
+            .Any(entry =>
+                entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted);
+
+        if (invalidDecisionChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing attendance correction decisions " +
+                "cannot be modified or deleted.");
+        }
+
+        var requestEntries = ChangeTracker
+            .Entries<AttendanceCorrectionRequest>()
+            .ToArray();
+
+        if (requestEntries.Any(entry =>
+                entry.State == EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Attendance correction requests must be retained.");
+        }
+
+        var newRequestIds = requestEntries
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity.Id)
+            .ToHashSet();
+
+        var newDecisions = ChangeTracker
+            .Entries<AttendanceCorrectionDecision>()
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity)
+            .ToArray();
+
+        var newSnapshots = ChangeTracker
+            .Entries<AttendanceCorrectionSnapshot>()
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity)
+            .ToArray();
+
+        foreach (var snapshot in newSnapshots)
+        {
+            if (snapshot.SnapshotKind ==
+                    AttendanceCorrectionSnapshotKinds.Original ||
+                snapshot.SnapshotKind ==
+                    AttendanceCorrectionSnapshotKinds.Proposed)
+            {
+                if (!newRequestIds.Contains(
+                        snapshot.AttendanceCorrectionRequestId))
+                {
+                    throw new InvalidOperationException(
+                        "Original and proposed snapshots must be " +
+                        "created with their correction request.");
+                }
+            }
+            else if (snapshot.SnapshotKind ==
+                     AttendanceCorrectionSnapshotKinds.Applied)
+            {
+                var matchingDecision = newDecisions.Any(
+                    decision =>
+                        decision.AttendanceCorrectionRequestId ==
+                            snapshot.AttendanceCorrectionRequestId &&
+                        decision.Decision ==
+                            AttendanceCorrectionStatuses.Approved &&
+                        decision.AppliedSnapshotId == snapshot.Id);
+
+                if (!matchingDecision)
+                {
+                    throw new InvalidOperationException(
+                        "Applied snapshots require a matching " +
+                        "new approval decision.");
+                }
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    "Invalid correction snapshot kind.");
+            }
+        }
+
+        foreach (var entry in requestEntries)
+        {
+            if (entry.State == EntityState.Added)
+            {
+                var originalCount = newSnapshots.Count(
+                    snapshot =>
+                        snapshot.AttendanceCorrectionRequestId ==
+                            entry.Entity.Id &&
+                        snapshot.SnapshotKind ==
+                            AttendanceCorrectionSnapshotKinds.Original);
+
+                var proposedCount = newSnapshots.Count(
+                    snapshot =>
+                        snapshot.AttendanceCorrectionRequestId ==
+                            entry.Entity.Id &&
+                        snapshot.SnapshotKind ==
+                            AttendanceCorrectionSnapshotKinds.Proposed);
+
+                if (entry.Entity.Status !=
+                        AttendanceCorrectionStatuses.Pending ||
+                    originalCount != 1 ||
+                    proposedCount != 1)
+                {
+                    throw new InvalidOperationException(
+                        "New corrections require Pending status " +
+                        "and original and proposed snapshots.");
+                }
+
+                continue;
+            }
+
+            if (entry.State != EntityState.Modified)
+            {
+                continue;
+            }
+
+            var originalStatus = entry
+                .Property(x => x.Status)
+                .OriginalValue;
+
+            if (originalStatus !=
+                AttendanceCorrectionStatuses.Pending)
+            {
+                throw new InvalidOperationException(
+                    "Finalized attendance correction requests " +
+                    "cannot be modified.");
+            }
+
+            var invalidEvidenceChanges = entry.Properties.Any(
+                property =>
+                    property.IsModified &&
+                    property.Metadata.Name is not
+                        (nameof(AttendanceCorrectionRequest.Status) or
+                         nameof(AttendanceCorrectionRequest.RequiresRevalidation) or
+                         nameof(AttendanceCorrectionRequest.UpdatedAtUtc) or
+                         nameof(AttendanceCorrectionRequest.UpdatedByUserId)));
+
+            if (invalidEvidenceChanges)
+            {
+                throw new InvalidOperationException(
+                    "Original correction request evidence " +
+                    "cannot be modified.");
+            }
+
+            var currentStatus = entry.Entity.Status;
+
+            if (currentStatus ==
+                AttendanceCorrectionStatuses.Pending)
+            {
+                continue;
+            }
+
+            if (currentStatus is not
+                (AttendanceCorrectionStatuses.Approved or
+                 AttendanceCorrectionStatuses.Rejected))
+            {
+                throw new InvalidOperationException(
+                    "Invalid correction status transition.");
+            }
+
+            var matchingDecisions = newDecisions.Count(
+                decision =>
+                    decision.AttendanceCorrectionRequestId ==
+                        entry.Entity.Id &&
+                    decision.Decision == currentStatus);
+
+            if (matchingDecisions != 1)
+            {
+                throw new InvalidOperationException(
+                    "Finalizing a correction requires exactly " +
+                    "one matching new decision.");
+            }
+        }
+
+        foreach (var decision in newDecisions)
+        {
+            var matchingRequest = requestEntries.Any(
+                entry =>
+                    entry.State == EntityState.Modified &&
+                    entry.Entity.Id ==
+                        decision.AttendanceCorrectionRequestId &&
+                    entry.Property(x => x.Status).OriginalValue ==
+                        AttendanceCorrectionStatuses.Pending &&
+                    entry.Entity.Status == decision.Decision &&
+                    entry.Entity.Status is
+                        (AttendanceCorrectionStatuses.Approved or
+                         AttendanceCorrectionStatuses.Rejected));
+
+            if (!matchingRequest)
+            {
+                throw new InvalidOperationException(
+                    "Correction decisions require a matching " +
+                    "Pending-to-final request transition.");
+            }
+
+            if (decision.Decision ==
+                AttendanceCorrectionStatuses.Approved)
+            {
+                var appliedCount = newSnapshots.Count(
+                    snapshot =>
+                        snapshot.AttendanceCorrectionRequestId ==
+                            decision.AttendanceCorrectionRequestId &&
+                        snapshot.SnapshotKind ==
+                            AttendanceCorrectionSnapshotKinds.Applied &&
+                        snapshot.Id == decision.AppliedSnapshotId);
+
+                if (appliedCount != 1)
+                {
+                    throw new InvalidOperationException(
+                        "Approval requires exactly one new " +
+                        "matching applied snapshot.");
+                }
+            }
+        }
+    }
+
+    private void EnsureLeaveCalculationHistoryImmutable()
+    {
+        ChangeTracker.DetectChanges();
+
+        var hasInvalidHistoryChanges =
+            ChangeTracker
+                .Entries<LeaveCalculationSnapshot>()
+                .Any(entry =>
+                    entry.State == EntityState.Modified ||
+                    entry.State == EntityState.Deleted);
+
+        if (hasInvalidHistoryChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing leave calculation snapshots cannot be modified or deleted.");
+        }
+    }
+
+    private void EnsureLeaveTypePolicyHistoryImmutable()
+    {
+        ChangeTracker.DetectChanges();
+
+        var hasInvalidHistoryChanges =
+            ChangeTracker
+                .Entries<LeaveTypePolicyVersion>()
+                .Any(entry =>
+                    entry.State == EntityState.Modified ||
+                    entry.State == EntityState.Deleted);
+
+        if (hasInvalidHistoryChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing leave type policy versions cannot be modified or deleted.");
+        }
+    }
+
+    private void EnsureCalendarHistoryImmutable()
+    {
+        ChangeTracker.DetectChanges();
+
+        var invalidVersionChanges = ChangeTracker
+            .Entries<CalendarPolicyVersion>()
+            .Any(entry =>
+                entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted);
+
+        if (invalidVersionChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing calendar policy versions cannot be modified or deleted.");
+        }
+
+        var invalidHolidayChanges = ChangeTracker
+            .Entries<CalendarHoliday>()
+            .Any(entry =>
+                entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted);
+
+        if (invalidHolidayChanges)
+        {
+            throw new InvalidOperationException(
+                "Existing calendar holiday snapshots cannot be modified or deleted.");
+        }
+
+        var newVersionIds = ChangeTracker
+            .Entries<CalendarPolicyVersion>()
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity.Id)
+            .ToHashSet();
+
+        var invalidHolidayInsertions = ChangeTracker
+            .Entries<CalendarHoliday>()
+            .Any(entry =>
+                entry.State == EntityState.Added &&
+                !newVersionIds.Contains(
+                    entry.Entity.CalendarPolicyVersionId));
+
+        if (invalidHolidayInsertions)
+        {
+            throw new InvalidOperationException(
+                "Holiday snapshots can only be added with a new calendar policy version.");
         }
     }
 
@@ -1054,6 +1426,11 @@ public class NexaHRDbContext
         EnsureAuditAppendOnly();
         EnsureEmploymentHistoryImmutable();
         EnsurePolicyHistoryImmutable();
+        EnsureCalendarHistoryImmutable();
+        EnsureLeaveTypePolicyHistoryImmutable();
+        EnsureLeaveCalculationHistoryImmutable();
+        EnsureAttendanceCorrectionHistoryImmutable();
+        EnsureLeaveBalanceLedgerAppendOnly();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
         EnsureActivationHistoryImmutable();
@@ -1074,6 +1451,11 @@ public class NexaHRDbContext
         EnsureAuditAppendOnly();
         EnsureEmploymentHistoryImmutable();
         EnsurePolicyHistoryImmutable();
+        EnsureCalendarHistoryImmutable();
+        EnsureLeaveTypePolicyHistoryImmutable();
+        EnsureLeaveCalculationHistoryImmutable();
+        EnsureAttendanceCorrectionHistoryImmutable();
+        EnsureLeaveBalanceLedgerAppendOnly();
         EnsureInterviewHistoryImmutable();
         EnsureOfferHistoryImmutable();
         EnsureActivationHistoryImmutable();
@@ -1093,6 +1475,52 @@ public class NexaHRDbContext
         base.OnModelCreating(builder);
 
         builder.ApplyConfiguration(
+            new CalendarPolicyVersionConfiguration());
+
+        builder.ApplyConfiguration(
+            new CalendarHolidayConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveTypeConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveTypePolicyVersionConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveEntitlementConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveRequestConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveCalculationSnapshotConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveDecisionConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveCancellationRequestConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveCancellationDecisionConfiguration());
+
+        builder.ApplyConfiguration(
+            new LeaveBalanceLedgerConfiguration());
+
+        builder.ApplyConfiguration(
+            new AttendanceSessionConfiguration());
+
+        builder.ApplyConfiguration(
+            new AttendanceCorrectionRequestConfiguration());
+
+        builder.ApplyConfiguration(
+            new AttendanceCorrectionSnapshotConfiguration());
+
+        builder.ApplyConfiguration(
+            new AttendanceCorrectionDecisionConfiguration());
+
+
+        builder.ApplyConfiguration(
             new EmployeeConfiguration());
 
         builder.ApplyConfiguration(
@@ -1110,6 +1538,11 @@ public class NexaHRDbContext
         builder.ApplyConfiguration(
             new PolicyAcknowledgementConfiguration());
 
+
+        builder.ApplyConfiguration(new global::NexaHR.Infrastructure.Persistence.Configurations.Jira.JiraConnectionConfiguration());
+        builder.ApplyConfiguration(new global::NexaHR.Infrastructure.Persistence.Configurations.Jira.JiraEmployeeMappingConfiguration());
+        builder.ApplyConfiguration(new global::NexaHR.Infrastructure.Persistence.Configurations.Jira.JiraSyncRunConfiguration());
+        builder.ApplyConfiguration(new global::NexaHR.Infrastructure.Persistence.Configurations.Jira.JiraCachedIssueConfiguration());
 
         builder.ApplyConfiguration(new CvDocumentConfiguration());
         builder.ApplyConfiguration(new CandidateProfileConfiguration());
@@ -1702,5 +2135,21 @@ public class NexaHRDbContext
                 .HasForeignKey(session => session.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+    }
+
+    private void EnsureLeaveBalanceLedgerAppendOnly()
+    {
+        var entries = ChangeTracker
+            .Entries<LeaveBalanceLedger>();
+
+        foreach (var entry in entries)
+        {
+            if (entry.State == EntityState.Modified ||
+                entry.State == EntityState.Deleted)
+            {
+                throw new InvalidOperationException(
+                    "Leave balance ledger history is append-only.");
+            }
+        }
     }
 }
