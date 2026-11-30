@@ -538,7 +538,46 @@ public sealed class AuditWriter : IAuditWriter
                   role == AppRoles.CEO))
             );
 
-        if (!isAttendanceCorrectionEvent &&
+        // Leave management audit events.
+        var isLeaveManagementEvent =
+            module == "Leave" &&
+            entityType == "LeaveRequest" &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            (
+                ((action == "LeaveRequestSubmitted" ||
+                  action == "LeaveRequestWithdrawn") &&
+                 (role == AppRoles.Employee ||
+                  role == AppRoles.HRManager))
+                ||
+                ((action == "LeaveRequestApproved" ||
+                  action == "LeaveRequestRejected") &&
+                 (role == AppRoles.HRManager ||
+                  role == AppRoles.CEO))
+            );
+
+        // Approved leave cancellation audit events.
+        var isLeaveCancellationEvent =
+            module == "Leave" &&
+            entityType == "LeaveCancellationRequest" &&
+            hasEntityId &&
+            outcome == "success" &&
+            reasonCode is null &&
+            (
+                (action == "LeaveCancellationSubmitted" &&
+                 (role == AppRoles.Employee ||
+                  role == AppRoles.HRManager))
+                ||
+                ((action == "LeaveCancellationApproved" ||
+                  action == "LeaveCancellationRejected") &&
+                 (role == AppRoles.HRManager ||
+                  role == AppRoles.CEO))
+            );
+
+        if (!isLeaveCancellationEvent &&
+            !isLeaveManagementEvent &&
+            !isAttendanceCorrectionEvent &&
             !isAttendanceEvent &&
             !isLeaveEntitlementEvent &&
             !isLeaveTypeEvent &&
@@ -602,6 +641,10 @@ public sealed class AuditWriter : IAuditWriter
             ReasonCode = reasonCode,
 
             IsHrVisible =
+                (isLeaveCancellationEvent &&
+                 role != AppRoles.CEO) ||
+                (isLeaveManagementEvent &&
+                 role != AppRoles.CEO) ||
                 (isAttendanceCorrectionEvent &&
                  role != AppRoles.CEO) ||
                 isAttendanceEvent ||
@@ -615,6 +658,15 @@ public sealed class AuditWriter : IAuditWriter
                  role == AppRoles.HRManager),
 
             IsCeoVisible =
+                (isLeaveCancellationEvent &&
+                 (role == AppRoles.CEO ||
+                  (role == AppRoles.HRManager &&
+                   action == "LeaveCancellationSubmitted"))) ||
+                (isLeaveManagementEvent &&
+                 (role == AppRoles.CEO ||
+                  (role == AppRoles.HRManager &&
+                   (action == "LeaveRequestSubmitted" ||
+                    action == "LeaveRequestWithdrawn")))) ||
                 (isAttendanceCorrectionEvent &&
                  (role == AppRoles.CEO ||
                   (role == AppRoles.HRManager &&
