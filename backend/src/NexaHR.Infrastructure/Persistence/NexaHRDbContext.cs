@@ -155,6 +155,11 @@ public class NexaHRDbContext
     public DbSet<CvAiAnalysisRun> CvAiAnalysisRuns =>
         Set<CvAiAnalysisRun>();
 
+    public DbSet<JiraConnection> JiraConnections => Set<JiraConnection>();
+    public DbSet<JiraEmployeeMapping> JiraEmployeeMappings => Set<JiraEmployeeMapping>();
+    public DbSet<JiraSyncRun> JiraSyncRuns => Set<JiraSyncRun>();
+    public DbSet<JiraCachedIssue> JiraCachedIssues => Set<JiraCachedIssue>();
+
     public DbSet<Employee> Employees =>
         Set<Employee>();
 
@@ -1533,6 +1538,11 @@ public class NexaHRDbContext
         builder.ApplyConfiguration(
             new PolicyAcknowledgementConfiguration());
 
+
+        builder.ApplyConfiguration(new global::NexaHR.Infrastructure.Persistence.Configurations.Jira.JiraConnectionConfiguration());
+        builder.ApplyConfiguration(new global::NexaHR.Infrastructure.Persistence.Configurations.Jira.JiraEmployeeMappingConfiguration());
+        builder.ApplyConfiguration(new global::NexaHR.Infrastructure.Persistence.Configurations.Jira.JiraSyncRunConfiguration());
+        builder.ApplyConfiguration(new global::NexaHR.Infrastructure.Persistence.Configurations.Jira.JiraCachedIssueConfiguration());
 
         builder.ApplyConfiguration(new CvDocumentConfiguration());
         builder.ApplyConfiguration(new CandidateProfileConfiguration());

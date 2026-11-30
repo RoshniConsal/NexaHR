@@ -215,6 +215,8 @@ builder.Services.AddScoped<
     NexaHR.Application.Interfaces.LeaveManagement.ILeaveManagementService,
     NexaHR.Infrastructure.Services.LeaveManagement.LeaveManagementService>();
 
+NexaHR.Infrastructure.Services.Jira.JiraClientServiceCollectionExtensions.AddJiraReadOnlyClient(builder.Services);
+
 var app = builder.Build();
 
 // Initialize configured application roles
