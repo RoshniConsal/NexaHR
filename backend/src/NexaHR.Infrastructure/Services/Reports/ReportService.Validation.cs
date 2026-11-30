@@ -150,15 +150,6 @@ public sealed partial class ReportService
                 "Vacancy and stage filters apply only to hiring.");
         }
 
-        // Do not return fabricated operational reports
-        // before the authoritative modules are integrated.
-        if (type is AttendanceReport or LeaveReport)
-        {
-            return Fail<ReportContext>(
-                "IntegrationPending",
-                "The report dependency is not yet integrated.");
-        }
-
         string? stage = null;
 
         string? status = null;
@@ -197,6 +188,34 @@ public sealed partial class ReportService
                 return Fail<ReportContext>(
                     "ValidationError",
                     "Unsupported workforce status.");
+            }
+        }
+
+        if (type == AttendanceReport)
+        {
+            status = NormalizeAllowedValue(
+                query.Status,
+                AttendanceReportStatuses);
+
+            if (hasStatus && status is null)
+            {
+                return Fail<ReportContext>(
+                    "ValidationError",
+                    "Unsupported attendance report status.");
+            }
+        }
+
+        if (type == LeaveReport)
+        {
+            status = NormalizeAllowedValue(
+                query.Status,
+                LeaveReportStatuses);
+
+            if (hasStatus && status is null)
+            {
+                return Fail<ReportContext>(
+                    "ValidationError",
+                    "Unsupported leave report status.");
             }
         }
 

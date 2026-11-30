@@ -105,10 +105,17 @@ public sealed partial class ReportService
                         export,
                         cancellationToken),
 
-                AttendanceReport or LeaveReport =>
-                    Fail<ReportResponse>(
-                        "IntegrationPending",
-                        "The report dependency is not yet integrated."),
+                AttendanceReport =>
+                    await BuildAttendanceReportAsync(
+                        context,
+                        export,
+                        cancellationToken),
+
+                LeaveReport =>
+                    await BuildLeaveReportAsync(
+                        context,
+                        export,
+                        cancellationToken),
 
                 _ =>
                     Fail<ReportResponse>(
