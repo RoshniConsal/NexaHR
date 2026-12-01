@@ -691,9 +691,16 @@ public sealed partial class CvReviewService : ICvReviewService
                 ScanStatus = document.ScanStatus,
                 UploadedAtUtc = Utc(document.CreatedAtUtc),
 
-                // Protected HR content route is not enabled yet.
-                ContentUrl = null,
-                CanAccessContent = false
+                // The content endpoint independently checks HR access,
+                // application linkage, clean status and file integrity.
+                ContentUrl =
+                    document.ScanStatus == CvScanStatuses.Clean &&
+                    document.ScannedAtUtc.HasValue
+                        ? $"/api/v1/cv-documents/{document.Id}/content"
+                        : null,
+                CanAccessContent =
+                    document.ScanStatus == CvScanStatuses.Clean &&
+                    document.ScannedAtUtc.HasValue
             },
 
             ProfileDefaults = new CvReviewProfileDefaultsResponse

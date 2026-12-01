@@ -351,17 +351,16 @@ public sealed class CvDocumentService
         Guid documentId,
         CancellationToken cancellationToken = default)
     {
-        if (documentId == Guid.Empty ||
-            !await IsCandidateAsync(actorUserId))
-        {
+        var accessRole = await GetContentAccessRoleAsync(
+            actorUserId, documentId, cancellationToken);
+
+        if (accessRole is null)
             return ContentFailure("cv_not_found");
-        }
 
         var document = await _db.CvDocuments
             .AsNoTracking()
             .SingleOrDefaultAsync(
-                x => x.Id == documentId &&
-                     x.OwnerUserId == actorUserId,
+                x => x.Id == documentId,
                 cancellationToken);
 
         if (document is null)
@@ -397,7 +396,9 @@ public sealed class CvDocumentService
             content.Position = 0;
 
             // Recheck authorization before granting access.
-            if (!await IsCandidateAsync(actorUserId))
+            if (await GetContentAccessRoleAsync(
+                    actorUserId, documentId, cancellationToken)
+                != accessRole)
             {
                 return ContentFailure("cv_not_found");
             }
@@ -407,7 +408,7 @@ public sealed class CvDocumentService
             _audit.StageEvent(new AuditWriteRequest
             {
                 ActorUserId = actorUserId,
-                ActorRole = AppRoles.Candidate,
+                ActorRole = accessRole,
                 Module = "Recruitment",
                 Action = "CvDocumentContentAccessGranted",
                 EntityType = "CvDocument",
@@ -467,6 +468,63 @@ public sealed class CvDocumentService
             Success = false,
             Code = code
         };
+    }
+
+
+    private async Task<string?> GetContentAccessRoleAsync(
+        Guid actorUserId,
+        Guid documentId,
+        CancellationToken cancellationToken)
+    {
+        if (actorUserId == Guid.Empty || documentId == Guid.Empty)
+            return null;
+
+        var user = await _db.Users
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                u => u.Id == actorUserId,
+                cancellationToken);
+
+        if (user is null ||
+            !user.IsActive ||
+            !user.EmailConfirmed ||
+            await _users.IsLockedOutAsync(user))
+            return null;
+
+        var roles = await _users.GetRolesAsync(user);
+
+        if (roles.Count != 1)
+            return null;
+
+        var role = roles[0];
+
+        if (role == AppRoles.Candidate)
+        {
+            var ownsDocument = await _db.CvDocuments
+                .AsNoTracking()
+                .AnyAsync(
+                    d => d.Id == documentId &&
+                         d.OwnerUserId == actorUserId,
+                    cancellationToken);
+
+            return ownsDocument ? role : null;
+        }
+
+        if (role != AppRoles.HRManager)
+            return null;
+
+        // HR can read only a CV submitted with an application
+        // belonging to that document's owner.
+        var submitted = await (
+            from application in _db.CandidateApplications.AsNoTracking()
+            join document in _db.CvDocuments.AsNoTracking()
+                on application.DocumentId equals document.Id
+            where document.Id == documentId &&
+                  application.CandidateUserId == document.OwnerUserId
+            select application.Id
+        ).AnyAsync(cancellationToken);
+
+        return submitted ? role : null;
     }
 
     private async Task<bool> IsCandidateAsync(

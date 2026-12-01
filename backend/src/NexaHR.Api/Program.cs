@@ -67,7 +67,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
-builder.Services.AddOpenApi();
+builder.Services.AddNexaHRSwaggerSecurity();
 
 // Register SQL Server database context
 var connectionString = builder.Configuration

@@ -229,6 +229,15 @@ public sealed class AuditWriter : IAuditWriter
                 ||
 
                 (module == "Recruitment" &&
+                 entityType == "CvDocument" &&
+                 role == AppRoles.HRManager &&
+                 hasEntityId &&
+                 reasonCode is null &&
+                 action == "CvDocumentContentAccessGranted")
+
+                ||
+
+                (module == "Recruitment" &&
                  entityType == "Vacancy" &&
                  role == AppRoles.HRManager &&
                  hasEntityId &&
