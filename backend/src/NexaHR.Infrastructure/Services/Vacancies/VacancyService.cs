@@ -486,126 +486,153 @@ public sealed class VacancyService : IVacancyService
         if (!await IsHrAsync(actorUserId))
             return Fail("forbidden", "Access denied.");
 
-        var validationError = await ValidateVacancyAsync(
-            request,
-            cancellationToken);
-
-        if (validationError is not null)
-            return validationError;
-
-        var employmentType = request.EmploymentType.Trim();
-        var workMode = request.WorkMode.Trim();
-
-        var requiredSkills = request.RequiredSkills
-            .Select(s => s.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var preferredSkills = request.PreferredSkills
-            .Select(s => s.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var now = DateTime.UtcNow;
-
-        var vacancy = new Vacancy
-        {
-            DepartmentId = request.DepartmentId,
-            CreatedByUserId = actorUserId,
-            Status = VacancyStatuses.Draft,
-            CreatedAtUtc = now
-        };
-
-        var revision = new VacancyRevision
-        {
-            VacancyId = vacancy.Id,
-            Revision = 1,
-            DepartmentId = request.DepartmentId,
-            Title = request.Title.Trim(),
-            EmploymentType = employmentType,
-            Openings = request.Openings,
-            Location = request.Location.Trim(),
-            WorkMode = workMode,
-            Description = request.Description.Trim(),
-            MinimumExperienceYears =
-                request.MinimumExperienceYears,
-            ClosingDate = request.ClosingDate,
-            HiringReason = request.HiringReason.Trim(),
-            CreatedByUserId = actorUserId,
-            CreatedAtUtc = now
-        };
-
-        var criteria = new List<VacancyCriterion>();
-
-        foreach (var skill in requiredSkills)
-        {
-            criteria.Add(new VacancyCriterion
-            {
-                VacancyRevisionId = revision.Id,
-                Kind = VacancyCriterionKinds.RequiredSkill,
-                Label = skill,
-                Weight = 2
-            });
-        }
-
-        foreach (var skill in preferredSkills)
-        {
-            criteria.Add(new VacancyCriterion
-            {
-                VacancyRevisionId = revision.Id,
-                Kind = VacancyCriterionKinds.PreferredSkill,
-                Label = skill,
-                Weight = 1
-            });
-        }
-
-        _db.Vacancies.Add(vacancy);
-        _db.VacancyRevisions.Add(revision);
-        _db.VacancyCriteria.AddRange(criteria);
-
-        _audit.StageEvent(new AuditWriteRequest
-        {
-            ActorUserId = actorUserId,
-            ActorRole = AppRoles.HRManager,
-            Module = "Recruitment",
-            Action = "VacancyCreated",
-            EntityType = "Vacancy",
-            EntityId = vacancy.Id,
-            Outcome = "success"
-        });
-
         try
         {
-            await _db.SaveChangesAsync(cancellationToken);
+            await using var transaction =
+                await _db.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable,
+                    cancellationToken);
+
+            var validationError = await ValidateVacancyAsync(
+                request,
+                cancellationToken);
+
+            if (validationError is not null)
+                return validationError;
+
+            var employmentType = request.EmploymentType.Trim();
+            var workMode = request.WorkMode.Trim();
+
+            var requiredSkills = request.RequiredSkills
+                .Select(s => s.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var preferredSkills = request.PreferredSkills
+                .Select(s => s.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var now = DateTime.UtcNow;
+
+            var vacancy = new Vacancy
+            {
+                DepartmentId = request.DepartmentId,
+                CreatedByUserId = actorUserId,
+                Status = VacancyStatuses.Draft,
+                CreatedAtUtc = now
+            };
+
+            var revision = new VacancyRevision
+            {
+                VacancyId = vacancy.Id,
+                Revision = 1,
+                DepartmentId = request.DepartmentId,
+                Title = request.Title.Trim(),
+                EmploymentType = employmentType,
+                Openings = request.Openings,
+                Location = request.Location.Trim(),
+                WorkMode = workMode,
+                Description = request.Description.Trim(),
+                MinimumExperienceYears =
+                    request.MinimumExperienceYears,
+                ClosingDate = request.ClosingDate,
+                HiringReason = request.HiringReason.Trim(),
+                CreatedByUserId = actorUserId,
+                CreatedAtUtc = now
+            };
+
+            var criteria = new List<VacancyCriterion>();
+
+            foreach (var skill in requiredSkills)
+            {
+                criteria.Add(new VacancyCriterion
+                {
+                    VacancyRevisionId = revision.Id,
+                    Kind = VacancyCriterionKinds.RequiredSkill,
+                    Label = skill,
+                    Weight = 2
+                });
+            }
+
+            foreach (var skill in preferredSkills)
+            {
+                criteria.Add(new VacancyCriterion
+                {
+                    VacancyRevisionId = revision.Id,
+                    Kind = VacancyCriterionKinds.PreferredSkill,
+                    Label = skill,
+                    Weight = 1
+                });
+            }
+
+            _db.Vacancies.Add(vacancy);
+            _db.VacancyRevisions.Add(revision);
+            _db.VacancyCriteria.AddRange(criteria);
+
+            _audit.StageEvent(new AuditWriteRequest
+            {
+                ActorUserId = actorUserId,
+                ActorRole = AppRoles.HRManager,
+                Module = "Recruitment",
+                Action = "VacancyCreated",
+                EntityType = "Vacancy",
+                EntityId = vacancy.Id,
+                Outcome = "success"
+            });
+
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return Fail("concurrency_conflict",
+                    "Vacancy data changed. Reload and retry.");
+            }
+            catch (DbUpdateException ex)
+                when (ex.InnerException is SqlException sql &&
+                      sql.Number is 2601 or 2627)
+            {
+                return Fail("duplicate_record",
+                    "A conflicting vacancy record already exists.");
+            }
+
+            return new VacancyOperationResponse
+            {
+                Success = true,
+                Code = "success",
+                Message = "Vacancy draft created successfully.",
+                Vacancy = new CreateVacancyResponse
+                {
+                    VacancyId = vacancy.Id,
+                    VacancyRevisionId = revision.Id,
+                    Revision = revision.Revision,
+                    Title = revision.Title,
+                    Status = vacancy.Status,
+                    CreatedAtUtc = now
+                }
+            };
         }
-        catch (DbUpdateConcurrencyException)
+        catch (InvalidOperationException ex)
+            when (ex.GetBaseException() is SqlException sql && sql.Number == 1205)
         {
             return Fail("concurrency_conflict",
-                "Vacancy data changed. Reload and retry.");
+                "Concurrent changes detected. Reload and retry.");
+        }
+        catch (SqlException ex) when (ex.Number == 1205)
+        {
+            return Fail("concurrency_conflict",
+                "Concurrent changes detected. Reload and retry.");
         }
         catch (DbUpdateException ex)
             when (ex.InnerException is SqlException sql &&
-                  sql.Number is 2601 or 2627)
+                  sql.Number == 1205)
         {
-            return Fail("duplicate_record",
-                "A conflicting vacancy record already exists.");
+            return Fail("concurrency_conflict",
+                "Concurrent changes detected. Reload and retry.");
         }
-
-        return new VacancyOperationResponse
-        {
-            Success = true,
-            Code = "success",
-            Message = "Vacancy draft created successfully.",
-            Vacancy = new CreateVacancyResponse
-            {
-                VacancyId = vacancy.Id,
-                VacancyRevisionId = revision.Id,
-                Revision = revision.Revision,
-                Title = revision.Title,
-                Status = vacancy.Status,
-                CreatedAtUtc = now
-            }
-        };
     }
 
     // API-065: Get vacancy details

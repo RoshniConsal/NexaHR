@@ -105,6 +105,9 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IAuditWriter, AuditWriter>();
 builder.Services.AddScoped<IPrivacyService, PrivacyService>();
+builder.Services.AddScoped<RetentionExecutionGate>();
+builder.Services.AddScoped<RetentionRunProcessor>();
+builder.Services.AddHostedService<RetentionWorker>();
 
 // Register private CV document services
 builder.Services.AddScoped<ICvDocumentService, CvDocumentService>();

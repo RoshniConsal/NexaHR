@@ -634,7 +634,17 @@ public sealed class AuditWriter : IAuditWriter
              (action == "JiraSyncSuperseded" &&
               outcome == "failure"));
 
-        if (!isJiraSyncTerminalEvent &&
+        var isRetentionBlockedEvent =
+            module == "Privacy" &&
+            entityType == "ProcessingPolicy" &&
+            action == "RetentionExecutionBlocked" &&
+            role == AppRoles.HRManager &&
+            outcome == "denied" &&
+            hasEntityId &&
+            reasonCode == "retention_integration_pending";
+
+        if (!isRetentionBlockedEvent &&
+            !isJiraSyncTerminalEvent &&
             !isJiraSyncRequestEvent &&
             !isJiraMappingEvent &&
             !isJiraConnectionEvent &&

@@ -167,13 +167,17 @@ public sealed partial class PrivacyService : IPrivacyService
                 ? null : policy.ApprovedByUserId,
 
             ApprovedAtUtc = restricted
-                ? null : policy.ApprovedAtUtc,
+                ? null : DateTime.SpecifyKind(
+                    policy.ApprovedAtUtc,
+                    DateTimeKind.Utc),
 
             RecordedByUserId = restricted
                 ? null : policy.RecordedByUserId,
 
             CreatedAtUtc = restricted
-                ? null : policy.CreatedAtUtc
+                ? null : DateTime.SpecifyKind(
+                    policy.CreatedAtUtc,
+                    DateTimeKind.Utc)
         };
     }
 

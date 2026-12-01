@@ -100,7 +100,9 @@ public sealed class DepartmentsController : ControllerBase
             "concurrency_conflict" => Conflict(result),
             "archived" => Conflict(result),
             "already_archived" => Conflict(result),
-            "reference_validation_pending" => Conflict(result),
+            "active_employee_references" => Conflict(result),
+            "open_vacancy_references" => Conflict(result),
+            "pending_application_references" => Conflict(result),
             _ => BadRequest(result)
         };
     }
