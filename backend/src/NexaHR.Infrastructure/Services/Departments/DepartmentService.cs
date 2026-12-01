@@ -52,9 +52,16 @@ public sealed class DepartmentService : IDepartmentService
             Name = d.Name,
             Description = d.Description,
             IsArchived = d.IsArchived,
-            CreatedAtUtc = d.CreatedAtUtc,
-            UpdatedAtUtc = d.UpdatedAtUtc,
-            ArchivedAtUtc = d.ArchivedAtUtc,
+            CreatedAtUtc = DateTime.SpecifyKind(
+                d.CreatedAtUtc, DateTimeKind.Utc),
+            UpdatedAtUtc = d.UpdatedAtUtc.HasValue
+                ? DateTime.SpecifyKind(
+                    d.UpdatedAtUtc.Value, DateTimeKind.Utc)
+                : null,
+            ArchivedAtUtc = d.ArchivedAtUtc.HasValue
+                ? DateTime.SpecifyKind(
+                    d.ArchivedAtUtc.Value, DateTimeKind.Utc)
+                : null,
             RowVersion = Convert.ToBase64String(d.RowVersion)
         };
     }
@@ -320,34 +327,137 @@ public sealed class DepartmentService : IDepartmentService
         if (!await IsHrAsync(actorId))
             return Fail("forbidden", "Access denied.");
 
-        var department = await _db.Departments
-            .AsNoTracking()
-            .FirstOrDefaultAsync(d => d.Id == departmentId);
-
-        if (department is null)
-            return Fail("not_found", "Department not found.");
-
-        if (department.IsArchived)
-            return Fail("already_archived",
-                "Department is already archived.");
-
-        var reason = request.Reason.Trim();
+        var reason = request.Reason?.Trim() ?? string.Empty;
 
         if (reason.Length < 3 || reason.Length > 500)
             return Fail("validation_error",
                 "A valid archive reason is required.");
 
-        var version = ParseVersion(request.RowVersion);
+        var version = ParseVersion(
+            request.RowVersion ?? string.Empty);
 
         if (version is null)
             return Fail("validation_error", "Invalid RowVersion.");
 
-        if (!department.RowVersion.SequenceEqual(version))
+        try
+        {
+            await using var transaction =
+                await _db.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable);
+
+            var department = await _db.Departments
+                .FirstOrDefaultAsync(d => d.Id == departmentId);
+
+            if (department is null)
+                return Fail("not_found", "Department not found.");
+
+            if (department.IsArchived)
+                return Fail("already_archived",
+                    "Department is already archived.");
+
+            if (!department.RowVersion.SequenceEqual(version))
+                return Fail("concurrency_conflict",
+                    "Department changed. Reload and retry.");
+
+            var hasActiveEmployees =
+                await _db.Employees.AnyAsync(e =>
+                    e.DepartmentId == departmentId &&
+                    e.IsActive);
+
+            if (hasActiveEmployees)
+                return Fail("active_employee_references",
+                    "Reassign active employees before archiving.");
+
+            var hasOpenVacancies =
+                await _db.Vacancies.AnyAsync(v =>
+                    v.DepartmentId == departmentId &&
+                    v.Status != VacancyStatuses.Closed);
+
+            if (hasOpenVacancies)
+                return Fail("open_vacancy_references",
+                    "Resolve open vacancy references before archiving.");
+
+            var hasPublishedRevisionReferences = await (
+                from vacancy in _db.Vacancies
+                join revision in _db.VacancyRevisions
+                    on vacancy.PublishedRevisionId
+                    equals (Guid?)revision.Id
+                where revision.DepartmentId == departmentId &&
+                      vacancy.Status != VacancyStatuses.Closed
+                select vacancy.Id
+            ).AnyAsync();
+
+            if (hasPublishedRevisionReferences)
+                return Fail("open_vacancy_references",
+                    "Resolve published vacancy references before archiving.");
+
+            var hasPendingApplications = await (
+                from application in _db.CandidateApplications
+                join revision in _db.VacancyRevisions
+                    on application.VacancyRevisionId equals revision.Id
+                where revision.DepartmentId == departmentId &&
+                      application.Stage != ApplicationStatuses.Hired &&
+                      application.Stage != ApplicationStatuses.Rejected &&
+                      application.Stage != ApplicationStatuses.Withdrawn
+                select application.Id
+            ).AnyAsync();
+
+            if (hasPendingApplications)
+                return Fail("pending_application_references",
+                    "Resolve pending recruitment and activation before archiving.");
+
+            var now = DateTime.UtcNow;
+
+            department.IsArchived = true;
+            department.ArchivedAtUtc = now;
+            department.ArchivedByUserId = actorId;
+            department.UpdatedAtUtc = now;
+            department.UpdatedByUserId = actorId;
+
+            _db.Entry(department)
+                .Property(d => d.RowVersion)
+                .OriginalValue = version;
+
+            _audit.StageEvent(new AuditWriteRequest
+            {
+                ActorUserId = actorId,
+                ActorRole = AppRoles.HRManager,
+                Module = "Departments",
+                Action = "DepartmentArchived",
+                EntityType = "Department",
+                EntityId = department.Id,
+                Outcome = "success"
+            });
+
+            await _db.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+
+            return Ok(department,
+                "Department archived successfully.");
+        }
+        catch (DbUpdateConcurrencyException)
+        {
             return Fail("concurrency_conflict",
                 "Department changed. Reload and retry.");
-
-        return Fail(
-            "reference_validation_pending",
-            "Archive is blocked until employee and vacancy references can be verified.");
+        }
+        catch (InvalidOperationException ex)
+            when (ex.GetBaseException() is SqlException sql && sql.Number == 1205)
+        {
+            return Fail("concurrency_conflict",
+                "Concurrent changes detected. Reload and retry.");
+        }
+        catch (SqlException ex) when (ex.Number == 1205)
+        {
+            return Fail("concurrency_conflict",
+                "Concurrent changes detected. Reload and retry.");
+        }
+        catch (DbUpdateException ex)
+            when (ex.InnerException is SqlException sql &&
+                  sql.Number == 1205)
+        {
+            return Fail("concurrency_conflict",
+                "Concurrent changes detected. Reload and retry.");
+        }
     }
 }

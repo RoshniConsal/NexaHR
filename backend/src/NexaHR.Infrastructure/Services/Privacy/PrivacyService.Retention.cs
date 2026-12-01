@@ -1,3 +1,12 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
+using NexaHR.Application.DTOs.Audit;
+using NexaHR.Application.Interfaces.Audit;
+using NexaHR.Application.Interfaces.Privacy;
+using NexaHR.Domain.Constants;
+using NexaHR.Infrastructure.Identity;
+using NexaHR.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using NexaHR.Application.DTOs.Privacy;
 using NexaHR.Domain.Entities;
@@ -33,10 +42,84 @@ public sealed partial class PrivacyService
         int days,
         string action)
     {
-        return days >= 1 &&
-            days <= 36500 &&
-            (action == "Delete" ||
-             action == "Anonymise");
+        return RetentionExecutionRules
+            .IsValidSchedule(days, action);
+    }
+
+    private IQueryable<CandidateApplication>
+        BuildCandidateRetentionQuery(DateTime cutoff)
+    {
+        return _db.CandidateApplications
+            .AsNoTracking()
+            .Where(a =>
+                a.Stage == "Rejected" ||
+                a.Stage == "Withdrawn")
+            .Where(a =>
+                _db.ApplicationStageEvents.Any(e =>
+                    e.ApplicationId == a.Id &&
+                    e.ToStage == a.Stage &&
+                    e.AtUtc >= a.AppliedAtUtc &&
+                    e.AtUtc <= cutoff &&
+                    !_db.ApplicationStageEvents.Any(later =>
+                        later.ApplicationId == a.Id &&
+                        later.AtUtc > e.AtUtc) &&
+                    !_db.ApplicationStageEvents.Any(other =>
+                        other.ApplicationId == a.Id &&
+                        other.Id != e.Id &&
+                        other.AtUtc == e.AtUtc)))
+            .Where(a =>
+                !_db.Employees.Any(e =>
+                    e.UserId == a.CandidateUserId) &&
+                !_db.EmployeeActivations.Any(e =>
+                    e.CandidateUserId == a.CandidateUserId ||
+                    e.ApplicationId == a.Id))
+            .Where(a =>
+                !_db.CandidateApplications.Any(other =>
+                    other.CandidateUserId == a.CandidateUserId &&
+                    other.Id != a.Id &&
+                    (
+                        (other.Stage != "Rejected" &&
+                         other.Stage != "Withdrawn") ||
+                        !_db.ApplicationStageEvents.Any(e =>
+                            e.ApplicationId == other.Id &&
+                            e.ToStage == other.Stage &&
+                            e.AtUtc >= other.AppliedAtUtc &&
+                            e.AtUtc <= cutoff &&
+                            !_db.ApplicationStageEvents.Any(later =>
+                                later.ApplicationId == other.Id &&
+                                later.AtUtc > e.AtUtc) &&
+                            !_db.ApplicationStageEvents.Any(tied =>
+                                tied.ApplicationId == other.Id &&
+                                tied.Id != e.Id &&
+                                tied.AtUtc == e.AtUtc))
+                    )))
+            .Where(a =>
+                !_db.CandidateApplications.Any(other =>
+                    other.Id != a.Id &&
+                    other.DocumentId == a.DocumentId))
+            .Where(a =>
+                _db.Set<NexaHR.Domain.Entities.CvDocument>()
+                    .Any(d =>
+                        d.Id == a.DocumentId &&
+                        d.OwnerUserId == a.CandidateUserId &&
+                        d.ScannedAtUtc != null &&
+                        d.ScanStatus != "Pending"))
+            .Where(a =>
+                !_db.Set<NexaHR.Domain.Entities.CvExtractionRun>()
+                    .Any(run =>
+                        (run.ApplicationId == a.Id ||
+                         run.DocumentId == a.DocumentId) &&
+                        (run.CompletedAtUtc == null ||
+                         run.Status == "Queued" ||
+                         run.Status == "Processing")))
+            .Where(a =>
+                !_db.Set<NexaHR.Domain.Entities.CvAiAnalysisRun>()
+                    .Any(run =>
+                        (run.ApplicationId == a.Id ||
+                         run.DocumentId == a.DocumentId) &&
+                        (run.CompletedAtUtc == null ||
+                         run.Status == "Queued" ||
+                         run.Status == "Processing")));
     }
 
     // API-156: Read-only retention eligibility preview
@@ -69,7 +152,8 @@ public sealed partial class PrivacyService
                 "Record a processing policy first.");
         }
 
-        if (policy.Version != request.PolicyVersion)
+        if (!RetentionExecutionRules.IsValidPolicyVersion(
+            request.PolicyVersion, policy.Version))
         {
             return Failure<RetentionPreviewResponse>(
                 "version_conflict",
@@ -93,8 +177,38 @@ public sealed partial class PrivacyService
         var cutoff = DateTime.UtcNow.AddDays(
             -schedule.Value.Days);
 
-        // Do not invent eligibility counts or assume
-        // subject relationships are already integrated.
+        int? eligibleCount = null;
+        int? heldCount = null;
+
+        if (request.DataCategory == "Candidate")
+        {
+            var candidates = BuildCandidateRetentionQuery(cutoff);
+
+            await using var transaction =
+                await _db.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable);
+
+            var held = candidates.Where(a =>
+                _db.LegalHolds.Any(h =>
+                    h.SubjectId == a.CandidateUserId &&
+                    h.IsActive &&
+                    (h.Scope == "Candidate" ||
+                     h.Scope == "All")));
+
+            heldCount = await held.CountAsync();
+
+            eligibleCount = await candidates
+                .Where(a =>
+                    !_db.LegalHolds.Any(h =>
+                        h.SubjectId == a.CandidateUserId &&
+                        h.IsActive &&
+                        (h.Scope == "Candidate" ||
+                         h.Scope == "All")))
+                .CountAsync();
+
+            await transaction.CommitAsync();
+        }
+
         return Success(new RetentionPreviewResponse
         {
             PolicyVersion = policy.Version,
@@ -103,12 +217,21 @@ public sealed partial class PrivacyService
             CutoffUtc = cutoff,
             MaxRecords = request.MaxRecords,
 
-            EligibleCount = null,
-            HeldCount = null,
+            EligibleCount = eligibleCount,
+            HeldCount = heldCount,
 
             CanExecute = false,
             Status = "Blocked",
-            BlockReason = "retention_integration_pending"
+            BlockReason = request.DataCategory switch
+            {
+                "Employment" =>
+                    "employment_termination_evidence_required",
+
+                "Audit" =>
+                    "audit_retention_mapping_required",
+
+                _ => "retention_integration_pending"
+            }
         });
     }
 
@@ -152,7 +275,8 @@ public sealed partial class PrivacyService
                 "Record a processing policy first.");
         }
 
-        if (policy.Version != request.PolicyVersion)
+        if (!RetentionExecutionRules.IsValidPolicyVersion(
+            request.PolicyVersion, policy.Version))
         {
             return Failure<RetentionRunResponse>(
                 "version_conflict",
@@ -180,9 +304,95 @@ public sealed partial class PrivacyService
         // - bounded execution worker is tested
         //
         // No executable run is queued at this stage.
-        return Failure<RetentionRunResponse>(
-            "retention_integration_pending",
-            "Retention execution is not yet enabled.");
+        // Persist non-destructive evidence of the blocked request.
+        await using var transaction =
+            await _db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var currentPolicy = await LatestPolicyAsync();
+
+        if (currentPolicy is null ||
+            currentPolicy.Id != policy.Id)
+        {
+            return Failure<RetentionRunResponse>(
+                "version_conflict",
+                "Reload the latest processing policy.");
+        }
+
+        var now = DateTime.UtcNow;
+
+        var blockedRun = new RetentionRun
+        {
+            ProcessingPolicyId = policy.Id,
+            AuthorizedByUserId = actorId,
+            DataCategory = request.DataCategory,
+            Action = schedule.Value.Action,
+            AuthorizationReason =
+                request.AuthorizationReason.Trim(),
+            Status = RetentionExecutionRules.Blocked,
+            MaxRecords = request.MaxRecords,
+            EligibleCount = 0,
+            ProcessedCount = 0,
+            HeldCount = 0,
+            FailedCount = 0,
+            CutoffUtc = now.AddDays(-schedule.Value.Days),
+            CreatedAtUtc = now,
+            CompletedAtUtc = now,
+            ResultCode = request.DataCategory switch
+            {
+                RetentionExecutionRules.Employment =>
+                    RetentionExecutionRules
+                        .EmploymentEvidenceRequired,
+
+                RetentionExecutionRules.Audit =>
+                    RetentionExecutionRules
+                        .AuditMappingRequired,
+
+                _ => RetentionExecutionRules
+                    .IntegrationPending
+            }
+        };
+
+        _db.RetentionRuns.Add(blockedRun);
+
+        _audit.StageEvent(new AuditWriteRequest
+        {
+            ActorUserId = actorId,
+            ActorRole = AppRoles.HRManager,
+            Module = "Privacy",
+            Action = "RetentionExecutionBlocked",
+            EntityType = "ProcessingPolicy",
+            EntityId = policy.Id,
+            Outcome = "denied",
+            ReasonCode = "retention_integration_pending"
+        });
+
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return new PrivacyOperationResponse<RetentionRunResponse>
+        {
+            Success = false,
+            Code = "retention_integration_pending",
+            Message = "Retention execution is not yet enabled.",
+            Data = new RetentionRunResponse
+            {
+                RunId = blockedRun.Id,
+                PolicyVersion = policy.Version,
+                DataCategory = blockedRun.DataCategory,
+                Action = blockedRun.Action,
+                Status = blockedRun.Status,
+                MaxRecords = blockedRun.MaxRecords,
+                EligibleCount = null,
+                HeldCount = null,
+                ProcessedCount = 0,
+                FailedCount = 0,
+                CutoffUtc = blockedRun.CutoffUtc,
+                CreatedAtUtc = blockedRun.CreatedAtUtc,
+                CompletedAtUtc = blockedRun.CompletedAtUtc,
+                ResultCode = blockedRun.ResultCode
+            }
+        };
     }
 
     // API-158: Authorized retention run evidence
@@ -239,12 +449,22 @@ public sealed partial class PrivacyService
                     : run.HeldCount,
 
                 FailedCount = run.FailedCount,
-                CutoffUtc = run.CutoffUtc,
-                CreatedAtUtc = run.CreatedAtUtc,
-                StartedAtUtc = run.StartedAtUtc,
-                CompletedAtUtc = run.CompletedAtUtc,
+                CutoffUtc = DateTime.SpecifyKind(
+                    run.CutoffUtc, DateTimeKind.Utc),
+                CreatedAtUtc = DateTime.SpecifyKind(
+                    run.CreatedAtUtc, DateTimeKind.Utc),
+                StartedAtUtc = run.StartedAtUtc.HasValue
+                    ? DateTime.SpecifyKind(
+                        run.StartedAtUtc.Value,
+                        DateTimeKind.Utc)
+                    : (DateTime?)null,
+                CompletedAtUtc = run.CompletedAtUtc.HasValue
+                    ? DateTime.SpecifyKind(
+                        run.CompletedAtUtc.Value,
+                        DateTimeKind.Utc)
+                    : (DateTime?)null,
 
-                ResultCode = null
+                ResultCode = run.ResultCode
             }
         ).SingleOrDefaultAsync();
 
