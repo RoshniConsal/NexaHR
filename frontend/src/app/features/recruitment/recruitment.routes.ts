@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { hrApplicationNavigationGuard } from './applications/hr-application-navigation.guard';
 import { inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { applicationDetailsNavigationGuard } from './applications/application-details-navigation.guard';
@@ -46,6 +47,21 @@ export const RECRUITMENT_ROUTES: Routes = [
         canDeactivate: [applicationNavigationGuard],
         loadComponent: () =>
           import('./applications/application-create').then((m) => m.ApplicationCreate),
+      },
+      {
+        path: 'applications/:applicationId',
+        title: 'Application details | HR360',
+        canActivate: [roleGuard('HRManager')],
+        canDeactivate: [hrApplicationNavigationGuard],
+        loadComponent: () =>
+          import('./applications/hr-application-details').then((m) => m.HrApplicationDetails),
+      },
+      {
+        path: 'applications',
+        title: 'Applications | HR360',
+        canActivate: [roleGuard('HRManager')],
+        loadComponent: () =>
+          import('./applications/hr-application-list').then((m) => m.HrApplicationList),
       },
       {
         path: 'vacancies/new',
