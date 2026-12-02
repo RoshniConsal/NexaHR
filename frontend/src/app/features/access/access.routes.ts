@@ -22,4 +22,18 @@ export const ACCESS_ROUTES: Routes = [
       import('./pages/resend-verification/resend-verification')
         .then((module) => module.ResendVerification),
   },
+  {
+    path: 'forgot-password',
+    title: 'Forgot Password | HR360',
+    loadComponent: () =>
+      import('./pages/forgot-password/forgot-password')
+        .then((module) => module.ForgotPassword),
+  },
+  {
+    path: 'reset-password',
+    title: 'Reset Password | HR360',
+    loadComponent: () =>
+      import('./pages/reset-password/reset-password')
+        .then((module) => module.ResetPassword),
+  },
 ];

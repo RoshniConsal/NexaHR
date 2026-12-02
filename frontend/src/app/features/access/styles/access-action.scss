@@ -191,3 +191,33 @@ a:focus-visible {
     padding-top: 1.5rem;
   }
 }
+
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 4.5rem;
+}
+
+.password-toggle {
+  position: absolute;
+  right: .5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: .4rem;
+  border: 0;
+  background: transparent;
+  color: var(--hr-primary, #0f766e);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.password-hint {
+  margin: .5rem 0;
+  color: var(--hr-muted, #526579);
+  font-size: .8rem;
+  line-height: 1.5;
+}
