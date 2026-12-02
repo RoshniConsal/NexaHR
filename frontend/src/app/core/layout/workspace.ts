@@ -39,6 +39,13 @@ export class Workspace {
       return 'Access denied';
     }
 
+    if (
+      this.auth.profile()?.role === 'Candidate' &&
+      path.startsWith('/workspace/recruitment/apply/')
+    ) {
+      return 'Apply for a job';
+    }
+
     const item = this.navigation().find(
       (entry) => path === entry.path || (!entry.exact && path.startsWith(entry.path + '/')),
     );

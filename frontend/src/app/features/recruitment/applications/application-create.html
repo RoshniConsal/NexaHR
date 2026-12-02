@@ -1,0 +1,153 @@
+<section class="application-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Recruitment / Candidate</p>
+      <h1>Apply for a job</h1>
+      <p>Review your information and select the CV you want to submit.</p>
+    </div>
+    <div class="heading-links">
+      <a routerLink="/careers">Browse jobs</a>
+      <a routerLink="/workspace/recruitment/my-applications"> My Applications </a>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="panel" role="status">Loading application information...</div>
+  }
+
+  @if (error()) {
+    <div class="notice error" role="alert">
+      <p>{{ error() }}</p>
+
+      @if (blocked() || uncertain()) {
+        <p>
+          <a routerLink="/workspace/recruitment/my-applications"> Check My Applications </a>
+        </p>
+      }
+      @if (!uncertain() && !submitting() && !submitted()) {
+        <button type="button" (click)="load()">Reload information</button>
+      }
+      @if (uncertain()) {
+        <p>Do not submit another application until the existing outcome is verified.</p>
+      }
+    </div>
+  }
+
+  @if (submitted(); as result) {
+    <div class="panel success" role="status">
+      <h2>Application submitted successfully</h2>
+      <p>{{ result.jobTitle }}</p>
+      <p>Reference: {{ result.applicationId }}</p>
+      <p>Status: {{ result.stage }}</p>
+      <p>Submitted: {{ result.appliedAtUtc | date: 'medium' }}</p>
+      <a [routerLink]="['/workspace/recruitment/my-applications', result.applicationId]">
+        Track this application
+      </a>
+    </div>
+  } @else if (job(); as item) {
+    <div class="application-grid">
+      <form class="form-stack" (ngSubmit)="submit()">
+        <section class="panel">
+          <h2>1. Contact information</h2>
+          @if (profile(); as p) {
+            <dl>
+              <dt>Full name</dt>
+              <dd>{{ p.fullName }}</dd>
+              <dt>Email</dt>
+              <dd>{{ p.email }}</dd>
+              <dt>Phone number</dt>
+              <dd>{{ p.phoneNumber || 'Not provided' }}</dd>
+            </dl>
+          }
+          @if (!profileComplete()) {
+            <p class="notice error">
+              Complete your contact information in your profile before applying.
+            </p>
+          }
+        </section>
+
+        <section class="panel">
+          <h2>2. Select your CV</h2>
+          <p>Only eligible, security-scanned CV versions can be submitted.</p>
+
+          <fieldset [disabled]="submitting() || blocked() || uncertain()">
+            <legend class="sr-only">Choose a CV version</legend>
+            @for (document of documents(); track document.documentId) {
+              <label class="cv-option">
+                <input
+                  type="radio"
+                  name="selectedCv"
+                  [value]="document.documentId"
+                  [ngModel]="selectedId()"
+                  (ngModelChange)="selectedId.set($event)"
+                  [disabled]="!eligible(document)"
+                />
+                <span>
+                  <strong>{{ document.originalFileName }}</strong>
+                  <small>Version {{ document.version }} · {{ document.scanStatus }}</small>
+                </span>
+              </label>
+            } @empty {
+              <p>No CV documents found on this page.</p>
+            }
+          </fieldset>
+
+          <div class="pagination">
+            <button
+              type="button"
+              [disabled]="page() <= 1 || submitting() || uncertain()"
+              (click)="load(page() - 1)"
+            >
+              Previous
+            </button>
+            <span>Page {{ page() }}</span>
+            <button
+              type="button"
+              [disabled]="page() * pageSize >= totalCount() || submitting() || uncertain()"
+              (click)="load(page() + 1)"
+            >
+              Next
+            </button>
+          </div>
+
+          <a routerLink="/workspace/recruitment/my-cv">Manage my CV versions</a>
+        </section>
+
+        <section class="panel">
+          <h2>3. Recruitment consent</h2>
+          <label class="consent-option">
+            <input
+              type="checkbox"
+              name="consent"
+              [ngModel]="consent()"
+              (ngModelChange)="consent.set($event)"
+              [disabled]="submitting() || blocked() || uncertain()"
+            />
+            <span>{{ consentText }}</span>
+          </label>
+          <p class="muted">AI processing consent is separate and optional.</p>
+        </section>
+
+        <button class="primary" type="submit" [disabled]="!canSubmit()">
+          {{ submitting() ? 'Submitting application...' : 'Submit application' }}
+        </button>
+      </form>
+
+      <aside class="panel job-summary">
+        <p class="eyebrow">Selected vacancy</p>
+        <h2>{{ item.title }}</h2>
+        <dl>
+          <dt>Department</dt>
+          <dd>{{ item.departmentName }}</dd>
+          <dt>Location</dt>
+          <dd>{{ item.location }}</dd>
+          <dt>Work mode</dt>
+          <dd>{{ item.workMode }}</dd>
+          <dt>Closing date</dt>
+          <dd>{{ item.closingDate + 'T00:00:00Z' | date: 'd MMM yyyy' : 'UTC' }}</dd>
+        </dl>
+        <a [routerLink]="['/careers', item.jobId]">View job details</a>
+      </aside>
+    </div>
+  }
+</section>

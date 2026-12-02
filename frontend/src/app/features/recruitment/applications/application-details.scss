@@ -1,0 +1,114 @@
+@use './my-applications';
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0 0 20px;
+}
+
+dt {
+  font-size: 13px;
+}
+
+dd {
+  margin: 5px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.timeline {
+  list-style: none;
+  margin: 20px 0 0 6px;
+  padding: 0;
+  border-left: 2px solid var(--hr-border);
+}
+
+.timeline li {
+  position: relative;
+  padding: 0 0 24px 22px;
+}
+
+.timeline li:last-child {
+  padding-bottom: 4px;
+}
+
+.timeline li::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--hr-primary);
+}
+
+.timeline strong,
+.timeline small {
+  display: block;
+}
+
+.timeline small {
+  margin-top: 4px;
+}
+
+.timeline p {
+  margin: 5px 0;
+}
+
+@media (max-width: 760px) {
+  .details-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.success {
+  color: var(--hr-success);
+}
+
+.notice,
+.consent-text {
+  padding: 14px;
+  border-radius: 9px;
+  background: var(--hr-background);
+  overflow-wrap: anywhere;
+}
+
+.consent-text {
+  white-space: pre-wrap;
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 16px 0;
+  font-weight: 400;
+}
+
+.check-row input {
+  flex-shrink: 0;
+  margin-top: 5px;
+  accent-color: var(--hr-primary);
+}
+
+.consent-history {
+  border-top: 1px solid var(--hr-border);
+  padding: 12px 0;
+}
+
+.mutation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.danger-button {
+  color: var(--hr-danger);
+  border-color: var(--hr-danger);
+}
+
+.withdrawal-panel label:not(.check-row) {
+  margin-top: 12px;
+}
