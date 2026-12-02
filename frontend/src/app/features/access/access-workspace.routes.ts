@@ -5,6 +5,14 @@ import { roleGuard } from '../../core/auth/role.guard';
 
 export const ACCESS_WORKSPACE_ROUTES: Routes = [
   {
+    path: 'dashboard',
+    title: 'Dashboard | HR360',
+    canActivate: [roleGuard(...APP_ROLES)],
+    loadComponent: () =>
+      import('./pages/dashboard/dashboard')
+        .then(module => module.Dashboard),
+  },
+  {
     path: 'profile',
     title: 'My Profile | HR360',
     canActivate: [roleGuard(...APP_ROLES)],
