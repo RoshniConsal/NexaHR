@@ -1,0 +1,56 @@
+<div class="workspace">
+  <aside>
+    <div class="logo">{{ brand.name }}</div>
+    <p class="tagline">{{ brand.tagline }}</p>
+    <span class="nav-label">WORKSPACE</span>
+    <span aria-current="page" class="nav-item">Overview</span>
+    <div class="account">
+      @if (auth.profile(); as user) {
+        <strong>{{ user.fullName }}</strong>
+        <span>{{ user.role === 'HRManager' ? 'HR Manager' : user.role }}</span>
+      }
+      <button type="button" (click)="logout()" [disabled]="busy()">
+        {{ busy() ? 'Signing out...' : 'Sign out' }}
+      </button>
+    </div>
+  </aside>
+
+  <div class="content">
+    <header>
+      <span>Workspace / Overview</span>
+      @if (auth.profile(); as user) {
+        <span class="role">
+          {{ user.role === 'HRManager' ? 'HR Manager' : user.role }}
+        </span>
+      }
+    </header>
+
+    <main>
+      @if (auth.profile(); as user) {
+        <span class="eyebrow">YOUR HR360 WORKSPACE</span>
+        <h1>Welcome, {{ user.fullName }}</h1>
+        <p class="intro">Your people journey, connected.</p>
+
+        <section class="profile" aria-labelledby="profile-heading">
+          <div class="profile-heading">
+            <h2 id="profile-heading">Your account</h2>
+            <span class="verified">Email verified</span>
+          </div>
+          <dl>
+            <div><dt>Name</dt><dd>{{ user.fullName }}</dd></div>
+            <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+            <div><dt>Phone</dt><dd>{{ user.phoneNumber || 'Not provided' }}</dd></div>
+            <div><dt>Account</dt><dd>{{ user.isActive ? 'Active' : 'Inactive' }}</dd></div>
+          </dl>
+        </section>
+      }
+
+      @if (error()) {
+        <div class="error" role="alert">
+          <p>{{ error() }}</p>
+          <button type="button" (click)="returnToLogin()">Return to sign in</button>
+        </div>
+      }
+    </main>
+  </div>
+</div>

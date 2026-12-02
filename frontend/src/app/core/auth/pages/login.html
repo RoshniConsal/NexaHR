@@ -1,0 +1,93 @@
+<main class="login-page">
+  <section class="brand-panel" aria-label="About HR360">
+    <a class="brand" href="/login"
+       aria-label="HR360 sign in">
+      <span class="brand-symbol" aria-hidden="true">360</span>
+      <span>{{ brand.name }}</span>
+    </a>
+
+    <div class="brand-message">
+      <span class="eyebrow">PEOPLE AT THE CENTRE</span>
+      <h1>Great teams.<br>Connected journeys.</h1>
+      <p>Bring hiring, people and everyday work together
+        in one thoughtful workspace.</p>
+
+      <div class="journey" aria-hidden="true">
+        <span><i></i>Discover talent</span>
+        <span><i></i>Welcome people</span>
+        <span><i></i>Support every day</span>
+      </div>
+    </div>
+
+    <p class="brand-footer">{{ brand.tagline }}</p>
+    <div class="orbit orbit-one" aria-hidden="true"></div>
+    <div class="orbit orbit-two" aria-hidden="true"></div>
+  </section>
+
+  <section class="form-panel" aria-labelledby="login-title">
+    <div class="login-card">
+      <span class="form-eyebrow">YOUR WORKSPACE</span>
+      <h2 id="login-title">Welcome back</h2>
+      <p class="intro">Sign in to continue your HR360 journey.</p>
+
+      <form [formGroup]="form" (ngSubmit)="submit()"
+            [attr.aria-busy]="busy()" novalidate>
+        <div class="field">
+          <label for="email">Email address</label>
+          <input id="email" type="email" formControlName="email"
+                 autocomplete="username"
+                 placeholder="you@company.com"
+                 [readOnly]="busy()"
+                 [attr.aria-invalid]="form.controls.email.touched &&
+                   form.controls.email.invalid"
+                 aria-describedby="email-error">
+          @if (form.controls.email.touched &&
+               form.controls.email.invalid) {
+            <small id="email-error" class="field-error">
+              Enter a valid email address.
+            </small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-field">
+            <input id="password"
+                   [type]="showPassword() ? 'text' : 'password'"
+                   formControlName="password"
+                   autocomplete="current-password"
+                   [readOnly]="busy()"
+                   [attr.aria-invalid]="form.controls.password.touched &&
+                     form.controls.password.invalid"
+                   aria-describedby="password-error">
+            <button type="button" class="reveal"
+                    [attr.aria-pressed]="showPassword()"
+                    (click)="showPassword.set(!showPassword())">
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          @if (form.controls.password.touched &&
+               form.controls.password.invalid) {
+            <small id="password-error" class="field-error">
+              Enter your password.
+            </small>
+          }
+        </div>
+
+        @if (error()) {
+          <div class="error-banner" role="alert">{{ error() }}</div>
+        }
+
+        <button class="sign-in" type="submit" [disabled]="busy()">
+          {{ busy() ? 'Signing in...' : 'Sign in to HR360' }}
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+      </form>
+
+      <p class="access-note">
+        One account. Your own personalised workspace.
+      </p>
+    </div>
+    <footer>HR360 &middot; {{ brand.tagline }}</footer>
+  </section>
+</main>
