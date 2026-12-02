@@ -10,4 +10,12 @@ export const ADMINISTRATION_ROUTES: Routes = [
       import('./pages/accounts/accounts')
         .then(m => m.Accounts),
   },
+  {
+    path: 'administration/invitations',
+    title: 'Invitations | HR360',
+    canActivate: [roleGuard('HRManager')],
+    loadComponent: () =>
+      import('./pages/invitations/invitations')
+        .then(m => m.Invitations),
+  },
 ];
