@@ -1,0 +1,121 @@
+@if (hasSession()) {
+  <section class="application-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">Recruitment</p>
+        <h1>Applications</h1>
+        <p class="muted">Review submitted applications and monitor recruitment progress.</p>
+      </div>
+
+      <button type="button" class="secondary" (click)="refresh()" [disabled]="loading()">
+        Refresh
+      </button>
+    </header>
+
+    <form class="filters" (ngSubmit)="applyFilters()">
+      <label>
+        Search applications
+        <input
+          type="search"
+          name="search"
+          maxlength="200"
+          placeholder="Candidate, vacancy or department"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+      </label>
+
+      <label>
+        Application stage
+        <select name="stage" [ngModel]="stage()" (ngModelChange)="stage.set($event)">
+          <option value="">All stages</option>
+
+          @for (value of stages; track value) {
+            <option [value]="value">
+              {{ stageLabel(value) }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <div class="filter-actions">
+        <button type="submit" class="primary">Search</button>
+
+        <button type="button" class="secondary" (click)="clearFilters()">Clear</button>
+      </div>
+    </form>
+
+    @if (loading()) {
+      <div class="state" role="status">Loading applications...</div>
+    } @else if (error()) {
+      <div class="state error" role="alert">
+        <p>{{ error() }}</p>
+        <button type="button" class="secondary" (click)="refresh()">Retry</button>
+      </div>
+    } @else {
+      <div class="results-heading" aria-live="polite">
+        <strong>{{ totalCount() }} applications</strong>
+        <span class="muted">Page {{ page() }} of {{ totalPages() }}</span>
+      </div>
+
+      @if (items().length === 0) {
+        <div class="state">
+          <h2>No applications found</h2>
+          <p class="muted">Try changing the search or application stage.</p>
+        </div>
+      } @else {
+        <div class="application-list">
+          @for (item of items(); track item.applicationId) {
+            <article class="application-card">
+              <div class="candidate">
+                <span class="field-label">Candidate</span>
+                <h2>
+                  <a [routerLink]="['/workspace/recruitment/applications', item.applicationId]">
+                    {{ item.candidateName || 'Name unavailable' }}
+                  </a>
+                </h2>
+              </div>
+
+              <div>
+                <span class="field-label">Vacancy</span>
+                <strong>{{ item.jobTitle }}</strong>
+                <span class="muted">{{ item.departmentName }}</span>
+              </div>
+
+              <div>
+                <span class="field-label">Applied on</span>
+                <span>{{ item.appliedAtUtc | date: 'mediumDate' }}</span>
+              </div>
+
+              <div>
+                <span class="field-label">Current stage</span>
+                <span class="stage" [attr.data-tone]="stageTone(item.stage)">
+                  {{ stageLabel(item.stage) }}
+                </span>
+              </div>
+            </article>
+          }
+        </div>
+
+        <nav class="pagination" aria-label="Application pages">
+          <button type="button" class="secondary" (click)="previous()" [disabled]="page() <= 1">
+            Previous
+          </button>
+
+          <span>{{ page() }} / {{ totalPages() }}</span>
+
+          <button
+            type="button"
+            class="secondary"
+            (click)="next()"
+            [disabled]="page() >= totalPages()"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    }
+  </section>
+} @else {
+  <p role="alert">HR Manager access is required.</p>
+}
