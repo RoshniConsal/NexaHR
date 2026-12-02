@@ -12,4 +12,12 @@ export const ACCESS_WORKSPACE_ROUTES: Routes = [
       import('./pages/my-profile/my-profile')
         .then(module => module.MyProfile),
   },
+  {
+    path: 'notifications',
+    title: 'Notifications | HR360',
+    canActivate: [roleGuard(...APP_ROLES)],
+    loadComponent: () =>
+      import('./pages/notifications/notifications')
+        .then(m => m.Notifications),
+  },
 ];
