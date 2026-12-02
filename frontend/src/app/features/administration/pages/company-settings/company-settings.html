@@ -1,0 +1,259 @@
+<section class="settings-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Administration</p>
+      <h1>Company settings</h1>
+      <p class="subtitle">
+        Manage organization information and support contacts.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="button secondary"
+      [disabled]="loading() || saving()"
+      (click)="load()"
+    >
+      Refresh settings
+    </button>
+  </header>
+
+  @if (error()) {
+    <div class="notice error" role="alert">
+      {{ error() }}
+    </div>
+  }
+
+  @if (success()) {
+    <div class="notice success" role="status">
+      {{ success() }}
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="panel" role="status">
+      Loading company settings...
+    </div>
+  } @else if (settings(); as company) {
+    @if (refreshRequired()) {
+      <div class="notice warning" role="status">
+        Reload the latest settings before making further changes.
+      </div>
+    }
+
+    <article class="panel">
+      <header class="panel-heading">
+        <div>
+          <h2>Organization details</h2>
+          <p class="subtitle">
+            Company identity and business information.
+          </p>
+        </div>
+
+        <span
+          class="status"
+          [class.configured]="company.isConfigured"
+        >
+          {{ company.isConfigured
+            ? 'Configured'
+            : 'Not configured' }}
+        </span>
+      </header>
+
+      @if (!editing()) {
+        <dl class="details">
+          <div>
+            <dt>Company name</dt>
+            <dd>
+              {{ company.companyName || 'Not configured' }}
+            </dd>
+          </div>
+
+          <div>
+            <dt>Business timezone</dt>
+            <dd>{{ company.businessTimeZone }}</dd>
+          </div>
+
+          <div>
+            <dt>Support email</dt>
+            <dd>
+              {{ company.supportEmail || 'Not configured' }}
+            </dd>
+          </div>
+
+          <div>
+            <dt>Support phone</dt>
+            <dd>
+              {{ company.supportPhone || 'Not configured' }}
+            </dd>
+          </div>
+
+          <div>
+            <dt>Last updated</dt>
+            <dd>
+              @if (company.updatedAtUtc) {
+                {{ company.updatedAtUtc | date:'medium' }}
+              } @else {
+                Not available
+              }
+            </dd>
+          </div>
+        </dl>
+
+        <footer class="actions">
+          @if (canEdit()) {
+            <button
+              type="button"
+              class="button primary"
+              [disabled]="refreshRequired()"
+              (click)="beginEdit()"
+            >
+              {{ company.isConfigured
+                ? 'Edit settings'
+                : 'Configure company' }}
+            </button>
+          } @else {
+            <p class="subtitle">
+              Only an authorized HR Manager can edit these settings.
+            </p>
+          }
+        </footer>
+      } @else {
+        <form
+          [formGroup]="form"
+          (ngSubmit)="submit()"
+          novalidate
+        >
+          <fieldset [disabled]="saving() || !canEdit()">
+            <div class="form-grid">
+              <div class="field full-width">
+                <label for="company-name">
+                  Company name *
+                </label>
+
+                <input
+                  id="company-name"
+                  type="text"
+                  formControlName="companyName"
+                  maxlength="200"
+                  autocomplete="organization"
+                  required
+                />
+
+                @if (
+                  form.controls.companyName.touched &&
+                  form.controls.companyName.invalid
+                ) {
+                  <small class="field-error">
+                    Enter a company name of 2–200 characters.
+                  </small>
+                }
+              </div>
+
+              <div class="field">
+                <label for="support-email">
+                  Support email
+                </label>
+
+                <input
+                  id="support-email"
+                  type="email"
+                  formControlName="supportEmail"
+                  maxlength="256"
+                  autocomplete="email"
+                />
+
+                @if (
+                  form.controls.supportEmail.touched &&
+                  form.controls.supportEmail.invalid
+                ) {
+                  <small class="field-error">
+                    Enter a valid email address.
+                  </small>
+                }
+              </div>
+
+              <div class="field">
+                <label for="support-phone">
+                  Support phone
+                </label>
+
+                <input
+                  id="support-phone"
+                  type="tel"
+                  formControlName="supportPhone"
+                  maxlength="30"
+                  autocomplete="tel"
+                />
+
+                @if (
+                  form.controls.supportPhone.touched &&
+                  form.controls.supportPhone.invalid
+                ) {
+                  <small class="field-error">
+                    Maximum 30 characters.
+                  </small>
+                }
+              </div>
+
+              <div class="field full-width">
+                <label for="business-timezone">
+                  Business timezone
+                </label>
+
+                <input
+                  id="business-timezone"
+                  [value]="company.businessTimeZone"
+                  readonly
+                />
+
+                <small>
+                  The business timezone is managed by the system.
+                </small>
+              </div>
+            </div>
+
+            <p class="hint">
+              Support email and phone are optional.
+              Clearing these fields removes the existing
+              support contact information.
+            </p>
+
+            <footer class="actions">
+              <button
+                type="button"
+                class="button secondary"
+                (click)="cancel()"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                class="button primary"
+                [disabled]="saving() || refreshRequired()"
+              >
+                {{ saving() ? 'Saving...' : 'Save changes' }}
+              </button>
+            </footer>
+          </fieldset>
+        </form>
+      }
+    </article>
+  } @else {
+    <div class="panel">
+      <h2>Company settings unavailable</h2>
+      <p class="subtitle">
+        Reload to retrieve the latest company information.
+      </p>
+
+      <button
+        type="button"
+        class="button primary"
+        (click)="load()"
+      >
+        Try again
+      </button>
+    </div>
+  }
+</section>

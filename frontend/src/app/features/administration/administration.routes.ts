@@ -18,4 +18,32 @@ export const ADMINISTRATION_ROUTES: Routes = [
       import('./pages/invitations/invitations')
         .then(m => m.Invitations),
   },
+  {
+    path: 'administration/company-settings',
+    title: 'Company settings | HR360',
+    canActivate: [
+      roleGuard('CEO', 'HRManager', 'Employee', 'Candidate'),
+    ],
+    loadComponent: () =>
+      import('./pages/company-settings/company-settings')
+        .then(m => m.CompanySettings),
+  },
+  {
+    path: 'support',
+    title: 'Help & support | HR360',
+    canActivate: [
+      roleGuard('CEO', 'HRManager', 'Employee', 'Candidate'),
+    ],
+    loadComponent: () =>
+      import('./pages/support-contact/support-contact')
+        .then(m => m.SupportContact),
+  },
+  {
+    path: 'administration/departments',
+    title: 'Departments | HR360',
+    canActivate: [roleGuard('HRManager')],
+    loadComponent: () =>
+      import('./pages/departments/departments')
+        .then(m => m.Departments),
+  },
 ];
