@@ -1,0 +1,18 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/auth/auth.guard';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./core/auth/pages/login').then(m => m.Login)
+  },
+  {
+    path: 'workspace',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./core/layout/workspace').then(m => m.Workspace)
+  },
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
+  { path: '**', redirectTo: 'login' }
+];
