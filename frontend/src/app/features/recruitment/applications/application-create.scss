@@ -1,0 +1,187 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.application-page {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+h1,
+h2,
+p {
+  margin: 0 0 12px;
+}
+
+h1 {
+  font-size: clamp(24px, 4vw, 32px);
+}
+
+h2 {
+  font-size: 18px;
+}
+
+.eyebrow,
+.muted,
+small,
+dt {
+  color: var(--hr-muted);
+}
+
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.application-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.form-stack {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.panel {
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  box-shadow: var(--hr-shadow);
+  padding: 22px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+dl {
+  margin: 0 0 16px;
+}
+
+dt {
+  font-size: 13px;
+}
+
+dd {
+  margin: 4px 0 14px;
+  font-weight: 600;
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.cv-option,
+.consent-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--hr-border);
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+.cv-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+small {
+  display: block;
+  margin-top: 4px;
+}
+
+input {
+  flex-shrink: 0;
+  accent-color: var(--hr-primary);
+}
+
+button {
+  font: inherit;
+  padding: 10px 16px;
+  border: 1px solid var(--hr-border);
+  border-radius: 9px;
+  background: var(--hr-surface);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.primary {
+  background: var(--hr-primary);
+  color: white;
+  border-color: var(--hr-primary);
+  font-weight: 600;
+}
+
+a {
+  color: var(--hr-primary);
+  font-weight: 600;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.notice {
+  padding: 14px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  border: 1px solid currentColor;
+}
+
+.error {
+  color: var(--hr-danger);
+}
+
+.success {
+  color: var(--hr-success);
+}
+
+@media (max-width: 760px) {
+  .application-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .job-summary {
+    grid-row: 1;
+  }
+
+  .page-heading {
+    flex-direction: column;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+}
+
+.heading-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+}

@@ -34,6 +34,12 @@ export const WORKSPACE_NAVIGATION: readonly WorkspaceNavigationItem[] = [
     exact: true,
   },
   {
+    label: 'My Applications',
+    path: '/workspace/recruitment/my-applications',
+    roles: ['Candidate'],
+    exact: false,
+  },
+  {
     label: 'Browse jobs',
     path: '/careers',
     roles: ['Candidate'],

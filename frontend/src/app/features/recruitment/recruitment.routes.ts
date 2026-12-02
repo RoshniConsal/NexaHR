@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
+import { applicationDetailsNavigationGuard } from './applications/application-details-navigation.guard';
+import { applicationNavigationGuard } from './applications/application-navigation.guard';
 import { cvNavigationGuard } from './cv-documents/cv-navigation.guard';
 import { vacancyNavigationGuard } from './vacancies/vacancy-navigation.guard';
 import { roleGuard } from '../../core/auth/role.guard';
@@ -22,6 +24,28 @@ export const RECRUITMENT_ROUTES: Routes = [
         canActivate: [roleGuard('Candidate')],
         canDeactivate: [cvNavigationGuard],
         loadComponent: () => import('./cv-documents/my-cv').then((m) => m.MyCv),
+      },
+      {
+        path: 'my-applications/:applicationId',
+        title: 'Application details | HR360',
+        canActivate: [roleGuard('Candidate')],
+        canDeactivate: [applicationDetailsNavigationGuard],
+        loadComponent: () =>
+          import('./applications/application-details').then((m) => m.ApplicationDetails),
+      },
+      {
+        path: 'my-applications',
+        title: 'My Applications | HR360',
+        canActivate: [roleGuard('Candidate')],
+        loadComponent: () => import('./applications/my-applications').then((m) => m.MyApplications),
+      },
+      {
+        path: 'apply/:jobId',
+        title: 'Apply for a job | HR360',
+        canActivate: [roleGuard('Candidate')],
+        canDeactivate: [applicationNavigationGuard],
+        loadComponent: () =>
+          import('./applications/application-create').then((m) => m.ApplicationCreate),
       },
       {
         path: 'vacancies/new',

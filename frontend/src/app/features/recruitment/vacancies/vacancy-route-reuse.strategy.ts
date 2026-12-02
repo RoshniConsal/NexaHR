@@ -17,6 +17,14 @@ export class VacancyRouteReuseStrategy extends BaseRouteReuseStrategy {
       return future.paramMap.get('vacancyId') === current.paramMap.get('vacancyId');
     }
 
+    if (path === 'apply/:jobId') {
+      return future.paramMap.get('jobId') === current.paramMap.get('jobId');
+    }
+
+    if (path === 'my-applications/:applicationId') {
+      return future.paramMap.get('applicationId') === current.paramMap.get('applicationId');
+    }
+
     return true;
   }
 }
