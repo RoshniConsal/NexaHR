@@ -1,0 +1,247 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--hr-text, #172b42);
+}
+
+.audit-page {
+  display: grid;
+  gap: 1rem;
+}
+
+.page-header,
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+h2 {
+  font-size: 1.125rem;
+}
+
+.eyebrow {
+  color: var(--hr-primary, #0f766e);
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.muted {
+  color: var(--hr-muted, #526579);
+  font-size: .875rem;
+  margin-top: .4rem;
+}
+
+.panel, .notice {
+  padding: 1rem;
+  border: 1px solid var(--hr-border, #dbe3ec);
+  border-radius: var(--hr-radius, 14px);
+  background: var(--hr-surface, #fff);
+}
+
+.notice {
+  font-size: .875rem;
+  background: var(--hr-bg, #f4f7fb);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: .875rem;
+}
+
+th, td {
+  padding: .8rem;
+  border-bottom: 1px solid var(--hr-border, #dbe3ec);
+  overflow-wrap: anywhere;
+}
+
+th {
+  background: var(--hr-bg, #f4f7fb);
+  color: var(--hr-muted, #526579);
+}
+
+button {
+  border: 1px solid var(--hr-primary, #0f766e);
+  border-radius: 8px;
+  padding: .65rem 1rem;
+  background: var(--hr-primary, #0f766e);
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--hr-primary, #0f766e);
+  outline-offset: 3px;
+}
+
+.pagination {
+  margin-top: 1rem;
+  font-size: .875rem;
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: .75rem;
+  }
+
+  th, td {
+    padding: .6rem;
+  }
+
+  .pagination {
+    justify-content: center;
+  }
+}
+
+.audit-filters {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: .9rem;
+  margin-top: 1rem;
+}
+
+.audit-filters label {
+  display: grid;
+  gap: .4rem;
+  min-width: 0;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.audit-filters input,
+.audit-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: .6rem .7rem;
+  border: 1px solid var(--hr-border, #dbe3ec);
+  border-radius: 8px;
+  background: var(--hr-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.audit-filters input:focus,
+.audit-filters select:focus {
+  outline: 2px solid var(--hr-primary, #0f766e);
+  outline-offset: 1px;
+}
+
+.filter-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+
+.secondary {
+  background: var(--hr-surface, #fff);
+  color: var(--hr-primary, #0f766e);
+}
+
+.filter-hint,
+.filter-error {
+  grid-column: 1 / -1;
+  font-size: .8rem;
+}
+
+.filter-hint {
+  color: var(--hr-muted, #526579);
+}
+
+.filter-error {
+  color: var(--hr-danger, #b42318);
+}
+
+.audit-detail {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--hr-border, #dbe3ec);
+  border-radius: 12px;
+  background: var(--hr-bg, #f4f7fb);
+}
+
+.detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: .85rem;
+  margin: 0;
+}
+
+.detail-grid div {
+  min-width: 0;
+  padding: .75rem;
+  background: var(--hr-surface, #fff);
+  border-radius: 8px;
+}
+
+.detail-grid dt {
+  color: var(--hr-muted, #526579);
+  font-size: .75rem;
+}
+
+.detail-grid dd {
+  margin: .35rem 0 0;
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.detail-button {
+  white-space: nowrap;
+  font-size: .8rem;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+
+.export-status {
+  font-size: .85rem;
+}
+
+.export-status p {
+  margin: .3rem 0;
+}

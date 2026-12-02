@@ -1,0 +1,389 @@
+<section class="audit-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Administration</p>
+      <h1>Audit events</h1>
+      <p class="muted">
+        Review authorized system activity.
+      </p>
+    </div>
+
+    @if (canView()) {
+      <div class="header-actions">
+        <button
+          type="button"
+          class="secondary"
+          (click)="refresh()"
+          [disabled]="loading()">
+          Refresh
+        </button>
+
+        @if (canExport()) {
+          <button
+            type="button"
+            (click)="exportCsv()"
+            [disabled]="loading() || exportLoading()">
+            {{ exportLoading()
+              ? 'Preparing CSV...'
+              : 'Download CSV' }}
+          </button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (!canView()) {
+    <div class="panel" role="status">
+      Audit access is unavailable.
+    </div>
+  } @else {
+    <div class="notice">
+      @if (role() === 'CEO') {
+        Identity information is restricted.
+      } @else {
+        Only authorized audit records are displayed.
+      }
+    </div>
+
+    @if (canExport()) {
+      <div class="export-status">
+        <p class="muted">
+          CSV export includes authorized records
+          matching the applied filters, up to
+          10,000 records.
+        </p>
+
+        @if (exportLoading()) {
+          <p role="status">
+            Preparing your audit export...
+          </p>
+        }
+
+        @if (exportError()) {
+          <p class="filter-error" role="alert">
+            {{ exportError() }}
+          </p>
+        }
+
+        @if (exportMessage()) {
+          <p role="status">
+            {{ exportMessage() }}
+          </p>
+        }
+      </div>
+    }
+
+    <section class="panel">
+      <h2>Filter audit events</h2>
+
+      <p class="muted">
+        Filter authorized activity by module,
+        action and UTC date range.
+      </p>
+
+      <form
+        class="audit-filters"
+        (ngSubmit)="applyFilters()">
+
+        <label>
+          Module
+          <input
+            name="module"
+            [(ngModel)]="draft.module"
+            maxlength="50"
+            placeholder="e.g. Departments"
+            [disabled]="loading()">
+        </label>
+
+        <label>
+          Action
+          <input
+            name="action"
+            [(ngModel)]="draft.action"
+            maxlength="100"
+            placeholder="e.g. DepartmentCreated"
+            [disabled]="loading()">
+        </label>
+
+        <label>
+          Outcome
+          <select
+            name="outcome"
+            [(ngModel)]="draft.outcome"
+            [disabled]="loading()">
+            <option value="">All available</option>
+            <option value="success">Success</option>
+          </select>
+        </label>
+
+        <label>
+          From UTC
+          <input
+            type="datetime-local"
+            name="fromUtc"
+            step="60"
+            [(ngModel)]="draft.fromUtc"
+            [disabled]="loading()">
+        </label>
+
+        <label>
+          To UTC
+          <input
+            type="datetime-local"
+            name="toUtc"
+            step="60"
+            [(ngModel)]="draft.toUtc"
+            [disabled]="loading()">
+        </label>
+
+        @if (role() === 'HRManager') {
+          <label>
+            Actor User ID
+            <input
+              name="actorUserId"
+              [(ngModel)]="draft.actorUserId"
+              maxlength="36"
+              autocomplete="off"
+              placeholder="User UUID"
+              [disabled]="loading()">
+          </label>
+
+          <label>
+            Entity ID
+            <input
+              name="entityId"
+              [(ngModel)]="draft.entityId"
+              maxlength="36"
+              autocomplete="off"
+              placeholder="Entity UUID"
+              [disabled]="loading()">
+          </label>
+        }
+
+        <p class="filter-hint">
+          Dates and times are interpreted as UTC.
+          To UTC is inclusive at the selected minute's
+          starting second.
+        </p>
+
+        @if (filterError()) {
+          <p class="filter-error" role="alert">
+            {{ filterError() }}
+          </p>
+        }
+
+        <div class="filter-actions">
+          <button
+            type="submit"
+            [disabled]="loading()">
+            Apply filters
+          </button>
+
+          <button
+            type="button"
+            class="secondary"
+            (click)="clearFilters()"
+            [disabled]="loading()">
+            Clear filters
+          </button>
+
+          <span class="muted">
+            {{ appliedFilterCount() }} active filters
+          </span>
+        </div>
+      </form>
+    </section>
+
+    @if (loading()) {
+      <div class="panel" role="status">
+        Loading audit events...
+      </div>
+    } @else if (error()) {
+      <div class="panel" role="alert">
+        <p>{{ error() }}</p>
+        <button type="button" (click)="refresh()">
+          Retry
+        </button>
+      </div>
+    } @else {
+      <div class="panel">
+        <h2>Activity history</h2>
+        <p class="muted">
+          {{ totalCount() }} matching records
+        </p>
+
+        @if (events().length === 0) {
+          <p role="status">
+            No audit events found on this page.
+          </p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Date and time</th>
+                  <th scope="col">Module</th>
+                  <th scope="col">Action</th>
+                  <th scope="col">Actor role</th>
+                  <th scope="col">Outcome</th>
+                  <th scope="col">Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (event of events(); track event.eventId) {
+                  <tr>
+                    <td>
+                      {{ event.createdAtUtc |
+                        date:'medium':'UTC' }} UTC
+                    </td>
+                    <td>{{ event.module }}</td>
+                    <td>{{ event.action }}</td>
+                    <td>{{ event.actorRole }}</td>
+                    <td>{{ event.outcome }}</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="secondary detail-button"
+                        [attr.aria-expanded]="
+                          selectedEventId() === event.eventId
+                        "
+                        (click)="openDetails(event.eventId)">
+                        View details
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (selectedEventId()) {
+          <section
+            class="audit-detail"
+            aria-labelledby="audit-detail-heading">
+
+            <header class="detail-header">
+              <div>
+                <h2 id="audit-detail-heading">
+                  Audit event details
+                </h2>
+                <p class="muted">
+                  Read-only authorized record
+                </p>
+              </div>
+
+              <button
+                type="button"
+                class="secondary"
+                (click)="closeDetails()">
+                Close details
+              </button>
+            </header>
+
+            @if (detailLoading()) {
+              <p role="status">
+                Loading audit details...
+              </p>
+            } @else if (detailError()) {
+              <div role="alert">
+                <p class="filter-error">
+                  {{ detailError() }}
+                </p>
+                <button
+                  type="button"
+                  (click)="retryDetails()">
+                  Retry details
+                </button>
+              </div>
+            } @else if (detail(); as item) {
+              <dl class="detail-grid">
+                <div>
+                  <dt>Event ID</dt>
+                  <dd>{{ item.eventId }}</dd>
+                </div>
+                <div>
+                  <dt>Module</dt>
+                  <dd>{{ item.module }}</dd>
+                </div>
+                <div>
+                  <dt>Action</dt>
+                  <dd>{{ item.action }}</dd>
+                </div>
+                <div>
+                  <dt>Actor role</dt>
+                  <dd>{{ item.actorRole }}</dd>
+                </div>
+                <div>
+                  <dt>Entity type</dt>
+                  <dd>{{ item.entityType }}</dd>
+                </div>
+                <div>
+                  <dt>Outcome</dt>
+                  <dd>{{ item.outcome }}</dd>
+                </div>
+                <div>
+                  <dt>Date and time</dt>
+                  <dd>
+                    {{ item.createdAtUtc |
+                      date:'medium':'UTC' }} UTC
+                  </dd>
+                </div>
+
+                @if (role() === 'HRManager') {
+                  <div>
+                    <dt>Actor User ID</dt>
+                    <dd>{{ item.actorUserId }}</dd>
+                  </div>
+                  <div>
+                    <dt>Entity ID</dt>
+                    <dd>
+                      {{ item.entityId ?? 'Not applicable' }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Correlation ID</dt>
+                    <dd>
+                      {{ item.correlationId ?? 'Not available' }}
+                    </dd>
+                  </div>
+                }
+              </dl>
+
+              <p class="notice">
+                @if (role() === 'CEO') {
+                  Identity information is restricted.
+                } @else {
+                  Only your authorized audit activity
+                  is displayed.
+                }
+                Restricted fields have been redacted.
+              </p>
+            }
+          </section>
+        }
+
+        <nav class="pagination"
+             aria-label="Audit pagination">
+          <button
+            type="button"
+            (click)="previousPage()"
+            [disabled]="page() <= 1 || loading()">
+            Previous
+          </button>
+
+          <span>
+            Page {{ page() }} of {{ totalPages() }}
+          </span>
+
+          <button
+            type="button"
+            (click)="nextPage()"
+            [disabled]="page() >= totalPages() || loading()">
+            Next
+          </button>
+        </nav>
+      </div>
+    }
+  }
+</section>

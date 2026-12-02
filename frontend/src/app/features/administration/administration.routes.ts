@@ -46,4 +46,12 @@ export const ADMINISTRATION_ROUTES: Routes = [
       import('./pages/departments/departments')
         .then(m => m.Departments),
   },
+  {
+    path: 'administration/audit-events',
+    title: 'Audit events | HR360',
+    canActivate: [roleGuard('CEO', 'HRManager')],
+    loadComponent: () =>
+      import('./pages/audit-events/audit-events')
+        .then(m => m.AuditEvents),
+  },
 ];
