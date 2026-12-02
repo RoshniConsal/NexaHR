@@ -148,9 +148,11 @@
 
               <p>A verified Candidate account is required to submit an application.</p>
             } @else if (auth.profile()?.role === 'Candidate') {
-              <p>Online application submission is not available in this build yet.</p>
+              <a class="primary-button" [routerLink]="['/workspace/recruitment/apply', item.jobId]">
+                Apply now
+              </a>
 
-              <a class="primary-button" routerLink="/workspace"> Go to your workspace </a>
+              <p>Select an eligible CV and review your information before submitting.</p>
             } @else {
               <p>Only Candidate accounts can submit job applications.</p>
 

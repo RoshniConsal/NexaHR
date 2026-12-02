@@ -1,0 +1,91 @@
+<section class="applications-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Recruitment / Candidate</p>
+      <h1>My Applications</h1>
+      <p>Track your submitted applications and recruitment progress.</p>
+    </div>
+    <a class="primary" routerLink="/careers">Browse jobs</a>
+  </header>
+
+  <form class="panel filters" (ngSubmit)="load()">
+    <label>
+      Search applications
+      <input
+        type="search"
+        name="search"
+        maxlength="200"
+        placeholder="Search job title"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+      />
+    </label>
+
+    <label>
+      Application status
+      <select name="stage" [ngModel]="stage()" (ngModelChange)="stage.set($event)">
+        <option value="">All statuses</option>
+        @for (item of stages; track item) {
+          <option [value]="item">{{ stageLabel(item) }}</option>
+        }
+      </select>
+    </label>
+
+    <button type="submit" class="primary">Search</button>
+    <button type="button" (click)="clearFilters()">Clear</button>
+  </form>
+
+  @if (loading()) {
+    <div class="panel" role="status">Loading your applications...</div>
+  } @else if (error()) {
+    <div class="panel error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="load(page())">Try again</button>
+    </div>
+  } @else {
+    <p class="result-count">{{ totalCount() }} application(s)</p>
+
+    @for (item of items(); track item.applicationId) {
+      <article class="panel application-card">
+        <div>
+          <h2>
+            <a [routerLink]="['/workspace/recruitment/my-applications', item.applicationId]">
+              {{ item.jobTitle }}
+            </a>
+          </h2>
+          <p>{{ item.departmentName }}</p>
+          <small>Applied {{ item.appliedAtUtc | date: 'd MMM yyyy, h:mm a' }}</small>
+        </div>
+
+        <div class="card-actions">
+          <span class="status" [attr.data-tone]="stageTone(item.stage)">
+            {{ stageLabel(item.stage) }}
+          </span>
+          <a [routerLink]="['/workspace/recruitment/my-applications', item.applicationId]">
+            View application
+          </a>
+        </div>
+      </article>
+    } @empty {
+      <div class="panel empty">
+        <h2>No applications found</h2>
+        <p>Browse available jobs or change your search filters.</p>
+        <a routerLink="/careers">Explore open positions</a>
+      </div>
+    }
+
+    @if (totalCount() > pageSize) {
+      <div class="pagination">
+        <button type="button" [disabled]="page() <= 1" (click)="load(page() - 1)">Previous</button>
+        <span>Page {{ page() }}</span>
+        <button
+          type="button"
+          [disabled]="page() * pageSize >= totalCount()"
+          (click)="load(page() + 1)"
+        >
+          Next
+        </button>
+      </div>
+    }
+  }
+</section>

@@ -1,0 +1,242 @@
+<section class="applications-page">
+  <a routerLink="/workspace/recruitment/my-applications"> &larr; Back to My Applications </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Recruitment / Application tracking</p>
+      <h1>Application details</h1>
+      <p>Review your submitted application and its recorded progress.</p>
+    </div>
+    <button type="button" [disabled]="loading() || saving()" (click)="load()">Refresh</button>
+  </header>
+
+  @if (saving()) {
+    <div class="panel" role="status">Saving your request. Please wait.</div>
+  }
+
+  @if (mutationMessage()) {
+    <div class="panel success" role="status">
+      {{ mutationMessage() }}
+    </div>
+  }
+
+  @if (mutationError()) {
+    <div class="panel error" role="alert">
+      <p>{{ mutationError() }}</p>
+      <button type="button" [disabled]="saving()" (click)="load()">Refresh application</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="panel" role="status">Loading application details...</div>
+  } @else if (error()) {
+    <div class="panel error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="load()">Try again</button>
+    </div>
+  } @else if (record(); as item) {
+    <article class="panel">
+      <div class="page-heading">
+        <div>
+          <h2>{{ item.jobTitle }}</h2>
+          <p>{{ item.departmentName }}</p>
+        </div>
+        <span class="status" [attr.data-tone]="stageTone(item.stage)">
+          {{ stageLabel(item.stage) }}
+        </span>
+      </div>
+
+      <dl class="details-grid">
+        <div>
+          <dt>Application reference</dt>
+          <dd>{{ item.applicationId }}</dd>
+        </div>
+        <div>
+          <dt>Submitted on</dt>
+          <dd>{{ item.appliedAtUtc | date: 'medium' }}</dd>
+        </div>
+        <div>
+          <dt>Last updated</dt>
+          <dd>{{ item.updatedAtUtc ? (item.updatedAtUtc | date: 'medium') : 'Not updated' }}</dd>
+        </div>
+        <div>
+          <dt>Submitted CV reference</dt>
+          <dd>{{ item.documentId }}</dd>
+        </div>
+      </dl>
+
+      <a routerLink="/workspace/recruitment/my-cv">View my CV versions</a>
+    </article>
+
+    <article class="panel">
+      <h2>Optional AI processing consent</h2>
+      <p>
+        AI consent is separate from recruitment submission consent. Manual recruitment remains
+        available without AI consent.
+      </p>
+
+      @if (item.aiConsentPolicy; as policy) {
+        @if (policy.isConfigured) {
+          <dl class="details-grid">
+            <div>
+              <dt>Provider</dt>
+              <dd>{{ policy.provider || 'Unavailable' }}</dd>
+            </div>
+            <div>
+              <dt>Policy version</dt>
+              <dd>{{ policy.policyVersion ?? 'Unavailable' }}</dd>
+            </div>
+            <div>
+              <dt>Current permission</dt>
+              <dd>{{ policy.granted ? 'Granted' : 'Not granted' }}</dd>
+            </div>
+            <div>
+              <dt>Consent text version</dt>
+              <dd>{{ policy.textVersion || 'Unavailable' }}</dd>
+            </div>
+          </dl>
+
+          @if (policy.consentText) {
+            <p class="consent-text">{{ policy.consentText }}</p>
+          }
+
+          @if (!policy.realDataProcessingEnabled) {
+            <p class="notice">
+              Production AI processing is not enabled. Recording consent does not enable it.
+            </p>
+          }
+
+          @if (policy.canGrant && !policy.granted) {
+            <label class="check-row">
+              <input
+                type="checkbox"
+                [disabled]="!canChangeConsent(true)"
+                [ngModel]="consentConfirmed()"
+                (ngModelChange)="consentConfirmed.set($event)"
+              />
+              I have reviewed the provider-specific consent text and voluntarily grant this
+              permission.
+            </label>
+
+            <button
+              type="button"
+              class="primary"
+              [disabled]="!canChangeConsent(true) || !consentConfirmed()"
+              (click)="changeConsent(true)"
+            >
+              Grant AI consent
+            </button>
+          }
+
+          @if (policy.canRevoke && policy.granted) {
+            <button
+              type="button"
+              [disabled]="!canChangeConsent(false)"
+              (click)="changeConsent(false)"
+            >
+              Revoke AI consent
+            </button>
+          }
+
+          @if (!policy.canGrant && !policy.canRevoke) {
+            <p>Consent changes are unavailable in the current state.</p>
+          }
+        } @else {
+          <p class="notice">
+            No AI processing policy is configured. You can continue with manual recruitment.
+          </p>
+        }
+      } @else {
+        <p class="notice">AI consent information is unavailable.</p>
+      }
+
+      <h3>Recorded consent history</h3>
+
+      @for (consent of item.aiConsents ?? []; track consent.consentId) {
+        <div class="consent-history">
+          <strong>{{ consent.granted ? 'Granted' : 'Revoked' }}</strong>
+          <p>{{ consent.provider }} — {{ consent.textVersion }}</p>
+          <small>{{ consent.atUtc | date: 'medium' }}</small>
+        </div>
+      } @empty {
+        <p>No AI consent events recorded.</p>
+      }
+    </article>
+
+    <article class="panel">
+      <h2>Application timeline</h2>
+      <ol class="timeline">
+        @for (event of timeline()?.events ?? []; track event.eventId) {
+          <li>
+            <strong>{{ stageLabel(event.toStage) }}</strong>
+            @if (event.fromStage) {
+              <p>Previous status: {{ stageLabel(event.fromStage) }}</p>
+            }
+            <small>{{ event.atUtc | date: 'medium' }}</small>
+          </li>
+        } @empty {
+          <li>No timeline events recorded.</li>
+        }
+      </ol>
+    </article>
+
+    <article class="panel withdrawal-panel">
+      <h2>Withdraw application</h2>
+      <p>
+        Withdrawal ends your active recruitment application. Related interviews and offers may be
+        cancelled or invalidated.
+      </p>
+
+      @if (withdrawalOpen()) {
+        <label>
+          Withdrawal reason
+          <input
+            type="text"
+            maxlength="2000"
+            [disabled]="saving()"
+            [ngModel]="withdrawalReason()"
+            (ngModelChange)="withdrawalReason.set($event)"
+          />
+        </label>
+
+        <small>{{ withdrawalReason().length }} / 2000 characters</small>
+
+        <label class="check-row">
+          <input
+            type="checkbox"
+            [disabled]="saving()"
+            [ngModel]="withdrawalConfirmed()"
+            (ngModelChange)="withdrawalConfirmed.set($event)"
+          />
+          I understand the consequences and want to withdraw this application.
+        </label>
+
+        <div class="mutation-actions">
+          <button
+            type="button"
+            class="danger-button"
+            [disabled]="!canWithdraw() || !validReason() || !withdrawalConfirmed()"
+            (click)="withdraw()"
+          >
+            Confirm withdrawal
+          </button>
+
+          <button type="button" [disabled]="saving()" (click)="cancelWithdrawal()">Cancel</button>
+        </div>
+      } @else {
+        <button
+          type="button"
+          class="danger-button"
+          [disabled]="!canWithdraw()"
+          (click)="openWithdrawal()"
+        >
+          Withdraw application
+        </button>
+
+        @if (!canWithdraw() && !saving()) {
+          <p>Withdrawal is unavailable in the current application state.</p>
+        }
+      }
+    </article>
+  }
+</section>
