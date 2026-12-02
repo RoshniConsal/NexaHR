@@ -28,6 +28,12 @@ export const WORKSPACE_NAVIGATION: readonly WorkspaceNavigationItem[] = [
     exact: true,
   },
   {
+    label: 'My CV',
+    path: '/workspace/recruitment/my-cv',
+    roles: ['Candidate'],
+    exact: true,
+  },
+  {
     label: 'Browse jobs',
     path: '/careers',
     roles: ['Candidate'],

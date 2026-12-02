@@ -1,16 +1,27 @@
 import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
+import { cvNavigationGuard } from './cv-documents/cv-navigation.guard';
 import { vacancyNavigationGuard } from './vacancies/vacancy-navigation.guard';
 import { roleGuard } from '../../core/auth/role.guard';
 
 export const RECRUITMENT_ROUTES: Routes = [
   {
     path: 'recruitment',
-    canActivate: [roleGuard('HRManager', 'CEO')],
+    canActivate: [roleGuard('HRManager', 'CEO', 'Candidate')],
     children: [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'vacancies',
+        redirectTo: () =>
+          inject(AuthService).profile()?.role === 'Candidate' ? 'my-cv' : 'vacancies',
+      },
+      {
+        path: 'my-cv',
+        title: 'My CV | HR360',
+        canActivate: [roleGuard('Candidate')],
+        canDeactivate: [cvNavigationGuard],
+        loadComponent: () => import('./cv-documents/my-cv').then((m) => m.MyCv),
       },
       {
         path: 'vacancies/new',
@@ -29,12 +40,14 @@ export const RECRUITMENT_ROUTES: Routes = [
       {
         path: 'vacancies/:vacancyId',
         title: 'Vacancy details | HR360',
+        canActivate: [roleGuard('HRManager', 'CEO')],
         canDeactivate: [vacancyNavigationGuard],
         loadComponent: () => import('./vacancies/vacancy-details').then((m) => m.VacancyDetails),
       },
       {
         path: 'vacancies',
         title: 'Vacancies | HR360',
+        canActivate: [roleGuard('HRManager', 'CEO')],
         loadComponent: () => import('./vacancies/vacancy-list').then((m) => m.VacancyList),
       },
     ],
