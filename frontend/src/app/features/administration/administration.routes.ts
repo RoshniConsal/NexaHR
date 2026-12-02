@@ -54,4 +54,28 @@ export const ADMINISTRATION_ROUTES: Routes = [
       import('./pages/audit-events/audit-events')
         .then(m => m.AuditEvents),
   },
+
+  {
+    path: 'administration/processing-policy',
+    canActivate: [
+      roleGuard('CEO', 'HRManager', 'Employee', 'Candidate'),
+    ],
+    loadComponent: () =>
+      import('./pages/processing-policy/processing-policy')
+        .then(m => m.ProcessingPolicy),
+  },
+  {
+    path: 'administration/retention-management',
+    canActivate: [roleGuard('HRManager')],
+    loadComponent: () =>
+      import('./pages/retention-management/retention-management')
+        .then(m => m.RetentionManagement),
+  },
+  {
+    path: 'administration/legal-holds',
+    canActivate: [roleGuard('HRManager')],
+    loadComponent: () =>
+      import('./pages/legal-holds/legal-holds')
+        .then(m => m.LegalHolds),
+  },
 ];
