@@ -9,6 +9,19 @@ export interface WorkspaceNavigationItem {
 
 export const WORKSPACE_NAVIGATION: readonly WorkspaceNavigationItem[] = [
   {
+    label: 'Vacancy Management',
+    path: '/workspace/recruitment/vacancies',
+    roles: ['HRManager'],
+    exact: false,
+  },
+  {
+    label: 'Vacancy Approvals',
+    path: '/workspace/recruitment/vacancies',
+    roles: ['CEO'],
+    exact: false,
+  },
+
+  {
     label: 'Overview',
     path: '/workspace/overview',
     roles: APP_ROLES,

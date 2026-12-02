@@ -1,0 +1,275 @@
+<section class="create-page">
+  <header>
+    <a class="back" routerLink="/workspace/recruitment/vacancies"> ← Back to vacancies </a>
+
+    <span class="eyebrow">RECRUITMENT</span>
+    <h1>{{ isEdit ? 'Edit vacancy' : 'Create vacancy' }}</h1>
+    <p>
+      {{
+        isEdit
+          ? 'Update the current vacancy revision.'
+          : 'Create a draft hiring request for CEO approval.'
+      }}
+    </p>
+  </header>
+
+  @if (loadingVacancy()) {
+    <section class="panel" role="status">Loading vacancy...</section>
+  } @else if (loadError()) {
+    <section class="panel" role="alert">
+      <p class="error-text">{{ loadError() }}</p>
+
+      <button type="button" class="secondary" (click)="loadVacancy()">Reload vacancy</button>
+    </section>
+  } @else if (success()) {
+    <section class="panel success" role="status">
+      <h2>{{ isEdit ? 'Vacancy updated' : 'Vacancy created' }}</h2>
+      <p>{{ success() }}</p>
+
+      <p>CEO approval and HR publication remain separate actions.</p>
+
+      @if (savedId(); as id) {
+        <a class="secondary" [routerLink]="['/workspace/recruitment/vacancies', id]">
+          View vacancy details
+        </a>
+      }
+
+      <a class="primary" routerLink="/workspace/recruitment/vacancies"> View vacancies </a>
+    </section>
+  } @else {
+    @if (original(); as item) {
+      <section class="notice">
+        <strong> Editing revision {{ item.revision }} · {{ item.status }} </strong>
+
+        @if (item.status === 'Published') {
+          <p>
+            Saving changes pauses publication. A new revision must be approved before republication.
+          </p>
+        } @else if (item.status === 'Approved' || item.status === 'Rejected') {
+          <p>Saving creates a new revision requiring CEO approval.</p>
+        } @else {
+          <p>Changes apply to the current editable revision.</p>
+        }
+      </section>
+    }
+
+    @if (stale()) {
+      <section class="error-box" role="alert">
+        <p>Reload the latest vacancy before continuing. Unsaved changes will be discarded.</p>
+
+        <button type="button" class="secondary" (click)="loadVacancy()">
+          Reload and discard unsaved changes
+        </button>
+      </section>
+    }
+
+    @if (uncertainCreate()) {
+      <section class="error-box" role="alert">
+        <p>
+          Creation could not be confirmed. Check the vacancy list to avoid creating a duplicate.
+        </p>
+
+        <a class="secondary" routerLink="/workspace/recruitment/vacancies"> Check vacancy list </a>
+      </section>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <fieldset [disabled]="saving() || stale() || uncertainCreate()">
+        <section class="panel">
+          <h2>Basic information</h2>
+          <p>Fields marked * are required.</p>
+
+          <div class="form-grid">
+            <div class="field wide">
+              <label for="title">Job title *</label>
+              <input
+                id="title"
+                formControlName="title"
+                maxlength="200"
+                placeholder="e.g. Software Engineer"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="department">Department *</label>
+
+              @if (loadingDepartments()) {
+                <p role="status">Loading departments...</p>
+              } @else if (departmentError()) {
+                <p class="error-text" role="alert">
+                  {{ departmentError() }}
+                </p>
+
+                <button type="button" class="secondary" (click)="loadDepartments()">
+                  Retry departments
+                </button>
+              } @else {
+                <select id="department" formControlName="departmentId" required>
+                  <option value="">Select department</option>
+
+                  @for (item of departments(); track item.departmentId) {
+                    <option [value]="item.departmentId">
+                      {{ item.name }}
+                    </option>
+                  }
+                </select>
+              }
+            </div>
+
+            <div class="field">
+              <label for="employment">Employment type *</label>
+              <select id="employment" formControlName="employmentType">
+                @for (item of employmentTypes; track item) {
+                  <option [value]="item">
+                    {{ employmentLabels[item] }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="work-mode">Work mode *</label>
+              <select id="work-mode" formControlName="workMode">
+                @for (item of workModes; track item) {
+                  <option [value]="item">{{ item }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="location">Location *</label>
+              <input id="location" formControlName="location" maxlength="200" required />
+            </div>
+
+            <div class="field">
+              <label for="openings">Number of openings *</label>
+              <input
+                id="openings"
+                type="number"
+                formControlName="openings"
+                min="1"
+                max="2147483647"
+                step="1"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="experience">Minimum experience (years)</label>
+              <input
+                id="experience"
+                type="number"
+                formControlName="minimumExperienceYears"
+                min="0"
+                max="999.99"
+                step="0.01"
+                placeholder="Optional"
+              />
+            </div>
+
+            <div class="field">
+              <label for="closing-date">Closing date *</label>
+              <input
+                id="closing-date"
+                type="date"
+                formControlName="closingDate"
+                [min]="today"
+                required
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Job requirements</h2>
+
+          <div class="field">
+            <label for="description">Job description *</label>
+            <textarea
+              id="description"
+              formControlName="description"
+              maxlength="10000"
+              rows="6"
+              required
+            ></textarea>
+          </div>
+
+          <div class="field">
+            <label for="hiring-reason">Hiring reason *</label>
+            <textarea
+              id="hiring-reason"
+              formControlName="hiringReason"
+              maxlength="2000"
+              rows="4"
+              required
+            ></textarea>
+            <small>Internal information. Not shown in public careers.</small>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="required-skills">Required skills</label>
+              <textarea
+                id="required-skills"
+                formControlName="requiredSkills"
+                rows="5"
+                placeholder="C#&#10;SQL Server"
+              ></textarea>
+              <small>One skill per line. Maximum 100.</small>
+            </div>
+
+            <div class="field">
+              <label for="preferred-skills">Preferred skills</label>
+              <textarea
+                id="preferred-skills"
+                formControlName="preferredSkills"
+                rows="5"
+                placeholder="Angular&#10;Git"
+              ></textarea>
+              <small>One skill per line. Maximum 100.</small>
+            </div>
+          </div>
+        </section>
+
+        <section class="notice">
+          <strong>Approval workflow</strong>
+          <p>
+            {{
+              isEdit
+                ? 'Changes follow the revision approval workflow.'
+                : 'Saving creates a draft only.'
+            }}
+            CEO approval and HR publication are separate actions.
+          </p>
+        </section>
+
+        @if (error()) {
+          <div class="error-box" role="alert">
+            {{ error() }}
+          </div>
+        }
+
+        <footer class="actions">
+          @if (!saving()) {
+            <a class="secondary" routerLink="/workspace/recruitment/vacancies"> Cancel </a>
+          }
+
+          <button
+            type="submit"
+            class="primary"
+            [disabled]="
+              saving() ||
+              loadingDepartments() ||
+              !!departmentError() ||
+              stale() ||
+              uncertainCreate()
+            "
+          >
+            {{ saving() ? 'Saving...' : isEdit ? 'Save changes' : 'Save draft' }}
+          </button>
+        </footer>
+      </fieldset>
+    </form>
+  }
+</section>
