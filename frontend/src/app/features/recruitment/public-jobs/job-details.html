@@ -1,0 +1,166 @@
+<div class="details-page">
+  <header class="public-header">
+    <div class="header-inner">
+      <a class="brand" routerLink="/careers">
+        <span class="brand-symbol" aria-hidden="true">360</span>
+        {{ brand.name }}
+      </a>
+
+      <nav aria-label="Public navigation">
+        <a routerLink="/careers">Careers</a>
+
+        @if (auth.profile()) {
+          <a class="header-action" routerLink="/workspace"> Workspace </a>
+        } @else {
+          <a class="header-action" routerLink="/login"> Sign in </a>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content" [attr.aria-busy]="loading()">
+    <a class="back-link" routerLink="/careers">
+      <span aria-hidden="true">&larr;</span>
+      Back to open positions
+    </a>
+
+    @if (loading()) {
+      <section class="panel state" role="status">
+        <h1>Loading job details...</h1>
+        <p>Please wait a moment.</p>
+      </section>
+    } @else if (unavailable()) {
+      <section class="panel state">
+        <h1>Job no longer available</h1>
+        <p>This position may have closed, expired or been removed.</p>
+
+        <a class="primary-button" routerLink="/careers"> Explore open positions </a>
+      </section>
+    } @else if (error()) {
+      <section class="panel state" role="alert">
+        <h1>Unable to load job details</h1>
+        <p>{{ error() }}</p>
+
+        <button class="primary-button" type="button" (click)="retry()">Try again</button>
+      </section>
+    } @else if (job(); as item) {
+      <section class="panel job-heading">
+        <span class="eyebrow">CAREER OPPORTUNITY</span>
+
+        <h1>{{ item.title }}</h1>
+
+        <p>{{ item.departmentName }}</p>
+
+        <div class="tags">
+          <span>{{ item.location }}</span>
+          <span>
+            {{ employmentLabel(item.employmentType) }}
+          </span>
+          <span>{{ item.workMode }}</span>
+          <span>
+            {{ item.openings }}
+            {{ item.openings === 1 ? 'opening' : 'openings' }}
+          </span>
+        </div>
+      </section>
+
+      <div class="details-grid">
+        <article class="panel">
+          <h2>About the role</h2>
+
+          <p class="description">
+            {{ item.description }}
+          </p>
+
+          <section class="skills-section">
+            <h2>Required skills</h2>
+
+            @if (item.requiredSkills.length) {
+              <ul class="skills">
+                @for (skill of item.requiredSkills; track $index) {
+                  <li>{{ skill }}</li>
+                }
+              </ul>
+            } @else {
+              <p>No required skills specified.</p>
+            }
+          </section>
+
+          <section class="skills-section">
+            <h2>Preferred skills</h2>
+
+            @if (item.preferredSkills.length) {
+              <ul class="skills">
+                @for (skill of item.preferredSkills; track $index) {
+                  <li>{{ skill }}</li>
+                }
+              </ul>
+            } @else {
+              <p>No preferred skills specified.</p>
+            }
+          </section>
+        </article>
+
+        <aside class="panel overview">
+          <h2>Job overview</h2>
+
+          <dl>
+            <dt>Department</dt>
+            <dd>{{ item.departmentName }}</dd>
+
+            <dt>Employment type</dt>
+            <dd>
+              {{ employmentLabel(item.employmentType) }}
+            </dd>
+
+            <dt>Work mode</dt>
+            <dd>{{ item.workMode }}</dd>
+
+            <dt>Location</dt>
+            <dd>{{ item.location }}</dd>
+
+            <dt>Minimum experience</dt>
+            <dd>
+              @if (item.minimumExperienceYears !== null) {
+                {{ item.minimumExperienceYears }}
+                {{ item.minimumExperienceYears === 1 ? 'year' : 'years' }}
+              } @else {
+                Not specified
+              }
+            </dd>
+
+            <dt>Closing date</dt>
+            <dd>
+              <time [attr.datetime]="item.closingDate">
+                {{ item.closingDate + 'T00:00:00Z' | date: 'd MMM yyyy' : 'UTC' }}
+              </time>
+            </dd>
+
+            <dt>Published date</dt>
+            <dd>
+              {{ item.publishedAtUtc | date: 'd MMM yyyy' : 'UTC' }}
+            </dd>
+          </dl>
+
+          <div class="application-entry">
+            @if (!auth.profile()) {
+              <a class="primary-button" routerLink="/login"> Sign in to apply </a>
+
+              <p>A verified Candidate account is required to submit an application.</p>
+            } @else if (auth.profile()?.role === 'Candidate') {
+              <p>Online application submission is not available in this build yet.</p>
+
+              <a class="primary-button" routerLink="/workspace"> Go to your workspace </a>
+            } @else {
+              <p>Only Candidate accounts can submit job applications.</p>
+
+              <a class="primary-button" routerLink="/workspace"> Return to workspace </a>
+            }
+          </div>
+        </aside>
+      </div>
+    }
+  </main>
+
+  <footer>{{ brand.name }} &middot; {{ brand.tagline }}</footer>
+</div>
