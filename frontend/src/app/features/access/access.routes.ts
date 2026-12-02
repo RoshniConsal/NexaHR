@@ -36,4 +36,11 @@ export const ACCESS_ROUTES: Routes = [
       import('./pages/reset-password/reset-password')
         .then((module) => module.ResetPassword),
   },
+  {
+    path: 'accept-invitation',
+    title: 'Accept Invitation | HR360',
+    loadComponent: () =>
+      import('./pages/accept-invitation/accept-invitation')
+        .then(m => m.AcceptInvitation),
+  },
 ];
