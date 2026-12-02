@@ -1,0 +1,45 @@
+import { APP_ROLES, AppRole } from '../auth/auth.models';
+
+export interface WorkspaceNavigationItem {
+  readonly label: string;
+  readonly path: string;
+  readonly roles: readonly AppRole[];
+  readonly exact: boolean;
+}
+
+export const WORKSPACE_NAVIGATION: readonly WorkspaceNavigationItem[] = [
+  {
+    label: 'Overview',
+    path: '/workspace/overview',
+    roles: APP_ROLES,
+    exact: true,
+  },
+  {
+    label: 'Browse jobs',
+    path: '/careers',
+    roles: ['Candidate'],
+    exact: false,
+  },
+];
+
+export function navigationForRole(role: AppRole | null): readonly WorkspaceNavigationItem[] {
+  if (!role) return [];
+
+  return WORKSPACE_NAVIGATION.filter((item) => item.roles.includes(role));
+}
+
+export function roleLabel(role: AppRole): string {
+  return role === 'HRManager' ? 'HR Manager' : role;
+}
+
+export function accountInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('') || 'HR'
+  );
+}

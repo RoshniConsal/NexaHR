@@ -1,0 +1,30 @@
+@if (auth.profile(); as user) {
+  <span class="eyebrow">YOUR HR360 WORKSPACE</span>
+  <h1>Welcome, {{ user.fullName }}</h1>
+  <p class="intro">Your people journey, connected.</p>
+
+  <section class="profile" aria-labelledby="profile-heading">
+    <div class="profile-heading">
+      <h2 id="profile-heading">Your account</h2>
+      <span class="verified">Email verified</span>
+    </div>
+    <dl>
+      <div>
+        <dt>Name</dt>
+        <dd>{{ user.fullName }}</dd>
+      </div>
+      <div>
+        <dt>Email</dt>
+        <dd>{{ user.email }}</dd>
+      </div>
+      <div>
+        <dt>Phone</dt>
+        <dd>{{ user.phoneNumber || 'Not provided' }}</dd>
+      </div>
+      <div>
+        <dt>Account</dt>
+        <dd>{{ user.isActive ? 'Active' : 'Inactive' }}</dd>
+      </div>
+    </dl>
+  </section>
+}
