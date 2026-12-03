@@ -1,0 +1,283 @@
+@if (hasSession()) {
+  <header>
+    <nav class="actions" aria-label="Matching navigation">
+      <a [routerLink]="['/workspace/recruitment/applications', applicationId()]"
+        >Application details</a
+      >
+      <a [routerLink]="['/workspace/recruitment/applications', applicationId(), 'cv-review']"
+        >CV Review</a
+      >
+      <a routerLink="/workspace/recruitment/skill-catalogue">Skill catalogue</a>
+    </nav>
+    <div class="row">
+      <h1>Deterministic matching</h1>
+      <button type="button" (click)="refresh()" [disabled]="!!loading() || generating()">
+        Refresh workspace
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p role="status">Loading matching workspace…</p>
+  }
+  @for (
+    source of [
+      'Application',
+      'CV review',
+      'Skill catalogue',
+      'Matching history',
+      'Match result',
+      'Generation',
+    ];
+    track source
+  ) {
+    @if (errors()[source]; as error) {
+      <p class="error" role="alert">
+        <strong>{{ source }}</strong> · {{ error }}
+      </p>
+    }
+  }
+
+  <section class="panel" aria-labelledby="prerequisites">
+    <h2 id="prerequisites">Matching prerequisites</h2>
+    @if (application(); as item) {
+      <h3>{{ item.jobTitle }}</h3>
+      <p>{{ item.candidateName ?? 'Candidate name unavailable' }} · {{ stageLabel(item.stage) }}</p>
+    }
+    <dl class="grid">
+      <div>
+        <dt>Latest CV review</dt>
+        <dd>
+          @if (review()?.latestReview; as saved) {
+            Version {{ saved.version }} · {{ saved.status }}
+          } @else {
+            No saved review available
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Skill catalogue</dt>
+        <dd>
+          @if (catalogue(); as current) {
+            {{ current.version ? 'Version ' + current.version : 'No published version' }}
+          } @else {
+            Unavailable
+          }
+        </dd>
+      </div>
+    </dl>
+    @if (review(); as item) {
+      <details>
+        <summary>Application and review criteria references</summary>
+        <dl class="grid">
+          <div>
+            <dt>Original application revision</dt>
+            <dd>{{ item.applicationVacancyRevisionId }}</dd>
+          </div>
+          <div>
+            <dt>Current review revision</dt>
+            <dd>{{ item.reviewVacancyRevisionId }}</dd>
+          </div>
+        </dl>
+      </details>
+    }
+    @if (prerequisites(); as issue) {
+      <p class="muted">{{ issue }}</p>
+    }
+    <button type="button" class="primary" [disabled]="!canGenerate()" (click)="generate()">
+      {{ generating() ? 'Generating…' : 'Generate Match' }}
+    </button>
+    @if (notice()) {
+      <p role="status">{{ notice() }}</p>
+    }
+  </section>
+
+  @if (resultLoading()) {
+    <p class="panel" role="status">Loading matching result…</p>
+  }
+  @if (selected(); as result) {
+    <section class="panel" aria-labelledby="match-score">
+      <div class="row">
+        <h2 id="match-score">Matching run {{ result.version }}</h2>
+        @if (staleReasons().length) {
+          <span class="status warning">Stale result</span>
+        } @else if (prerequisites()) {
+          <span class="status">Current sources unverified</span>
+        } @else if (history()?.[0]?.id === result.id) {
+          <span class="status">Latest run</span>
+        } @else {
+          <span class="status">Historical run</span>
+        }
+      </div>
+      @if (staleReasons().length) {
+        <ul class="warning">
+          @for (reason of staleReasons(); track reason) {
+            <li>{{ reasonLabel(reason) }}</li>
+          }
+        </ul>
+      }
+      <p class="score">{{ result.score === null ? 'Not scored' : result.score + '%' }}</p>
+      <p>{{ result.matchedWeight }} of {{ result.totalWeight }} weighted skill points</p>
+      <p class="muted">
+        Required skills carry 2 points and preferred skills carry 1. Interview criteria and review
+        flags carry no points.
+      </p>
+
+      <h3>Skill evidence</h3>
+      <p class="muted">Not Evidenced means the reviewed CV did not supply supporting evidence.</p>
+      @if (result.evidence.length) {
+        <div class="table-region" tabindex="0" role="region" aria-label="Skill evidence table">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Criterion</th>
+                <th scope="col">Kind</th>
+                <th scope="col">Status</th>
+                <th scope="col">Reviewed skill</th>
+                <th scope="col">Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of result.evidence; track row.criterionId) {
+                <tr>
+                  <th scope="row">{{ row.label }}</th>
+                  <td>{{ row.kind === 'RequiredSkill' ? 'Required' : 'Preferred' }}</td>
+                  <td>{{ row.status === 'Matched' ? 'Matched' : 'Not Evidenced' }}</td>
+                  <td>{{ row.reviewedSkill ?? 'No evidence' }}</td>
+                  <td>{{ row.awardedWeight }} / {{ row.weight }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p>No weighted skill criteria in this run.</p>
+      }
+
+      <h3>Experience assessment</h3>
+      @let experience = result.experienceAssessment.assessment;
+      <p>
+        <span class="status">{{ experienceLabels[experience.status] }}</span>
+      </p>
+      <dl class="grid">
+        <div>
+          <dt>Minimum years</dt>
+          <dd>{{ experience.requiredYears ?? 'None specified' }}</dd>
+        </div>
+        <div>
+          <dt>Evidenced experience</dt>
+          <dd>{{ experience.evidencedYears }} years ({{ experience.evidencedMonths }} months)</dd>
+        </div>
+        <div>
+          <dt>Experience records</dt>
+          <dd>
+            {{ experience.completeRecords }} complete ·
+            {{ experience.incompleteRecords }} incomplete
+          </dd>
+        </div>
+        <div>
+          <dt>Assessment date</dt>
+          <dd>{{ experience.assessmentDate }}</dd>
+        </div>
+      </dl>
+      <h3>Manual review flags</h3>
+      <ul>
+        @for (flag of result.experienceAssessment.reviewFlags; track flag.criterionId) {
+          <li>{{ flag.label }} · Requires human review</li>
+        } @empty {
+          <li>No manual review flags recorded.</li>
+        }
+      </ul>
+      <details>
+        <summary>Criteria snapshot and audit metadata</summary>
+        <dl class="grid">
+          <div>
+            <dt>Run ID</dt>
+            <dd>{{ result.id }}</dd>
+          </div>
+          <div>
+            <dt>Rule version</dt>
+            <dd>{{ result.ruleVersion }}</dd>
+          </div>
+          <div>
+            <dt>Created</dt>
+            <dd>{{ result.createdAtUtc | date: 'medium' }}</dd>
+          </div>
+          <div>
+            <dt>Document ID</dt>
+            <dd>{{ result.documentId }}</dd>
+          </div>
+          <div>
+            <dt>Confirmed CV review ID</dt>
+            <dd>{{ result.cvReviewVersionId }}</dd>
+          </div>
+          <div>
+            <dt>Criteria revision ID</dt>
+            <dd>{{ result.vacancyRevisionId }}</dd>
+          </div>
+          <div>
+            <dt>Skill catalogue version ID</dt>
+            <dd>{{ result.skillCatalogueVersionId }}</dd>
+          </div>
+          <div>
+            <dt>Source SHA-256</dt>
+            <dd>{{ result.sourceSha256Hash }}</dd>
+          </div>
+          <div>
+            <dt>Input SHA-256</dt>
+            <dd>{{ result.inputSha256Hash }}</dd>
+          </div>
+        </dl>
+        <ul>
+          @for (criterion of result.criteria; track criterion.id) {
+            <li>
+              {{ criterion.label }} · {{ criterion.kind }} ·
+              {{
+                criterion.kind === 'RequiredSkill' || criterion.kind === 'PreferredSkill'
+                  ? criterion.weight + ' points'
+                  : 'Unscored'
+              }}
+            </li>
+          }
+        </ul>
+      </details>
+    </section>
+  }
+
+  <section class="panel" aria-labelledby="matching-history">
+    <h2 id="matching-history">Matching history</h2>
+    @if (history(); as runs) {
+      <ul class="records">
+        @for (run of runs; track run.id) {
+          <li class="row">
+            <span
+              >Run {{ run.version }} · {{ run.score === null ? 'Not scored' : run.score + '%' }} ·
+              {{ run.matchedWeight }}/{{ run.totalWeight }} points ·
+              {{ run.createdAtUtc | date: 'medium' }}
+              @if (run.isStale) {
+                <span class="warning"> · Stale</span>
+              }
+            </span>
+            <button
+              type="button"
+              [disabled]="generating()"
+              [attr.aria-label]="'Inspect matching run ' + run.version"
+              [attr.aria-pressed]="selectedId() === run.id"
+              (click)="inspect(run.id)"
+            >
+              Inspect
+            </button>
+          </li>
+        } @empty {
+          <li>No matching runs yet.</li>
+        }
+      </ul>
+    } @else if (!loading()) {
+      <p>Matching history is unavailable. Refresh to try again.</p>
+    }
+  </section>
+} @else {
+  <p class="panel error" role="alert">
+    {{ accessError() || 'Your HRManager session is no longer available.' }}
+  </p>
+}

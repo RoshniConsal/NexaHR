@@ -1,0 +1,150 @@
+:host {
+  display: grid;
+  gap: 1rem;
+  max-width: 75rem;
+  margin-inline: auto;
+  color: var(--hr-text);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.panel {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  background: var(--hr-surface);
+  box-shadow: var(--hr-shadow);
+}
+
+.actions,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.row {
+  justify-content: space-between;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.8rem;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0.35rem 0 0.5rem;
+  color: var(--hr-navy);
+}
+
+.score {
+  font-size: clamp(2rem, 7vw, 3.5rem);
+  font-weight: 700;
+  color: var(--hr-navy);
+  margin: 0;
+}
+
+.status {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 1rem;
+  background: var(--hr-background);
+  font-weight: 600;
+}
+
+.warning {
+  color: var(--hr-warning);
+}
+.error {
+  color: var(--hr-danger);
+}
+.muted,
+dt {
+  color: var(--hr-muted);
+}
+dd {
+  margin: 0.2rem 0 0;
+}
+
+details {
+  margin-block: 0.75rem;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+button,
+input,
+textarea {
+  min-height: 2.75rem;
+  max-width: 100%;
+  border: 1px solid var(--hr-border);
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  background: var(--hr-surface);
+  color: var(--hr-navy);
+}
+
+.primary {
+  color: var(--hr-surface);
+  background: var(--hr-primary);
+  font-weight: 700;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+}
+fieldset {
+  min-inline-size: 0;
+  margin: 0.75rem 0;
+  border: 1px solid var(--hr-border);
+}
+
+.table-region {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--hr-border);
+  vertical-align: top;
+}
+
+ul.records {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.records li {
+  border-top: 1px solid var(--hr-border);
+  padding: 0.65rem 0;
+}
+button[aria-pressed='true'] {
+  border-color: var(--hr-primary);
+}
+
+@media (max-width: 600px) {
+  .table-region {
+    padding-bottom: 0.25rem;
+  }
+  th,
+  td {
+    min-width: 5.75rem;
+  }
+}
