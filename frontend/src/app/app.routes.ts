@@ -12,6 +12,16 @@ export const routes: Routes = [
     loadComponent: () => import('./core/auth/pages/login').then((m) => m.Login),
   },
   {
+    path: 'verify-work-email',
+    loadComponent: () => import('./features/people/employees/confirm-employee-work-email')
+      .then((m) => m.ConfirmEmployeeWorkEmail),
+  },
+  {
+    path: 'verify-application-work-email',
+    loadComponent: () => import('./features/people/activation/confirm-application-work-email')
+      .then((m) => m.ConfirmApplicationWorkEmail),
+  },
+  {
     path: 'workspace',
     canActivate: [authGuard],
     canActivateChild: [authGuard],

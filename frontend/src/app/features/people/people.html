@@ -1,0 +1,20 @@
+<h1>People</h1>
+<p class="intro">Hiring and employee services for your role.</p>
+
+<ul class="module-list" aria-label="People modules">
+  @for (module of visibleModules(); track module.title) {
+    <li>
+      <h2>
+        @if (module.path; as path) {
+          <a [routerLink]="[path]">{{ module.title }}</a>
+        } @else {
+          {{ module.title }}
+        }
+      </h2>
+      <p>{{ module.description }}</p>
+      @if (!module.path) {
+        <p class="availability">Unavailable</p>
+      }
+    </li>
+  }
+</ul>

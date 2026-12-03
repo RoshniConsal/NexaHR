@@ -1,0 +1,44 @@
+h1 {
+  margin: 0 0 8px;
+  font-size: clamp(25px, 3vw, 36px);
+  letter-spacing: -0.035em;
+}
+
+.intro {
+  margin: 0 0 24px;
+  color: var(--hr-muted);
+}
+
+.module-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+li {
+  padding: 20px;
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  box-shadow: var(--hr-shadow);
+}
+
+h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+li p {
+  margin: 8px 0 0;
+  color: var(--hr-muted);
+}
+
+li .availability {
+  margin-top: 16px;
+  color: var(--hr-warning);
+  font-size: 0.875rem;
+  font-weight: 600;
+}

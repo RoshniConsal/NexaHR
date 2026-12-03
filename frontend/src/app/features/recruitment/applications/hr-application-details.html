@@ -93,6 +93,24 @@
             </dl>
           </section>
 
+          <section class="panel">
+            <h2>Hiring workflows</h2>
+            <div class="cv-actions">
+              <a
+                class="secondary"
+                [routerLink]="['/workspace/people/applications', item.applicationId, 'interviews', 'schedule']"
+              >
+                Schedule interview
+              </a>
+              <a
+                class="secondary"
+                [routerLink]="['/workspace/people/applications', item.applicationId, 'offers', 'issue']"
+              >
+                Review offer issuance
+              </a>
+            </div>
+          </section>
+
           <section class="panel transition-panel">
             <h2>Recruitment stage actions</h2>
 

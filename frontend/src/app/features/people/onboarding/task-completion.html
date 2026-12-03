@@ -1,0 +1,31 @@
+<section class="review section" aria-labelledby="completion-review-heading">
+  <h4 id="completion-review-heading" #reviewHeading tabindex="-1">Review completion for {{ task().title }}</h4>
+  <form class="section" [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="busy()">
+    <fieldset [disabled]="busy() || !!recovery()">
+      <legend class="muted">Completion details</legend>
+      <label class="section">
+        {{ task().ownerRole === 'HRManager' ? 'Completion note (required)' : 'Completion note (optional)' }}
+        <textarea rows="3" maxlength="2000" formControlName="note"
+          [required]="task().ownerRole === 'HRManager'" aria-describedby="completion-note-help"
+          (input)="form.controls.confirmed.setValue(false)"></textarea>
+      </label>
+      <p class="muted" id="completion-note-help">Use a single line of up to 2,000 characters.</p>
+      <label class="section check"><input type="checkbox" formControlName="confirmed" required /> I confirm this task is complete.</label>
+      <div class="actions section">
+        <button class="primary" type="submit">{{ busy() ? 'Submitting…' : 'Confirm completion' }}</button>
+        <button type="button" (click)="closed.emit()">Cancel review</button>
+      </div>
+    </fieldset>
+    @if (busy()) { <p class="section" role="status">Submitting completion…</p> }
+    @if (error()) { <p class="error section" #feedback tabindex="-1" role="alert">{{ error() }}</p> }
+    @if (recovery() === 'retry') {
+      <div class="actions">
+        <button type="button" (click)="retry()">Check original submission</button>
+        <button type="button" (click)="reloadRequested.emit()">Discard review and reload checklist</button>
+      </div>
+    }
+    @if (recovery() === 'reload') {
+      <button type="button" (click)="reloadRequested.emit()">Reload checklist</button>
+    }
+  </form>
+</section>

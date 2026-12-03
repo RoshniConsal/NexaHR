@@ -30,6 +30,14 @@ export const WORKSPACE_ROUTES: Routes = [
   ...ADMINISTRATION_ROUTES,
   ...TIME_LEAVE_ROUTES,
   ...JIRA_ROUTES,
+  {
+    path: 'people',
+    loadChildren: () => import('../../features/people/people.routes').then((m) => m.PEOPLE_ROUTES),
+  },
+  {
+    path: 'reports',
+    loadChildren: () => import('../../features/reports/reports.routes').then((m) => m.REPORTS_ROUTES),
+  },
 
   {
     path: '**',

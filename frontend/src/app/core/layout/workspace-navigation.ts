@@ -40,6 +40,18 @@ export const WORKSPACE_NAVIGATION: readonly WorkspaceNavigationItem[] = [
     exact: true,
   },
   {
+    label: 'People',
+    path: '/workspace/people',
+    roles: APP_ROLES,
+    exact: false,
+  },
+  {
+    label: 'Reports',
+    path: '/workspace/reports',
+    roles: ['HRManager', 'CEO'],
+    exact: false,
+  },
+  {
     label: 'My CV',
     path: '/workspace/recruitment/my-cv',
     roles: ['Candidate'],

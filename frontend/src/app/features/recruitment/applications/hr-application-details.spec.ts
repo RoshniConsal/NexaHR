@@ -1,12 +1,18 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  ActivatedRoute, convertToParamMap, NavigationCancel, NavigationEnd, provideRouter, Router,
+} from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { BehaviorSubject, filter, firstValueFrom, Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { AppRole, UserProfile } from '../../../core/auth/auth.models';
+import { API_BASE_URL } from '../../../core/config/api.config';
+import { WORKSPACE_ROUTES } from '../../../core/layout/workspace.routes';
 
 import { ApplicationDetails, ApplicationTimelineResponse } from './application.models';
 
@@ -60,6 +66,17 @@ function profile(role: AppRole = 'HRManager'): UserProfile {
     emailConfirmed: true,
     isActive: true,
   };
+}
+
+const hiringActions = [
+  { label: 'Schedule interview', suffix: 'interviews/schedule' },
+  { label: 'Review offer issuance', suffix: 'offers/issue' },
+];
+
+function hiringLinks(root: HTMLElement): HTMLAnchorElement[] {
+  return Array.from(root.querySelectorAll('a')).filter((link) =>
+    hiringActions.some(({ label }) => link.textContent?.trim() === label),
+  );
 }
 
 describe('HR application details', () => {
@@ -156,6 +173,7 @@ describe('HR application details', () => {
     expect(getDetails).toHaveBeenCalledWith(APP_ID);
     expect(getTimeline).toHaveBeenCalledWith(APP_ID);
     expect(component.loading()).toBe(true);
+    expect(hiringLinks(fixture.nativeElement)).toEqual([]);
   });
 
   it('renders verified candidate and vacancy details', () => {
@@ -199,6 +217,7 @@ describe('HR application details', () => {
 
     expect(component.application()).toBeNull();
     expect(component.loading()).toBe(true);
+    expect(hiringLinks(fixture.nativeElement)).toEqual([]);
   });
 
   it('rejects a mismatched application ID', () => {
@@ -211,6 +230,7 @@ describe('HR application details', () => {
 
     expect(component.application()).toBeNull();
     expect(component.error()).toContain('could not be verified');
+    expect(hiringLinks(fixture.nativeElement)).toEqual([]);
   });
 
   it('rejects a mismatched timeline ID', () => {
@@ -235,6 +255,7 @@ describe('HR application details', () => {
 
     expect(component.application()).toBeNull();
     expect(component.error()).toContain('could not be verified');
+    expect(hiringLinks(fixture.nativeElement)).toEqual([]);
   });
 
   it.each(['candidateUserId', 'documentId', 'vacancyId', 'vacancyRevisionId'] as const)(
@@ -249,6 +270,7 @@ describe('HR application details', () => {
 
       expect(component.application()).toBeNull();
       expect(component.error()).toContain('could not be verified');
+      expect(hiringLinks(fixture.nativeElement)).toEqual([]);
     },
   );
 
@@ -323,7 +345,14 @@ describe('HR application details', () => {
     expect(component.application()).toBeNull();
     expect(component.timeline()).toBeNull();
 
+    fixture.detectChanges();
+    expect(hiringLinks(fixture.nativeElement)).toEqual([]);
+
     deliver({ ...application, applicationId: OTHER_ID }, { ...timeline, applicationId: OTHER_ID });
+
+    expect(hiringLinks(fixture.nativeElement).map((link) => link.getAttribute('href'))).toEqual(
+      hiringActions.map(({ suffix }) => `/workspace/people/applications/${OTHER_ID}/${suffix}`),
+    );
 
     expect(component.application()?.applicationId).toBe(OTHER_ID);
   });
@@ -421,5 +450,70 @@ describe('HR application details', () => {
 
     expect(detailsRequests[0].observed).toBe(false);
     expect(timelineRequests[0].observed).toBe(false);
+  });
+});
+
+describe('HR application hiring workflow navigation', () => {
+  it.each(hiringActions)('opens $label only after confirming an unsaved transition', async ({
+    label,
+    suffix,
+  }) => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'workspace', children: WORKSPACE_ROUTES }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: AuthService,
+          useValue: { profile: signal(profile()), isAuthenticated: signal(true) },
+        },
+      ],
+    });
+
+    const sourceUrl = `/workspace/recruitment/applications/${APP_ID}`;
+    const destination = `/workspace/people/applications/${APP_ID}/${suffix}`;
+    const applicationUrl = `${API_BASE_URL}/applications/${APP_ID}`;
+    const router = TestBed.inject(Router);
+    const http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    const details = await harness.navigateByUrl(sourceUrl, HrApplicationDetails);
+    http.expectOne({ method: 'GET', url: applicationUrl }).flush(application);
+    http.expectOne({ method: 'GET', url: applicationUrl + '/timeline' }).flush(timeline);
+    details.selectTransition('UnderReview');
+    expect(details.transitionTarget()).toBe('UnderReview');
+    harness.detectChanges();
+
+    const link = hiringLinks(harness.routeNativeElement!).find(
+      (anchor) => anchor.textContent?.trim() === label,
+    )!;
+    expect(link.getAttribute('href')).toBe(destination);
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      const cancelled = firstValueFrom(router.events.pipe(filter(
+        (event) => event instanceof NavigationCancel,
+      )));
+      link.click();
+      await cancelled;
+      expect(router.url).toBe(sourceUrl);
+      expect(confirm).toHaveBeenCalledWith('Discard the unsubmitted stage transition?');
+      http.verify();
+
+      confirm.mockReturnValue(true);
+      const navigated = firstValueFrom(router.events.pipe(filter(
+        (event) => event instanceof NavigationEnd,
+      )));
+      link.click();
+      await navigated;
+      harness.detectChanges();
+      expect(router.url).toBe(destination);
+      http.expectOne({ method: 'GET', url: applicationUrl }).flush(null, {
+        status: 404,
+        statusText: 'Not Found',
+      });
+      http.verify();
+    } finally {
+      confirm.mockRestore();
+    }
   });
 });

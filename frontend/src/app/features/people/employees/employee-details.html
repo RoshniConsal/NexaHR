@@ -1,0 +1,57 @@
+<a class="back" routerLink=".." [queryParams]="listQuery()">Back to employees</a>
+<h1>Employee details</h1>
+@if (updated() && profile()?.role === 'HRManager') {
+  <p class="section" role="status">Employment information updated.</p>
+}
+@let result = view();
+<section class="section" [attr.aria-busy]="result.state === 'loading'" aria-label="Employee profile">
+  @switch (result.state) {
+    @case ('loading') { <p class="panel" role="status">Loading employee details…</p> }
+    @case ('error') {
+      <div class="panel"><p class="error" role="alert">{{ result.message }}</p>
+        <button type="button" (click)="reload()">Try again</button></div>
+    }
+    @case ('ready') {
+      <article class="panel" aria-labelledby="employee-name">
+        <div class="page-heading">
+          <div><h2 id="employee-name">{{ result.data.fullName }}</h2><p class="muted">{{ result.data.designation }}</p></div>
+          <span class="badge" [class.inactive]="!result.data.isActive">{{ result.data.isActive ? 'Active' : 'Inactive' }}</span>
+        </div>
+        <dl class="facts">
+          <div><dt>Department</dt><dd>{{ result.data.department }}</dd></div>
+          @if (detail(); as employee) {
+            <div><dt>Employee number</dt><dd>{{ employee.employeeNumber }}</dd></div>
+            <div><dt>Employment type</dt><dd>{{ employee.employmentType }}</dd></div>
+            <div><dt>Joining date</dt><dd><time [attr.datetime]="employee.joiningDate">{{ date(employee.joiningDate) }}</time></dd></div>
+            <div><dt>Work email</dt><dd>{{ employee.workEmail || 'Unavailable' }}</dd></div>
+            @if (employee.workEmailVerifiedAtUtc; as verified) {
+              <div><dt>Work email verified (Colombo time)</dt><dd><time [attr.datetime]="verified">{{ timestamp(verified) }}</time></dd></div>
+            }
+          }
+        </dl>
+      </article>
+      @if (detail(); as employee) {
+        @if (profile()?.role === 'HRManager' || employee.isActive) {
+          <p class="section"><a [routerLink]="['/workspace/people/employees', employee.id, 'onboarding']">View onboarding checklist</a></p>
+        }
+        @if (profile()?.role === 'HRManager' && employee.isActive) {
+          @for (context of [employee]; track context.id) {
+            <app-employee-mutations [employee]="context" (updated)="refreshAfterUpdate($event)" (reload)="reload()" />
+          }
+        }
+        <section class="panel section" aria-labelledby="history-heading">
+          <h2 id="history-heading">Employment history</h2>
+          <button class="section" type="button" [attr.aria-expanded]="historyOpen()"
+            aria-controls="employment-history" (click)="historyOpen.set(!historyOpen())">
+            {{ historyOpen() ? 'Hide history' : 'Show history' }}
+          </button>
+          <div id="employment-history">
+            @if (historyOpen()) {
+              <app-employment-history [employee]="employee" [hr]="profile()?.role === 'HRManager'" />
+            }
+          </div>
+        </section>
+      }
+    }
+  }
+</section>

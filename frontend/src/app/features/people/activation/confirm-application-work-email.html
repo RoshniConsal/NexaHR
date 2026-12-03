@@ -1,0 +1,21 @@
+<main class="public-page">
+  <section class="panel public-card" aria-labelledby="confirm-heading">
+    <p class="brand">{{ brand.name }}</p>
+    <h1 id="confirm-heading">Confirm work email</h1>
+    @if (state() === 'verified') {
+      <p class="notice" role="status">Your work email is confirmed. HR can continue the employee activation process.</p>
+    } @else {
+      @if (state() !== 'invalid') {
+        <p class="intro">Confirm the address linked to the verification email. You can do this without signing in.</p>
+      }
+      @if (error()) {
+        <p class="error state" role="alert">{{ error() }}</p>
+      }
+      @if (state() === 'ready' || state() === 'confirming') {
+        <button type="button" class="primary" [disabled]="state() === 'confirming'" (click)="confirm()">
+          {{ state() === 'confirming' ? 'Confirming…' : 'Confirm Work Email' }}
+        </button>
+      }
+    }
+  </section>
+</main>

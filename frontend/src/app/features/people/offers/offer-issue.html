@@ -1,0 +1,130 @@
+@let result = view();
+<a class="back" [routerLink]="listPath">Back to offers</a>
+<header class="page-header">
+  <div><h1>{{ result.state === 'ready' && result.data.existing ? 'Reissue offer' : 'Issue offer' }}</h1>
+    <p>Prepare and review the offer for this application before issuing it.</p>
+  </div>
+</header>
+
+@switch (result.state) {
+  @case ('loading') {
+    <p class="panel" role="status">Checking application, vacancy, and interview records…</p>
+  }
+  @case ('error') {
+    <div class="panel">
+      <p class="error" role="alert">{{ result.message }}</p>
+      <button type="button" (click)="reload()">Reload application context</button>
+    </div>
+  }
+  @case ('ready') {
+    @let context = result.data;
+    @let previous = context.existing;
+    <section class="panel" aria-labelledby="application-heading">
+      <h2 id="application-heading">{{ context.application.jobTitle }}</h2>
+      <dl class="facts">
+        @if (context.application.candidateName; as candidate) { <div><dt>Candidate</dt><dd>{{ candidate }}</dd></div> }
+        <div><dt>Department</dt><dd>{{ context.application.departmentName }}</dd></div>
+        <div><dt>Application stage</dt><dd>{{ context.application.stage }}</dd></div>
+        <div><dt>Completed interview rounds</dt><dd>{{ context.completedRounds }}</dd></div>
+        @if (context.revision; as revision) {
+          <div><dt>Vacancy revision</dt><dd>{{ revision.revision }} · {{ revision.title }}</dd></div>
+          <div><dt>Employment type</dt><dd>{{ revision.employmentType }}</dd></div>
+        }
+      </dl>
+      @if (previous) {
+        <div class="actions">
+          <a [routerLink]="[listPath, previous.offerId]" [queryParams]="{ version: previous.version }">View current version {{ previous.version }}</a>
+        </div>
+        <p class="section-note">A reissue creates a new version and retains the terms of version {{ previous.version }}.</p>
+      }
+    </section>
+
+    @if (context.blocker) {
+      <section class="panel section">
+        <p class="error" role="alert">{{ context.blocker }}</p>
+        <button type="button" (click)="reload()">Reload application context</button>
+      </section>
+    } @else {
+      <form class="panel section workflow" [formGroup]="form" (ngSubmit)="reviewed() ? submit() : review()" novalidate aria-labelledby="offer-form-heading">
+        <h2 id="offer-form-heading">{{ reviewed() ? 'Review offer' : 'Prepare offer' }}</h2>
+        <p class="section-note muted">Dates and local times use Asia/Colombo. The server checks final eligibility when you submit.</p>
+        @if (failure(); as error) {
+          <p class="error" role="alert">{{ error.message }}</p>
+          @if (error.conflict) {
+            <button type="button" (click)="reload()">Reload current data</button>
+          }
+        }
+        @if (saved()) {
+          <p class="success" role="status">Offer submitted.</p>
+        }
+        @if (!reviewed()) {
+          <fieldset [disabled]="submitting() || saved() || failure()?.conflict">
+            <legend>Offer terms and deadline</legend>
+            <div class="facts">
+              <label>Proposed joining date
+                <input type="date" formControlName="proposedJoiningDate" required>
+              </label>
+              <label>Deadline format
+                <select formControlName="deadlineFormat">
+                  <option value="date">End of business date</option>
+                  <option value="timestamp">Specific date and time</option>
+                </select>
+              </label>
+              @if (form.controls.deadlineFormat.value === 'timestamp') {
+                <label>Response deadline (Colombo time)
+                  <input type="datetime-local" formControlName="deadlineTime" required>
+                </label>
+              } @else {
+                <label>Response deadline date
+                  <input type="date" formControlName="deadlineDate" required aria-describedby="deadline-note">
+                </label>
+              }
+            </div>
+            @if (form.controls.deadlineFormat.value === 'date') {
+              <p class="section-note muted" id="deadline-note">Responses close at 23:59:59 on the selected day.</p>
+            }
+            <label class="editor">Offer terms
+              <textarea formControlName="terms" rows="8" maxlength="20000" required></textarea>
+            </label>
+            <label class="editor">Private selection reason
+              <textarea formControlName="selectionReason" rows="3" maxlength="2000" required></textarea>
+            </label>
+            @if (previous) {
+              <label class="editor">Private candidate interest confirmation
+                <textarea formControlName="candidateInterestConfirmation" rows="3" maxlength="2000" required></textarea>
+              </label>
+            }
+            <div class="actions"><button type="submit" class="primary">Review offer</button></div>
+          </fieldset>
+        } @else {
+          <dl class="facts">
+            <div><dt>Proposed joining</dt><dd>{{ date(form.controls.proposedJoiningDate.value) }}</dd></div>
+            <div><dt>Response deadline</dt>
+              <dd>{{ form.controls.deadlineFormat.value === 'timestamp' ? form.controls.deadlineTime.value.replace('T', ' ') : date(form.controls.deadlineDate.value) + ' · 23:59:59' }}</dd>
+            </div>
+          </dl>
+          <p class="editor"><strong>Offer terms</strong></p>
+          <p class="long-text">{{ form.controls.terms.value }}</p>
+          <p class="editor"><strong>Private selection reason</strong></p>
+          <p class="long-text">{{ form.controls.selectionReason.value }}</p>
+          @if (previous) {
+            <p class="editor"><strong>Private candidate interest confirmation</strong></p>
+            <p class="long-text">{{ form.controls.candidateInterestConfirmation.value }}</p>
+          }
+          <fieldset [disabled]="submitting() || saved() || failure()?.conflict" class="confirmation">
+            <legend>Confirmation</legend>
+            <label><input type="checkbox" formControlName="confirmed" required>
+              I confirm that these terms and dates should be issued to the candidate.</label>
+            <div class="actions">
+              <button class="primary" type="submit">{{ submitting() ? 'Submitting…' : previous ? 'Confirm reissue' : 'Confirm issuance' }}</button>
+              <button type="button" (click)="edit()">Edit offer</button>
+            </div>
+          </fieldset>
+        }
+        @if (validation()) {
+          <p class="error section-note" role="alert">{{ validation() }}</p>
+        }
+      </form>
+    }
+  }
+}
