@@ -6,6 +6,14 @@
           &larr; Application details
         </a>
         <h1>CV Review</h1>
+        @if (workspace()) {
+          <a [routerLink]="['/workspace/recruitment/applications', applicationId(), 'matching']"
+            >Matching</a
+          >
+          <a [routerLink]="['/workspace/recruitment/applications', applicationId(), 'ai-analysis']"
+            >AI analysis</a
+          >
+        }
         @if (workspace(); as item) {
           <p>
             {{ item.jobTitle }} <span class="status">{{ stageLabel(item.stage) }}</span>

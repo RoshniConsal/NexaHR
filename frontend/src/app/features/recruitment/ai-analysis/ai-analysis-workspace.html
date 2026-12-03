@@ -1,0 +1,450 @@
+@if (hasSession()) {
+  <header>
+    <nav class="actions" aria-label="AI analysis navigation">
+      <a [routerLink]="['/workspace/recruitment/applications', applicationId()]"
+        >Application details</a
+      >
+      <a [routerLink]="['/workspace/recruitment/applications', applicationId(), 'cv-review']"
+        >CV Review</a
+      >
+      <a [routerLink]="['/workspace/recruitment/applications', applicationId(), 'matching']"
+        >Deterministic matching</a
+      >
+    </nav>
+    <div class="row">
+      <div>
+        <h1>AI analysis</h1>
+        @if (context(); as item) {
+          <p>{{ item.jobTitle }} · {{ stageLabel(item.stage) }}</p>
+        }
+      </div>
+      <button type="button" [disabled]="starting() || !!loading()" (click)="refresh()">
+        Refresh workspace
+      </button>
+    </div>
+    <p class="muted">
+      AI analysis is optional. Authorized humans make all recruitment decisions. Deterministic
+      matching scores are available separately.
+    </p>
+  </header>
+
+  @if (loading()) {
+    <p role="status">Checking AI readiness and analysis history…</p>
+  }
+  @for (
+    source of [
+      'Application',
+      'Configuration',
+      'Prepared input',
+      'Analysis history',
+      'Request',
+      'Analysis details',
+    ];
+    track source
+  ) {
+    @if (errors()[source]; as error) {
+      <p class="error" role="alert">
+        <strong>{{ source }}</strong> · {{ error }}
+      </p>
+    }
+  }
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="readiness-heading">
+      <h2 id="readiness-heading">Configuration and readiness</h2>
+      @if (configuration(); as config) {
+        <p>
+          <span class="status">{{
+            config.ready ? 'Ready' : config.enabled ? 'Unavailable' : 'Disabled'
+          }}</span>
+          {{ readinessMessage() }}
+        </p>
+        <dl>
+          <div>
+            <dt>Configured provider</dt>
+            <dd>{{ config.provider ?? 'Unavailable' }}</dd>
+          </div>
+          <div>
+            <dt>Configured model</dt>
+            <dd>{{ config.model ?? 'Unavailable' }}</dd>
+          </div>
+          <div>
+            <dt>Approved processing policy</dt>
+            <dd>
+              {{
+                config.consentNotice
+                  ? 'Version ' + config.consentNotice.policyVersion
+                  : 'Unavailable'
+              }}
+            </dd>
+          </div>
+        </dl>
+        @if (config.consentNotice; as policy) {
+          <details>
+            <summary>Processing policy</summary>
+            <dl>
+              <div>
+                <dt>Purpose</dt>
+                <dd>{{ policy.processingPurpose }}</dd>
+              </div>
+              <div>
+                <dt>Data categories</dt>
+                <dd>{{ policy.dataCategories }}</dd>
+              </div>
+              <div>
+                <dt>Provider retention</dt>
+                <dd>{{ policy.providerRetention }}</dd>
+              </div>
+              <div>
+                <dt>Provider access</dt>
+                <dd>{{ policy.providerAccessPolicy }}</dd>
+              </div>
+              <div>
+                <dt>Processing location</dt>
+                <dd>{{ policy.processingLocation }}</dd>
+              </div>
+              <div>
+                <dt>Provider training</dt>
+                <dd>{{ policy.providerTrainingAllowed ? 'Allowed' : 'Prohibited' }}</dd>
+              </div>
+              <div>
+                <dt>Consent text version</dt>
+                <dd>{{ policy.textVersion }}</dd>
+              </div>
+            </dl>
+          </details>
+        }
+      } @else if (!loading()) {
+        <p>Configuration status is unavailable. Refresh to check again.</p>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="request-heading">
+      <h2 id="request-heading">Request analysis</h2>
+      <p>
+        Requires a confirmed CV review, a current deterministic match, an eligible application,
+        current candidate consent and an approved policy.
+      </p>
+      @if (input()) {
+        <p>{{ authorizationMessage() }}</p>
+      }
+      @if (input()?.canStartAnalysis && !currentInput()) {
+        <p class="warning">
+          Refresh to verify that the prepared input matches the current application and AI
+          configuration.
+        </p>
+      }
+      @if (activeRun(); as run) {
+        <p>Analysis version {{ run.version }} · {{ run.status }}</p>
+      }
+      @if (polling()) {
+        <p role="status">Checking analysis status for up to one minute…</p>
+      }
+      @if (statusMessage()) {
+        <p role="status">{{ statusMessage() }}</p>
+      }
+      <button class="primary" type="button" [disabled]="!canStart()" (click)="requestAnalysis()">
+        {{ starting() ? 'Requesting…' : 'Request AI analysis' }}
+      </button>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="input-heading">
+    <h2 id="input-heading">Prepared input</h2>
+    @if (currentInput(); as prepared) {
+      <p class="muted">This is the minimized input prepared by the backend for analysis.</p>
+      <ng-container
+        [ngTemplateOutlet]="preparedRows"
+        [ngTemplateOutletContext]="{ $implicit: prepared.input }"
+      />
+      <details>
+        <summary>Prepared input source references</summary>
+        <dl class="metadata">
+          <div>
+            <dt>Document</dt>
+            <dd>{{ prepared.documentId }}</dd>
+          </div>
+          <div>
+            <dt>Criteria revision</dt>
+            <dd>{{ prepared.vacancyRevisionId }}</dd>
+          </div>
+          <div>
+            <dt>Confirmed CV review</dt>
+            <dd>{{ prepared.cvReviewVersionId }}</dd>
+          </div>
+          <div>
+            <dt>Matching run</dt>
+            <dd>{{ prepared.cvMatchRunId }}</dd>
+          </div>
+          <div>
+            <dt>Processing policy</dt>
+            <dd>{{ prepared.processingPolicyId }}</dd>
+          </div>
+          <div>
+            <dt>Candidate consent</dt>
+            <dd>{{ prepared.applicationConsentId }}</dd>
+          </div>
+          <div>
+            <dt>Source SHA-256</dt>
+            <dd>{{ prepared.sourceSha256Hash }}</dd>
+          </div>
+          <div>
+            <dt>Input SHA-256</dt>
+            <dd>{{ prepared.inputSha256Hash }}</dd>
+          </div>
+          <div>
+            <dt>Prompt and schemas</dt>
+            <dd>
+              {{ prepared.promptVersion }} · Input {{ prepared.inputSchemaVersion }} · Output
+              {{ prepared.outputSchemaVersion }}
+            </dd>
+          </div>
+        </dl>
+        <ng-container
+          [ngTemplateOutlet]="referenceRows"
+          [ngTemplateOutletContext]="{
+            criteria: prepared.criterionReferences,
+            evidence: prepared.evidenceReferences,
+          }"
+        />
+      </details>
+    } @else if (!loading()) {
+      <p>
+        Prepared input is unavailable until the backend authorizes analysis for the current sources.
+      </p>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="history-heading">
+    <h2 id="history-heading">Analysis history</h2>
+    @if (history(); as runs) {
+      <ul class="records">
+        @for (run of runs; track run.id) {
+          <li class="row">
+            <span
+              >Version {{ run.version }} · {{ run.status }} ·
+              {{ run.createdAtUtc | date: 'medium' }}
+              @if (run.isStale) {
+                <span class="warning"> · Stale</span>
+              }
+            </span>
+            <button
+              type="button"
+              [disabled]="starting() || refreshRequired()"
+              [attr.aria-label]="'Inspect analysis version ' + run.version"
+              [attr.aria-pressed]="selectedId() === run.id"
+              (click)="inspect(run.id)"
+            >
+              Inspect
+            </button>
+          </li>
+        } @empty {
+          <li>No analysis runs yet.</li>
+        }
+      </ul>
+    } @else if (!loading()) {
+      <p>Analysis history is unavailable. Refresh to check again.</p>
+    }
+  </section>
+
+  @if (detailsLoading()) {
+    <p role="status">Loading analysis details…</p>
+  }
+  @if (selected(); as run) {
+    <section class="panel" aria-labelledby="analysis-heading">
+      <div class="row">
+        <h2 id="analysis-heading">Analysis version {{ run.version }}</h2>
+        <div class="actions">
+          <span class="status">{{ run.status }}</span>
+          @if (selectedStaleReasons().length) {
+            <span class="status warning">Stale · historical only</span>
+          } @else if (history()?.[0]?.id !== run.id) {
+            <span class="status">Historical run</span>
+          } @else if (currentInput()) {
+            <span class="status">Latest run</span>
+          } @else {
+            <span class="status">Latest recorded run · current sources unverified</span>
+          }
+        </div>
+      </div>
+      <p>{{ run.provider }} · {{ run.model }}</p>
+      @if (selectedStaleReasons().length) {
+        <p class="warning">This analysis must not be used as current evidence.</p>
+        <ul>
+          @for (code of selectedStaleReasons(); track $index) {
+            <li>{{ reason(code) }}</li>
+          }
+        </ul>
+      }
+      @if (run.failureCode; as code) {
+        <p role="alert" class="error">{{ failure(code) }}</p>
+      }
+
+      @if (run.result; as output) {
+        <h3>Supported strengths</h3>
+        <ul>
+          @for (item of output.strengths; track $index) {
+            <li>
+              {{ item.summary }}
+              <span class="muted">({{ item.criterionId }} / {{ item.evidenceId }})</span>
+            </li>
+          } @empty {
+            <li>No supported strengths returned.</li>
+          }
+        </ul>
+        <h3>Evidence gaps</h3>
+        <ul>
+          @for (item of output.gaps; track $index) {
+            <li>
+              {{ item.summary }} <span class="muted">({{ item.criterionId }})</span>
+            </li>
+          } @empty {
+            <li>No evidence gaps returned.</li>
+          }
+        </ul>
+        <h3>Interview suggestions</h3>
+        <ul>
+          @for (item of output.interviewSuggestions; track $index) {
+            <li>
+              {{ item.question }} <span class="muted">({{ item.criterionId }})</span>
+            </li>
+          } @empty {
+            <li>No interview suggestions returned.</li>
+          }
+        </ul>
+        <p class="muted">
+          Human review required. An evidence gap does not establish that a candidate lacks a skill.
+        </p>
+      } @else if (run.status === 'Ready' && !detailsLoading()) {
+        <p>
+          Analysis output is unavailable. The backend may restrict historical details when current
+          processing authorization is unavailable.
+        </p>
+      }
+      @if (run.input; as source) {
+        <details>
+          <summary>Saved prepared input and evidence references</summary>
+          <ng-container
+            [ngTemplateOutlet]="preparedRows"
+            [ngTemplateOutletContext]="{ $implicit: source }"
+          />
+          <ng-container
+            [ngTemplateOutlet]="referenceRows"
+            [ngTemplateOutletContext]="{
+              criteria: run.criterionReferences,
+              evidence: run.evidenceReferences,
+            }"
+          />
+        </details>
+      }
+      <details>
+        <summary>Analysis audit metadata</summary>
+        <dl class="metadata">
+          <div>
+            <dt>Analysis ID</dt>
+            <dd>{{ run.id }}</dd>
+          </div>
+          <div>
+            <dt>Document</dt>
+            <dd>{{ run.documentId }}</dd>
+          </div>
+          <div>
+            <dt>Criteria revision</dt>
+            <dd>{{ run.vacancyRevisionId }}</dd>
+          </div>
+          <div>
+            <dt>Matching run</dt>
+            <dd>{{ run.cvMatchRunId }}</dd>
+          </div>
+          <div>
+            <dt>CV review version</dt>
+            <dd>{{ run.cvReviewVersionId }}</dd>
+          </div>
+          <div>
+            <dt>Processing policy</dt>
+            <dd>{{ run.processingPolicyId }}</dd>
+          </div>
+          <div>
+            <dt>Candidate consent</dt>
+            <dd>{{ run.applicationConsentId }}</dd>
+          </div>
+          <div>
+            <dt>Requested by user</dt>
+            <dd>{{ run.requestedByUserId }}</dd>
+          </div>
+          <div>
+            <dt>Created</dt>
+            <dd>{{ run.createdAtUtc | date: 'medium' }}</dd>
+          </div>
+          <div>
+            <dt>Started</dt>
+            <dd>{{ (run.startedAtUtc | date: 'medium') ?? 'Unavailable' }}</dd>
+          </div>
+          <div>
+            <dt>Completed</dt>
+            <dd>{{ (run.completedAtUtc | date: 'medium') ?? 'Unavailable' }}</dd>
+          </div>
+          <div>
+            <dt>Provider attempts</dt>
+            <dd>{{ run.attemptCount }}</dd>
+          </div>
+          <div>
+            <dt>Prompt and schemas</dt>
+            <dd>
+              {{ run.promptVersion }} · Input {{ run.inputSchemaVersion }} · Output
+              {{ run.outputSchemaVersion }}
+            </dd>
+          </div>
+          <div>
+            <dt>Model digest</dt>
+            <dd>{{ run.modelDigest }}</dd>
+          </div>
+          <div>
+            <dt>Source SHA-256</dt>
+            <dd>{{ run.sourceSha256Hash }}</dd>
+          </div>
+          <div>
+            <dt>Input SHA-256</dt>
+            <dd>{{ run.inputSha256Hash }}</dd>
+          </div>
+        </dl>
+      </details>
+    </section>
+  }
+} @else {
+  <p class="panel error" role="alert">
+    {{ accessError() || 'Your HRManager session is no longer available.' }}
+  </p>
+}
+
+<ng-template #preparedRows let-source>
+  <dl>
+    @for (criterion of source.criteria; track criterion.criterionId) {
+      <div>
+        <dt>
+          {{ criterion.criterionId }} ·
+          {{ criterion.kind === 'RequiredSkill' ? 'Required skill' : 'Preferred skill' }}
+        </dt>
+        <dd>{{ criterion.label }}</dd>
+      </div>
+    }
+  </dl>
+  <ul>
+    @for (reference of source.evidence; track reference.evidenceId) {
+      <li>{{ reference.evidenceId }} supports {{ reference.criterionId }}</li>
+    } @empty {
+      <li>No evidence references in this input.</li>
+    }
+  </ul>
+</ng-template>
+
+<ng-template #referenceRows let-criteria="criteria" let-evidence="evidence">
+  <ul>
+    @for (reference of criteria; track reference.criterionId) {
+      <li>{{ reference.criterionId }} · Source criterion {{ reference.sourceCriterionId }}</li>
+    }
+    @for (reference of evidence; track reference.evidenceId) {
+      <li>{{ reference.evidenceId }} · Source criterion {{ reference.sourceCriterionId }}</li>
+    }
+  </ul>
+</ng-template>
