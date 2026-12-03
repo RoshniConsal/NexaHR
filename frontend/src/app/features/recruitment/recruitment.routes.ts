@@ -7,6 +7,7 @@ import { applicationNavigationGuard } from './applications/application-navigatio
 import { cvNavigationGuard } from './cv-documents/cv-navigation.guard';
 import { vacancyNavigationGuard } from './vacancies/vacancy-navigation.guard';
 import { roleGuard } from '../../core/auth/role.guard';
+import { aiAnalysisNavigationGuard } from './ai-analysis/ai-analysis-navigation.guard';
 import { matchingNavigationGuard } from './matching/matching-navigation.guard';
 import { cvReviewWorkspaceNavigationGuard } from './cv-review/cv-review-workspace-navigation.guard';
 
@@ -73,6 +74,14 @@ export const RECRUITMENT_ROUTES: Routes = [
         canDeactivate: [matchingNavigationGuard],
         loadComponent: () =>
           import('./matching/skill-catalogue-workspace').then((m) => m.SkillCatalogueWorkspace),
+      },
+      {
+        path: 'applications/:applicationId/ai-analysis',
+        title: 'AI analysis | HR360',
+        canActivate: [roleGuard('HRManager')],
+        canDeactivate: [aiAnalysisNavigationGuard],
+        loadComponent: () =>
+          import('./ai-analysis/ai-analysis-workspace').then((m) => m.AiAnalysisWorkspace),
       },
       {
         path: 'applications/:applicationId',
