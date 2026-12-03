@@ -10,6 +10,9 @@
           <a [routerLink]="['/workspace/recruitment/applications', applicationId(), 'matching']"
             >Matching</a
           >
+          <a [routerLink]="['/workspace/recruitment/applications', applicationId(), 'ai-analysis']"
+            >AI analysis</a
+          >
         }
         @if (workspace(); as item) {
           <p>
