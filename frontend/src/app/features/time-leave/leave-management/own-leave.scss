@@ -1,0 +1,270 @@
+:host {
+  display: block;
+  color: var(--hr-text);
+}
+
+.leave-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.page-header,
+.section-header,
+.identity,
+.actions,
+.pagination,
+.day-row,
+.balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+h1, h2, h3, p {
+  margin: 0 0 10px;
+}
+
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1rem; }
+
+.eyebrow {
+  color: var(--hr-primary);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+
+.muted, small {
+  color: var(--hr-muted);
+  font-size: .85rem;
+}
+
+small {
+  display: block;
+  margin-top: 5px;
+}
+
+.identity,
+.panel {
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  padding: 20px;
+  min-width: 0;
+}
+
+.panel {
+  box-shadow: var(--hr-shadow);
+}
+
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.form-grid,
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+label {
+  display: grid;
+  gap: 7px;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+input, select, textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--hr-border);
+  border-radius: 8px;
+  background: var(--hr-surface);
+  color: var(--hr-text);
+  padding: 11px;
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+button {
+  background: var(--hr-primary);
+  color: white;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 10px 15px;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: var(--hr-surface);
+  border-color: var(--hr-border);
+  color: var(--hr-text);
+}
+
+button.danger {
+  background: var(--hr-danger);
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--hr-primary);
+  outline-offset: 2px;
+}
+
+.preview {
+  background: var(--hr-background);
+  border: 1px solid var(--hr-border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.metrics > div {
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.metrics strong {
+  display: block;
+  font-size: 1.4rem;
+  margin-top: 6px;
+}
+
+.balance,
+.day-row {
+  border-bottom: 1px solid var(--hr-border);
+  padding: 12px 0;
+}
+
+.balance-value {
+  text-align: right;
+}
+
+.balance-value strong {
+  font-size: 1.4rem;
+  color: var(--hr-primary);
+}
+
+.alert {
+  padding: 12px 15px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  color: var(--hr-warning);
+}
+
+.alert.error { color: var(--hr-danger); }
+.alert.success { color: var(--hr-success); }
+
+.status {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 5px 10px;
+  background: var(--hr-background);
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.status[data-status='Approved'] {
+  color: var(--hr-success);
+}
+
+.status[data-status='Pending'] {
+  color: var(--hr-warning);
+}
+
+.status[data-status='Rejected'] {
+  color: var(--hr-danger);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: .85rem;
+}
+
+th, td {
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--hr-border);
+  white-space: nowrap;
+}
+
+th {
+  background: var(--hr-background);
+  color: var(--hr-muted);
+}
+
+.pagination {
+  margin-top: 16px;
+  justify-content: flex-end;
+}
+
+.actions {
+  margin-top: 16px;
+  justify-content: flex-start;
+}
+
+.history {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hr-border);
+}
+
+summary {
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    padding: 14px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+}

@@ -1,0 +1,223 @@
+@if (allowed()) {
+  <section class="leave-page">
+    <header class="page-heading">
+      <div>
+        <span class="eyebrow">TIME & LEAVE / SETTINGS</span>
+        <h1>Leave types</h1>
+        <p>Manage leave policies and preserve historical records.</p>
+      </div>
+
+      <div class="actions">
+        <button type="button"
+                [disabled]="busy()"
+                (click)="load()">Refresh</button>
+        <button type="button"
+                class="primary"
+                [disabled]="busy()"
+                (click)="openCreate()">+ Create leave type</button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="alert error" role="alert">{{ error() }}</div>
+    }
+
+    @if (notice()) {
+      <div class="alert success" role="status">{{ notice() }}</div>
+    }
+
+    @if (result(); as change) {
+      <section class="panel">
+        <h2>Policy change result</h2>
+        <p>
+          {{ change.leaveType.name }} ·
+          Version {{ change.leaveType.policyVersionNumber }}
+        </p>
+        <p>
+          Affected pending requests:
+          <strong>{{ change.affectedPendingRequestCount }}</strong>
+        </p>
+
+        @for (warning of change.warnings; track $index) {
+          <p class="warning">{{ warning }}</p>
+        }
+
+        @for (request of change.affectedPendingRequests;
+              track request.requestId) {
+          <div class="impact">
+            <strong>
+              {{ request.startDate }} – {{ request.endDate }}
+            </strong>
+            <span>{{ request.requestedDays }} day(s)</span>
+            <span>{{ request.impactReason }}</span>
+            @if (request.requiresRevalidation) {
+              <span class="warning">Revalidation required</span>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (mode(); as editor) {
+      <section class="panel">
+        <h2>
+          @switch (editor) {
+            @case ('create') { Create leave type }
+            @case ('edit') { Edit leave type }
+            @case ('archive') { Archive leave type }
+          }
+        </h2>
+
+        <form (ngSubmit)="save()">
+          @if (editor === 'archive') {
+            <p class="warning">
+              Archive {{ selected()?.name }}?
+              Historical records will be retained.
+              Review any affected pending requests after saving.
+            </p>
+          } @else {
+            <div class="form-grid">
+              <label>
+                Leave type name
+                <input name="name"
+                       [(ngModel)]="name"
+                       maxlength="150"
+                       required
+                       [disabled]="saving()">
+              </label>
+
+              <label>
+                Payment classification
+                <select name="isPaid"
+                        [(ngModel)]="isPaid"
+                        [disabled]="saving()">
+                  <option [ngValue]="true">Paid</option>
+                  <option [ngValue]="false">Unpaid</option>
+                </select>
+              </label>
+            </div>
+
+            <label>
+              Description (optional)
+              <textarea name="description"
+                        [(ngModel)]="description"
+                        maxlength="500"
+                        rows="3"
+                        [disabled]="saving()"></textarea>
+            </label>
+          }
+
+          <label>
+            Change reason
+            <textarea name="reason"
+                      [(ngModel)]="reason"
+                      maxlength="500"
+                      rows="3"
+                      required
+                      [disabled]="saving()"></textarea>
+          </label>
+
+          <div class="actions">
+            <button type="button"
+                    [disabled]="saving()"
+                    (click)="closeEditor()">Cancel</button>
+
+            <button type="submit"
+                    [class.primary]="editor !== 'archive'"
+                    [class.danger]="editor === 'archive'"
+                    [disabled]="!valid() || busy()">
+              @if (saving()) {
+                Saving...
+              } @else if (editor === 'archive') {
+                Confirm archive
+              } @else {
+                Save leave type
+              }
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+
+    <section class="panel">
+      <div class="toolbar">
+        <label>
+          Search leave types
+          <input type="search"
+                 [ngModel]="search()"
+                 (ngModelChange)="search.set($event)"
+                 placeholder="Search by name or description">
+        </label>
+
+        <label class="checkbox">
+          <input type="checkbox"
+                 [ngModel]="includeArchived()"
+                 (ngModelChange)="toggleArchived($event)"
+                 [disabled]="busy()">
+          Include archived
+        </label>
+      </div>
+
+      @if (loading()) {
+        <p role="status">Loading leave types...</p>
+      } @else if (!error() && filtered().length === 0) {
+        <p>No matching leave types found.</p>
+      } @else if (filtered().length > 0) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Leave type</th>
+                <th>Classification</th>
+                <th>Status</th>
+                <th>Policy version</th>
+                <th>Updated policy</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (row of filtered(); track row.id) {
+                <tr>
+                  <td>
+                    <strong>{{ row.name }}</strong>
+                    <small>{{ row.description || 'No description' }}</small>
+                  </td>
+                  <td>{{ row.isPaid ? 'Paid' : 'Unpaid' }}</td>
+                  <td>
+                    <span class="status"
+                          [class.active]="row.isActive">
+                      {{ row.isActive ? 'Active' : 'Archived' }}
+                    </span>
+                  </td>
+                  <td>v{{ row.policyVersionNumber }}</td>
+                  <td>
+                    {{ row.policyCreatedAtUtc |
+                       date:'dd MMM yyyy, HH:mm':'+0530' }}
+                  </td>
+                  <td>
+                    @if (row.isActive) {
+                      <div class="actions">
+                        <button type="button"
+                                [disabled]="busy()"
+                                (click)="openEdit(row)">Edit</button>
+                        <button type="button"
+                                [disabled]="busy()"
+                                (click)="openArchive(row)">Archive</button>
+                      </div>
+                    } @else {
+                      <span>Read only</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">{{ filtered().length }} matching leave type(s)</p>
+      }
+    </section>
+  </section>
+} @else {
+  <p role="alert">Access denied.</p>
+}

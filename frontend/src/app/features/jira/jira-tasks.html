@@ -1,0 +1,229 @@
+<section class="jira-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">INTEGRATIONS / JIRA</p>
+      <h1>
+        {{ role() === 'Employee'
+          ? 'My Jira tasks' : 'Jira project tasks' }}
+      </h1>
+      <p class="muted">
+        View authorized Jira assignments in read-only mode.
+      </p>
+    </div>
+
+    @if (authorized()) {
+      <button type="button" class="secondary"
+        [disabled]="busy()" (click)="refresh()">
+        Reload tasks
+      </button>
+    }
+  </header>
+
+  @if (!authorized()) {
+    <div class="alert danger" role="alert">
+      Access denied.
+    </div>
+  } @else {
+    @if (error()) {
+      <div class="alert danger" role="alert">
+        {{ error() }}
+      </div>
+    }
+
+    @if (notice()) {
+      <div class="alert success" role="status">
+        {{ notice() }}
+      </div>
+    }
+
+    @if (busy()) {
+      <div class="panel" role="status">
+        Loading Jira information...
+      </div>
+    }
+
+    @if (response(); as data) {
+      <div class="summary-grid">
+        <article class="panel metric">
+          <span>Connection</span>
+          <strong>{{ data.connectionStatus }}</strong>
+        </article>
+
+        <article class="panel metric">
+          <span>Authorized tasks</span>
+          <strong>{{ data.totalCount }}</strong>
+          <small>Cached Jira assignments</small>
+        </article>
+
+        <article class="panel metric">
+          <span>Last successful sync</span>
+          <strong>
+            @if (data.lastSuccessfulSyncAtUtc) {
+              {{ data.lastSuccessfulSyncAtUtc |
+                date:'dd MMM yyyy, HH:mm':'+0530' }}
+            } @else {
+              Not available
+            }
+          </strong>
+          <small>SL time</small>
+        </article>
+      </div>
+
+      @if (data.isMappingRequired) {
+        <div class="alert warning">
+          A verified Jira account mapping is required.
+          Contact your HR Manager.
+        </div>
+      }
+
+      @if (data.isStale) {
+        <div class="alert warning">
+          Cached Jira information may be outdated.
+          Check synchronization status before relying on it.
+        </div>
+      }
+
+      <article class="panel">
+        <h2>Synchronization</h2>
+
+        @if (activeRun(); as run) {
+          <dl class="details">
+            <div>
+              <dt>Status</dt>
+              <dd>{{ run.status }}</dd>
+            </div>
+            <div>
+              <dt>Scope</dt>
+              <dd>{{ run.scope }}</dd>
+            </div>
+            <div>
+              <dt>Issues fetched</dt>
+              <dd>{{ run.issuesFetched }}</dd>
+            </div>
+            <div>
+              <dt>Requested at (SL time)</dt>
+              <dd>{{ run.requestedAtUtc |
+                date:'dd MMM yyyy, HH:mm':'+0530' }}</dd>
+            </div>
+          </dl>
+
+          @if (run.errorCode) {
+            <div class="alert warning">
+              Synchronization error: {{ run.errorCode }}
+            </div>
+          }
+
+          <button type="button" class="secondary"
+            [disabled]="busy()" (click)="checkRun()">
+            Check sync status
+          </button>
+        } @else {
+          <p class="muted">
+            No synchronization run is available.
+          </p>
+        }
+
+        @if (running()) {
+          <div class="alert warning">
+            Synchronization is in progress.
+            Check the status for the final result.
+          </div>
+        }
+
+        @if (syncRequest()) {
+          <label class="confirmation">
+            <input type="checkbox"
+              [ngModel]="confirmed()"
+              (ngModelChange)="confirmed.set($event)"
+              [disabled]="busy() || running()">
+            Confirm read-only Jira synchronization.
+          </label>
+
+          <div class="actions">
+            <button type="button" class="primary"
+              [disabled]="!canSync()"
+              (click)="synchronize()">
+              Synchronize Jira
+            </button>
+          </div>
+        } @else {
+          <div class="alert warning">
+            @if (role() === 'Employee') {
+              Synchronization is unavailable until valid
+              configuration and mapping versions are available.
+              Contact your HR Manager.
+            } @else {
+              An active connection and integration management
+              permission are required to synchronize Jira.
+            }
+          </div>
+        }
+      </article>
+
+      <article class="panel">
+        <h2>Read-only assignments</h2>
+
+        @if (!data.tasks.length) {
+          <p class="muted">
+            No cached tasks are currently available.
+            This does not necessarily mean there are no Jira assignments.
+          </p>
+        }
+
+        @for (task of data.tasks; track task.issueKey) {
+          <div class="task-row">
+            <div class="task-main">
+              <span class="issue-key">
+                {{ task.issueKey }}
+              </span>
+              <h3>{{ task.summary }}</h3>
+              <div class="task-meta">
+                <span>Status: {{ task.status }}</span>
+                <span>Priority: {{ task.priority || 'Not set' }}</span>
+                <span>Project: {{ task.projectKey }}</span>
+                <span>Due: {{ task.dueDate || 'Not set' }}</span>
+              </div>
+            </div>
+
+            @if (taskLink(task); as link) {
+              <a class="task-link" [href]="link"
+                target="_blank" rel="noopener noreferrer">
+                Open in Jira
+              </a>
+            } @else {
+              <small class="muted">
+                Jira link unavailable
+              </small>
+            }
+          </div>
+        }
+
+        <div class="pagination">
+          <button type="button" class="secondary"
+            [disabled]="busy() || page() <= 1"
+            (click)="changePage(page() - 1)">
+            Previous
+          </button>
+
+          <span>Page {{ page() }}</span>
+
+          <button type="button" class="secondary"
+            [disabled]="busy() ||
+              page() * pageSize >= data.totalCount"
+            (click)="changePage(page() + 1)">
+            Next
+          </button>
+        </div>
+      </article>
+    }
+
+    <article class="panel security-note">
+      <h2>Read-only integration</h2>
+      <p>
+        HR360 does not modify Jira issues.
+        Task counts and statuses are not employee
+        performance measurements.
+      </p>
+    </article>
+  }
+</section>
