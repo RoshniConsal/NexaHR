@@ -1,0 +1,435 @@
+@if (hasSession()) {
+  <section class="review-page">
+    <header class="heading">
+      <div>
+        <a [routerLink]="['/workspace/recruitment/applications', applicationId()]">
+          &larr; Application details
+        </a>
+        <h1>CV Review</h1>
+        @if (workspace(); as item) {
+          <p>
+            {{ item.jobTitle }} <span class="status">{{ stageLabel(item.stage) }}</span>
+          </p>
+        }
+      </div>
+      <button
+        type="button"
+        (click)="refresh()"
+        [disabled]="loading() || historyLoading() || queuing() || mutationPending()"
+      >
+        Refresh workspace
+      </button>
+    </header>
+
+    @if (loading()) {
+      <p class="panel" role="status">Loading CV review workspace…</p>
+    } @else if (workspaceError()) {
+      <div class="panel" role="alert">
+        @if (reviewActionNotice()) {
+          <p>{{ reviewActionNotice() }}</p>
+        }
+        @if (reviewActionError()) {
+          <p class="error">{{ reviewActionError() }}</p>
+        }
+        <p class="error">{{ workspaceError() }}</p>
+        <p>
+          Use the submitted CV on the application details page to review it manually when available.
+        </p>
+      </div>
+    } @else if (workspace(); as item) {
+      <div class="grid">
+        <section class="panel" aria-labelledby="submission-heading">
+          <h2 id="submission-heading">Application and submitted CV</h2>
+          <dl class="fields">
+            <div>
+              <dt>Application ID</dt>
+              <dd>{{ item.applicationId }}</dd>
+            </div>
+            <div>
+              <dt>Vacancy ID</dt>
+              <dd>{{ item.vacancyId }}</dd>
+            </div>
+            <div>
+              <dt>Applied</dt>
+              <dd>{{ item.appliedAtUtc | date: 'medium' }}</dd>
+            </div>
+            <div>
+              <dt>Original application criteria revision</dt>
+              <dd>{{ item.applicationVacancyRevisionId }}</dd>
+            </div>
+            <div>
+              <dt>Current review criteria revision</dt>
+              <dd>{{ item.reviewVacancyRevisionId }}</dd>
+            </div>
+            <div>
+              <dt>Submitted file</dt>
+              <dd>{{ item.document.originalFileName }}</dd>
+            </div>
+            <div>
+              <dt>CV version</dt>
+              <dd>{{ item.document.version }}</dd>
+            </div>
+            <div>
+              <dt>Scan status</dt>
+              <dd>{{ item.document.scanStatus }}</dd>
+            </div>
+            <div>
+              <dt>Uploaded</dt>
+              <dd>{{ item.document.uploadedAtUtc | date: 'medium' }}</dd>
+            </div>
+          </dl>
+          @if (item.document.canAccessContent) {
+            <a [routerLink]="['/workspace/recruitment/applications', item.applicationId]">
+              Preview or download CV in application details
+            </a>
+          } @else {
+            <p class="muted">Submitted CV content is unavailable.</p>
+          }
+        </section>
+
+        <section class="panel" aria-labelledby="profile-heading">
+          <h2 id="profile-heading">Candidate profile defaults</h2>
+          <p class="muted">Values from the candidate’s HR360 profile.</p>
+          <dl class="fields">
+            <div>
+              <dt>Full name</dt>
+              <dd>{{ item.profileDefaults.fullName ?? 'Unknown' }}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{{ item.profileDefaults.email ?? 'Unknown' }}</dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd>{{ item.profileDefaults.phoneNumber ?? 'Unknown' }}</dd>
+            </div>
+            <div>
+              <dt>Skills</dt>
+              <dd>{{ item.profileDefaults.skills ?? 'Unknown' }}</dd>
+            </div>
+            <div>
+              <dt>Education</dt>
+              <dd>{{ item.profileDefaults.education ?? 'Unknown' }}</dd>
+            </div>
+          </dl>
+          <h3>Duplicate contact flags</h3>
+          <p class="muted">
+            {{
+              item.duplicateFlags.source === 'CurrentReview'
+                ? 'Current review check'
+                : 'Application submission check'
+            }}
+          </p>
+          <dl class="fields">
+            <div>
+              <dt>Duplicate email</dt>
+              <dd>{{ item.duplicateFlags.duplicateEmailFlag ? 'Flagged' : 'No flag' }}</dd>
+            </div>
+            <div>
+              <dt>Duplicate phone</dt>
+              <dd>{{ item.duplicateFlags.duplicatePhoneFlag ? 'Flagged' : 'No flag' }}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="review-heading">
+        <h2 id="review-heading">HR-reviewed values</h2>
+        @if (item.latestReview; as review) {
+          <p>
+            <span class="status">{{ review.status }}</span> Review version {{ review.version }}
+          </p>
+          <ng-container
+            [ngTemplateOutlet]="valuesTemplate"
+            [ngTemplateOutletContext]="{ $implicit: review.reviewedValues }"
+          />
+        } @else {
+          <p class="muted">No saved HR review.</p>
+        }
+      </section>
+
+      <app-cv-review-workflow-panel
+        [workspace]="item"
+        [valuesTemplate]="valuesTemplate"
+        [confirmationUnavailable]="confirmationUnavailable()"
+        [revalidationUnavailable]="revalidationUnavailable()"
+        [operation]="reviewAction()"
+        [notice]="reviewActionNotice()"
+        [error]="reviewActionError()"
+        [approvedRevisions]="approvedRevisions()"
+        [revisionsLoading]="revisionsLoading()"
+        [revisionsError]="revisionsError()"
+        [selectedRevision]="selectedRevision()"
+        [history]="reviewHistory()"
+        [historyLoading]="reviewHistoryLoading()"
+        [historyError]="reviewHistoryError()"
+        [historyPage]="reviewHistoryPage()"
+        [inspectedVersion]="inspectedReview()"
+        (confirm)="confirmSavedReview()"
+        (findRevisions)="findApprovedRevisions()"
+        (selectRevision)="selectApprovedRevision($event)"
+        (revalidate)="revalidateSavedReview()"
+        (loadHistoryPage)="loadReviewHistory($event)"
+        (inspectVersion)="inspectReview($event)"
+      />
+
+      <section class="panel" aria-labelledby="extraction-heading">
+        <div class="heading">
+          <div>
+            <h2 id="extraction-heading">CV text extraction</h2>
+            <p class="muted">Check extracted values against the submitted CV.</p>
+          </div>
+          <button
+            type="button"
+            class="primary"
+            (click)="queueExtraction()"
+            [disabled]="!canQueue()"
+          >
+            {{ queuing() ? 'Queuing…' : 'Start extraction' }}
+          </button>
+        </div>
+
+        @if (latest(); as run) {
+          <p role="status" class="run-status">
+            Latest run {{ run.version }}
+            <span class="status">{{ extractionLabel(run.status) }}</span>
+            <span class="muted">Parser {{ run.parserVersion }}</span>
+          </p>
+        } @else if (!historyLoading() && historyAvailable()) {
+          <p class="muted">No extraction runs yet.</p>
+        }
+
+        @if (item.document.scanStatus !== 'Clean') {
+          <p>A clean submitted CV is required to start extraction.</p>
+        }
+        @if (historyLoading()) {
+          <p role="status">Loading extraction history…</p>
+        }
+        @if (polling()) {
+          <p class="muted" role="status">
+            Checking extraction status automatically for up to one minute.
+          </p>
+        }
+        @if (extractionMessage()) {
+          <p role="alert" class="error">{{ extractionMessage() }}</p>
+        }
+        @if (extractionMessage() || latest()?.status === 'Failed') {
+          <p>Review the submitted CV manually while extraction is unavailable.</p>
+        }
+
+        @if (runs().length) {
+          <h3>Extraction history</h3>
+          <ul class="history" aria-label="Extraction history">
+            @for (run of runs(); track run.id) {
+              <li>
+                <span
+                  >Run {{ run.version }} · {{ extractionLabel(run.status) }} ·
+                  {{ run.createdAtUtc | date: 'medium' }}</span
+                >
+                <button
+                  type="button"
+                  (click)="viewResult(run.id)"
+                  [attr.aria-label]="'View result for extraction run ' + run.version"
+                  [attr.aria-pressed]="selectedRunId() === run.id"
+                >
+                  View result
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (selectedRunId()) {
+        <section class="panel" aria-labelledby="result-heading">
+          <h2 id="result-heading">Extracted values</h2>
+          @if (resultLoading()) {
+            <p role="status">Loading extraction result…</p>
+          } @else if (resultError()) {
+            <p class="error" role="alert">{{ resultError() }}</p>
+            <p>Review the submitted CV manually.</p>
+          } @else if (selectedRun(); as run) {
+            <p>
+              Run {{ run.version }} <span class="status">{{ extractionLabel(run.status) }}</span>
+            </p>
+            @if (run.status === 'Failed') {
+              <p>Extraction failed. Review the submitted CV manually.</p>
+            } @else if (run.status === 'ReadyForReview') {
+              @if (extractedValues(); as values) {
+                <ng-container
+                  [ngTemplateOutlet]="valuesTemplate"
+                  [ngTemplateOutletContext]="{ $implicit: values }"
+                />
+                <h3>Source evidence</h3>
+                @if (evidence(); as references) {
+                  <ul>
+                    @for (reference of references; track $index) {
+                      <li>
+                        {{ reference.field }}
+                        @if (reference.itemIndex !== null) {
+                          (item {{ reference.itemIndex + 1 }})
+                        }
+                        @if (reference.pageNumber !== null) {
+                          · Page {{ reference.pageNumber }}
+                        } @else {
+                          · Paragraph {{ reference.paragraphNumber }}
+                        }
+                      </li>
+                    } @empty {
+                      <li>No source locations available.</li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="muted">No source locations available.</p>
+                }
+              } @else {
+                <p role="alert">
+                  Structured extraction values are unavailable. Review the submitted CV manually.
+                </p>
+              }
+            } @else {
+              <p class="muted">Values become available when extraction finishes.</p>
+            }
+          } @else {
+            <p class="muted">Values become available when extraction finishes.</p>
+          }
+        </section>
+      }
+    }
+    @if (draft(); as form) {
+      <section class="panel" aria-labelledby="draft-heading">
+        <h2 id="draft-heading">HR review draft</h2>
+        @if (draftDirty()) {
+          <p class="muted">Unsaved changes</p>
+        }
+        @if (draftNotice()) {
+          <p role="status">{{ draftNotice() }}</p>
+        }
+        @if (draftError()) {
+          <p class="error" role="alert">{{ draftError() }}</p>
+        }
+        @if (draftUnavailable(); as unavailable) {
+          <p class="muted">{{ unavailable }}</p>
+        }
+        @if (reconcileDraft() && workspace()) {
+          <p>
+            <button type="button" (click)="discardDraftEdits()">
+              Load latest review and discard my edits
+            </button>
+          </p>
+        }
+        <app-cv-review-draft-editor
+          [draft]="form"
+          [errors]="draftErrors()"
+          [disabled]="mutationPending()"
+          [saving]="savingDraft()"
+          [canSave]="canSaveDraft()"
+          [canCopyProfile]="canCopyProfile()"
+          [canCopyExtraction]="canCopyExtraction()"
+          [flags]="workspace()?.duplicateFlags"
+          (draftChange)="editDraft($event)"
+          (save)="saveDraft()"
+          (copyProfile)="copyProfileToDraft()"
+          (copyExtraction)="copyExtractionToDraft()"
+        />
+      </section>
+    }
+  </section>
+} @else {
+  <p class="panel" role="alert">{{ accessError() || 'Your session is no longer available.' }}</p>
+}
+
+<ng-template #valuesTemplate let-values>
+  <dl class="fields">
+    <div>
+      <dt>Full name</dt>
+      <dd>{{ values.fullName ?? 'Unknown' }}</dd>
+    </div>
+    <div>
+      <dt>Email</dt>
+      <dd>{{ values.email ?? 'Unknown' }}</dd>
+    </div>
+    <div>
+      <dt>Phone</dt>
+      <dd>{{ values.phoneNumber ?? 'Unknown' }}</dd>
+    </div>
+    <div>
+      <dt>Skills</dt>
+      <dd>{{ values.skills.length ? values.skills.join(', ') : 'Unknown' }}</dd>
+    </div>
+  </dl>
+
+  <h3>Education</h3>
+  @for (education of values.education; track $index) {
+    <dl class="fields entry">
+      <div>
+        <dt>Institution</dt>
+        <dd>{{ education.institution ?? 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>Qualification</dt>
+        <dd>{{ education.qualification ?? 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>Field of study</dt>
+        <dd>{{ education.fieldOfStudy ?? 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>Start year</dt>
+        <dd>{{ education.startYear ?? 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>End year</dt>
+        <dd>{{ education.endYear ?? 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>Ongoing</dt>
+        <dd>{{ education.isOngoing === null ? 'Unknown' : education.isOngoing ? 'Yes' : 'No' }}</dd>
+      </div>
+    </dl>
+  } @empty {
+    <p class="muted">No education details available.</p>
+  }
+
+  <h3>Experience</h3>
+  @for (experience of values.experience; track $index) {
+    <dl class="fields entry">
+      <div>
+        <dt>Employer</dt>
+        <dd>{{ experience.employer ?? 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>Job title</dt>
+        <dd>{{ experience.jobTitle ?? 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>Start year</dt>
+        <dd>{{ experience.startYear ?? 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>Start month</dt>
+        <dd>{{ experience.startMonth ?? 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>End year</dt>
+        <dd>{{ experience.endYear ?? 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>End month</dt>
+        <dd>{{ experience.endMonth ?? 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>Current role</dt>
+        <dd>
+          {{ experience.isCurrent === null ? 'Unknown' : experience.isCurrent ? 'Yes' : 'No' }}
+        </dd>
+      </div>
+      <div>
+        <dt>Description</dt>
+        <dd>{{ experience.description ?? 'Unknown' }}</dd>
+      </div>
+    </dl>
+  } @empty {
+    <p class="muted">No experience details available.</p>
+  }
+</ng-template>

@@ -1,0 +1,151 @@
+:host {
+  display: block;
+  color: var(--hr-text);
+  overflow-wrap: anywhere;
+}
+
+.review-page {
+  display: grid;
+  gap: 1rem;
+  max-width: 75rem;
+  margin-inline: auto;
+}
+
+.heading,
+.history li,
+.run-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.run-status {
+  justify-content: flex-start;
+}
+
+.grid,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+}
+
+.fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.panel {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  box-shadow: var(--hr-shadow);
+  min-width: 0;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--hr-navy);
+  margin: 0 0 0.5rem;
+}
+
+h1 {
+  margin-top: 0.5rem;
+  font-size: clamp(1.65rem, 4vw, 2.25rem);
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3 {
+  margin-top: 1.25rem;
+  font-size: 1rem;
+}
+
+dt,
+.muted {
+  color: var(--hr-muted);
+}
+
+dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+dd {
+  margin: 0.2rem 0 0;
+}
+
+.entry {
+  padding: 0.85rem;
+  background: var(--hr-background);
+  border-radius: 0.5rem;
+}
+
+.status {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  margin-inline: 0.25rem;
+  border-radius: 1rem;
+  background: var(--hr-background);
+  color: var(--hr-navy);
+  font-weight: 600;
+}
+
+.history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.history li {
+  border-top: 1px solid var(--hr-border);
+  padding: 0.6rem 0;
+}
+
+a {
+  color: var(--hr-primary-hover);
+  font-weight: 600;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--hr-border);
+  border-radius: 0.55rem;
+  background: var(--hr-surface);
+  color: var(--hr-navy);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:not(:disabled):hover,
+button[aria-pressed='true'] {
+  border-color: var(--hr-primary);
+}
+
+.primary {
+  background: var(--hr-primary);
+  color: var(--hr-surface);
+}
+
+button:disabled {
+  background: var(--hr-background);
+  color: var(--hr-muted);
+  cursor: default;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--hr-primary);
+  outline-offset: 3px;
+}
+
+.error {
+  color: var(--hr-danger);
+}

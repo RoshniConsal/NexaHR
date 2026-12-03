@@ -7,6 +7,7 @@ import { applicationNavigationGuard } from './applications/application-navigatio
 import { cvNavigationGuard } from './cv-documents/cv-navigation.guard';
 import { vacancyNavigationGuard } from './vacancies/vacancy-navigation.guard';
 import { roleGuard } from '../../core/auth/role.guard';
+import { cvReviewWorkspaceNavigationGuard } from './cv-review/cv-review-workspace-navigation.guard';
 
 export const RECRUITMENT_ROUTES: Routes = [
   {
@@ -47,6 +48,14 @@ export const RECRUITMENT_ROUTES: Routes = [
         canDeactivate: [applicationNavigationGuard],
         loadComponent: () =>
           import('./applications/application-create').then((m) => m.ApplicationCreate),
+      },
+      {
+        path: 'applications/:applicationId/cv-review',
+        title: 'CV Review | HR360',
+        canActivate: [roleGuard('HRManager')],
+        canDeactivate: [cvReviewWorkspaceNavigationGuard],
+        loadComponent: () =>
+          import('./cv-review/cv-review-workspace').then((m) => m.CvReviewWorkspace),
       },
       {
         path: 'applications/:applicationId',
