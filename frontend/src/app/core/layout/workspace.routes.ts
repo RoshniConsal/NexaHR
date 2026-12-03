@@ -1,3 +1,5 @@
+import { TIME_LEAVE_ROUTES } from '../../features/time-leave/time-leave.routes';
+import { JIRA_ROUTES } from '../../features/jira/jira.routes';
 import { ACCESS_WORKSPACE_ROUTES } from '../../features/access/access-workspace.routes';
 import { ADMINISTRATION_ROUTES } from '../../features/administration/administration.routes';
 import { RECRUITMENT_ROUTES } from '../../features/recruitment/recruitment.routes';
@@ -26,6 +28,8 @@ export const WORKSPACE_ROUTES: Routes = [
   ...RECRUITMENT_ROUTES,
   ...ACCESS_WORKSPACE_ROUTES,
   ...ADMINISTRATION_ROUTES,
+  ...TIME_LEAVE_ROUTES,
+  ...JIRA_ROUTES,
 
   {
     path: '**',
