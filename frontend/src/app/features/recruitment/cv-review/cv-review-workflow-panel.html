@@ -1,0 +1,247 @@
+<section class="panel" aria-labelledby="review-actions-heading">
+  <h2 id="review-actions-heading">Review decisions</h2>
+
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <p role="alert" class="error">{{ error() }}</p>
+  }
+
+  <section aria-labelledby="confirm-review-heading">
+    <h3 id="confirm-review-heading">Confirm saved review</h3>
+    @if (workspace().latestReview; as review) {
+      <p>
+        Latest review version {{ review.version }} · {{ review.status }}
+        @if (review.confirmedAtUtc) {
+          · Confirmed {{ review.confirmedAtUtc | date: 'medium' }}
+        }
+      </p>
+    }
+    @if (confirmationUnavailable()) {
+      <p class="muted">{{ confirmationUnavailable() }}</p>
+    }
+    <button
+      type="button"
+      class="primary"
+      [disabled]="!!confirmationUnavailable() || !!operation()"
+      (click)="confirm.emit()"
+    >
+      {{ operation() === 'confirm' ? 'Confirming…' : 'Confirm saved CV review' }}
+    </button>
+  </section>
+
+  <section aria-labelledby="revalidation-heading">
+    <h3 id="revalidation-heading">Revalidate against approved criteria</h3>
+    <dl class="fields">
+      <div>
+        <dt>Original application criteria</dt>
+        <dd>{{ workspace().applicationVacancyRevisionId }}</dd>
+      </div>
+      <div>
+        <dt>Current review criteria</dt>
+        <dd>{{ workspace().reviewVacancyRevisionId }}</dd>
+      </div>
+    </dl>
+    @if (revalidationUnavailable()) {
+      <p class="muted">{{ revalidationUnavailable() }}</p>
+    }
+    @if (revisionsError()) {
+      <p class="error" role="alert">{{ revisionsError() }}</p>
+    }
+
+    <button
+      type="button"
+      [disabled]="!!revalidationUnavailable() || !!operation() || revisionsLoading()"
+      (click)="findRevisions.emit()"
+    >
+      @if (revisionsLoading()) {
+        Checking approved criteria…
+      } @else if (approvedRevisions() !== null) {
+        Refresh approved criteria
+      } @else {
+        Find approved criteria
+      }
+    </button>
+
+    @if (approvedRevisions(); as revisions) {
+      @if (revisions.length) {
+        <label>
+          Target approved criteria
+          <select
+            (change)="select($event)"
+            [disabled]="!!operation() || !!revalidationUnavailable()"
+            [value]="selectedRevision()?.vacancyRevisionId ?? ''"
+          >
+            <option value="">Select an approved revision</option>
+            @for (revision of revisions; track revision.vacancyRevisionId) {
+              <option [value]="revision.vacancyRevisionId">
+                Revision {{ revision.revision }} · {{ revision.title }}
+              </option>
+            }
+          </select>
+        </label>
+        @if (selectedRevision(); as target) {
+          <p>Target criteria ID {{ target.vacancyRevisionId }}</p>
+          <details>
+            <summary>View target criteria</summary>
+            @if (target.criteria.length) {
+              <ul>
+                @for (criterion of target.criteria; track criterion.criterionId) {
+                  <li>
+                    {{ criterion.label }} · {{ criterion.kind }} · Weight {{ criterion.weight }}
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">No criteria recorded for this revision.</p>
+            }
+          </details>
+          <p class="muted">
+            Revalidation starts a new draft with the saved reviewed values and clears the duplicate
+            decisions.
+          </p>
+          <button
+            type="button"
+            class="primary"
+            [disabled]="!!revalidationUnavailable() || !!operation()"
+            (click)="revalidate.emit()"
+          >
+            {{ operation() === 'revalidate' ? 'Starting revalidation…' : 'Start revalidation' }}
+          </button>
+        }
+      } @else {
+        <p class="muted">No other approved criteria revision is available for this vacancy.</p>
+      }
+    }
+  </section>
+</section>
+
+<section class="panel" aria-labelledby="review-history-heading">
+  <h2 id="review-history-heading">Review history</h2>
+  @if (historyLoading()) {
+    <p role="status">Loading review history…</p>
+  } @else if (historyError()) {
+    <p role="alert" class="error">{{ historyError() }}</p>
+    <button type="button" (click)="loadHistoryPage.emit(historyPage())">
+      Retry review history
+    </button>
+    @if (historyPage() > 1) {
+      <button type="button" (click)="loadHistoryPage.emit(1)">Go to first page</button>
+    }
+  } @else if (history(); as page) {
+    @if (page.totalCount === 0) {
+      <p class="muted">No saved review versions yet.</p>
+    } @else {
+      <p>Page {{ page.page }} of {{ page.totalPages }} · {{ page.totalCount }} review versions</p>
+      <ul class="versions">
+        @for (version of page.items; track version.reviewVersionId) {
+          <li>
+            <span
+              >Version {{ version.version }} · {{ version.status }} ·
+              {{ version.createdAtUtc | date: 'medium' }}</span
+            >
+            <button
+              type="button"
+              [attr.aria-label]="'Inspect review version ' + version.version"
+              [attr.aria-pressed]="inspectedVersion()?.reviewVersionId === version.reviewVersionId"
+              (click)="inspectVersion.emit(version.reviewVersionId)"
+            >
+              Inspect
+            </button>
+          </li>
+        } @empty {
+          <li>No versions on this page.</li>
+        }
+      </ul>
+      <div class="actions">
+        <button
+          type="button"
+          [disabled]="page.page <= 1"
+          (click)="loadHistoryPage.emit(page.page - 1)"
+        >
+          Previous page
+        </button>
+        <button
+          type="button"
+          [disabled]="page.page >= page.totalPages || page.page >= maxPage"
+          (click)="loadHistoryPage.emit(page.page + 1)"
+        >
+          Next page
+        </button>
+      </div>
+    }
+    <button type="button" (click)="loadHistoryPage.emit(page.page)">Refresh review history</button>
+  } @else {
+    <button type="button" (click)="loadHistoryPage.emit(1)">Load review history</button>
+  }
+
+  @if (inspectedVersion(); as version) {
+    <section class="record" aria-labelledby="review-version-heading">
+      <h3 id="review-version-heading">Version {{ version.version }} · {{ version.status }}</h3>
+      <dl class="fields">
+        <div>
+          <dt>Review criteria revision</dt>
+          <dd>{{ version.vacancyRevisionId }}</dd>
+        </div>
+        <div>
+          <dt>Reviewer user ID</dt>
+          <dd>{{ version.reviewerUserId }}</dd>
+        </div>
+        <div>
+          <dt>Extraction run</dt>
+          <dd>{{ version.extractionRunId ?? 'None' }}</dd>
+        </div>
+        <div>
+          <dt>Previous review ID</dt>
+          <dd>{{ version.previousReviewVersionId ?? 'None' }}</dd>
+        </div>
+        <div>
+          <dt>Created</dt>
+          <dd>{{ version.createdAtUtc | date: 'medium' }}</dd>
+        </div>
+        @if (version.confirmedAtUtc) {
+          <div>
+            <dt>Confirmed</dt>
+            <dd>{{ version.confirmedAtUtc | date: 'medium' }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Changed fields</dt>
+          <dd>
+            {{
+              version.changedFields.length
+                ? version.changedFields.join(', ')
+                : 'No changed fields recorded'
+            }}
+          </dd>
+        </div>
+        <div>
+          <dt>Email resolution</dt>
+          <dd>{{ duplicateLabel(version.duplicateResolution.emailResolution) }}</dd>
+        </div>
+        @if (version.duplicateResolution.emailReason; as reason) {
+          <div>
+            <dt>Email acknowledgement reason</dt>
+            <dd>{{ reason }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Phone resolution</dt>
+          <dd>{{ duplicateLabel(version.duplicateResolution.phoneResolution) }}</dd>
+        </div>
+        @if (version.duplicateResolution.phoneReason; as reason) {
+          <div>
+            <dt>Phone acknowledgement reason</dt>
+            <dd>{{ reason }}</dd>
+          </div>
+        }
+      </dl>
+      <h4>Reviewed values</h4>
+      <ng-container
+        [ngTemplateOutlet]="valuesTemplate()"
+        [ngTemplateOutletContext]="{ $implicit: version.reviewedValues }"
+      />
+    </section>
+  }
+</section>

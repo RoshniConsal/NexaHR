@@ -1,0 +1,206 @@
+@if (hasSession()) {
+  <header>
+    <a routerLink="/workspace/recruitment/applications">HR applications</a>
+    <div class="row">
+      <h1>Skill catalogue</h1>
+      <button type="button" [disabled]="loading() || publishing()" (click)="refresh()">
+        Refresh catalogue
+      </button>
+    </div>
+  </header>
+  @if (loading()) {
+    <p role="status">Loading skill catalogue…</p>
+  }
+  @if (error()) {
+    <p class="panel error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="panel" role="status">{{ notice() }}</p>
+  }
+
+  @if (catalogue(); as current) {
+    <section class="panel" aria-labelledby="published-heading">
+      <h2 id="published-heading">Published catalogue</h2>
+      @if (!current.version) {
+        <p>No catalogue has been published yet.</p>
+      } @else {
+        <p>Version {{ current.version }} · {{ current.publishedAtUtc | date: 'medium' }}</p>
+        <p>{{ current.reviewReason }}</p>
+        <label for="skills-search">Search skills and synonyms</label>
+        <input
+          #search
+          id="skills-search"
+          type="search"
+          [value]="query()"
+          (input)="query.set(search.value)"
+        />
+        <ul class="records">
+          @for (entry of filtered(); track entry.canonicalName) {
+            <li>
+              <strong>{{ entry.canonicalName }}</strong>
+              <div class="muted">
+                {{ entry.synonyms.length ? entry.synonyms.join(', ') : 'No synonyms' }}
+              </div>
+            </li>
+          } @empty {
+            <li>No skills match your search.</li>
+          }
+        </ul>
+      }
+      <p>
+        {{
+          current.canPublish
+            ? 'Your account can publish catalogue versions.'
+            : 'Your account has read-only access to the catalogue.'
+        }}
+      </p>
+      @if (current.canPublish && draft() === null) {
+        <button type="button" [disabled]="!canEdit() || refreshRequired()" (click)="startDraft()">
+          Edit catalogue draft
+        </button>
+      }
+    </section>
+
+    @if (current.canPublish) {
+      @if (draft(); as entries) {
+        <section class="panel" aria-labelledby="edit-heading">
+          <h2 id="edit-heading">Catalogue draft</h2>
+          <p class="muted">
+            Publishing creates a new version and may make existing matching runs stale.
+          </p>
+          @if (reconcileRequired()) {
+            <p role="alert" class="warning">
+              The current catalogue is version {{ current.version }}. Review it before deciding how
+              to reconcile your unpublished edits.
+            </p>
+            <div class="actions">
+              <button
+                type="button"
+                [disabled]="!canEdit() || refreshRequired()"
+                (click)="reconcile(true)"
+              >
+                Keep my draft against version {{ current.version }}
+              </button>
+              <button
+                type="button"
+                [disabled]="!canEdit() || refreshRequired()"
+                (click)="reconcile(false)"
+              >
+                Discard my draft and load published entries
+              </button>
+            </div>
+          }
+          <form novalidate autocomplete="off" (submit)="publish($event)">
+            <fieldset [disabled]="!canEdit()">
+              <legend class="sr-only">Editable catalogue skills</legend>
+              @for (entry of entries; track $index; let index = $index) {
+                <fieldset>
+                  <legend>Skill {{ index + 1 }}</legend>
+                  <label
+                    >Canonical name
+                    <input
+                      #name
+                      type="text"
+                      [value]="entry.canonicalName"
+                      (input)="editName(index, name.value)"
+                    />
+                  </label>
+                  <div class="grid">
+                    @for (alias of entry.synonyms; track $index; let aliasIndex = $index) {
+                      <div>
+                        <label
+                          >Synonym {{ aliasIndex + 1 }}
+                          <input
+                            #synonym
+                            type="text"
+                            [value]="alias"
+                            (input)="editSynonym(index, aliasIndex, synonym.value)"
+                          />
+                        </label>
+                        <button type="button" (click)="removeSynonym(index, aliasIndex)">
+                          Remove synonym {{ aliasIndex + 1 }}
+                        </button>
+                      </div>
+                    }
+                  </div>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      [disabled]="entry.synonyms.length >= 50"
+                      (click)="addSynonym(index)"
+                    >
+                      Add synonym
+                    </button>
+                    <button type="button" (click)="removeSkill(index)">
+                      Remove skill {{ index + 1 }}
+                    </button>
+                  </div>
+                </fieldset>
+              } @empty {
+                <p>Add at least one canonical skill to publish.</p>
+              }
+              <button type="button" [disabled]="entries.length >= 500" (click)="addSkill()">
+                Add canonical skill
+              </button>
+              <label for="review-reason">Publication review reason</label>
+              <input
+                #reviewReason
+                id="review-reason"
+                type="text"
+                maxlength="1000"
+                required
+                [value]="reason()"
+                (input)="setReason(reviewReason.value)"
+              />
+            </fieldset>
+            @if (errors().length) {
+              <ul class="error" role="alert">
+                @for (issue of errors(); track issue) {
+                  <li>{{ issue }}</li>
+                }
+              </ul>
+            }
+            <button type="submit" class="primary" [disabled]="!canPublish()">
+              {{ publishing() ? 'Publishing…' : 'Publish skill catalogue' }}
+            </button>
+          </form>
+        </section>
+      }
+    }
+
+    <section class="panel" aria-labelledby="catalogue-history">
+      <h2 id="catalogue-history">Publication history</h2>
+      @for (version of current.versionIndex; track version.id) {
+        <details>
+          <summary>
+            Version {{ version.version }} · {{ version.publishedAtUtc | date: 'medium' }}
+          </summary>
+          <dl class="grid">
+            <div>
+              <dt>Version ID</dt>
+              <dd>{{ version.id }}</dd>
+            </div>
+            <div>
+              <dt>Previous version ID</dt>
+              <dd>{{ version.previousVersionId ?? 'None' }}</dd>
+            </div>
+            <div>
+              <dt>Publisher user ID</dt>
+              <dd>{{ version.publishedByUserId }}</dd>
+            </div>
+            <div>
+              <dt>Content SHA-256</dt>
+              <dd>{{ version.contentSha256Hash }}</dd>
+            </div>
+          </dl>
+        </details>
+      } @empty {
+        <p>No publication history yet.</p>
+      }
+    </section>
+  }
+} @else {
+  <p class="panel error" role="alert">
+    {{ accessError() || 'Your HRManager session is no longer available.' }}
+  </p>
+}

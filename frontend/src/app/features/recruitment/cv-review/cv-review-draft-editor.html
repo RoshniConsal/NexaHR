@@ -1,0 +1,295 @@
+<form novalidate autocomplete="off" (submit)="submit($event)" aria-label="HR review draft">
+  <fieldset class="editor" [disabled]="disabled()">
+    <legend class="sr-only">HR review draft fields</legend>
+    <p class="muted">
+      Leave optional fields empty to save them as unknown. Copy actions fill empty fields only.
+    </p>
+
+    <div class="actions">
+      <button type="button" [disabled]="!canCopyProfile()" (click)="copyProfile.emit()">
+        Fill empty contact fields from profile
+      </button>
+      <button type="button" [disabled]="!canCopyExtraction()" (click)="copyExtraction.emit()">
+        Fill empty fields from selected extraction
+      </button>
+    </div>
+
+    <fieldset>
+      <legend>Personal details</legend>
+      <div class="fields">
+        @for (field of personalFields; track field.key) {
+          <label>
+            {{ field.label }}
+            <input
+              [type]="field.kind === 'email' ? 'text' : field.kind"
+              [attr.inputmode]="field.kind === 'email' ? 'email' : null"
+              [value]="draft().values[field.key] ?? ''"
+              [maxLength]="field.max"
+              [attr.aria-invalid]="errors()[field.key] ? 'true' : null"
+              [attr.aria-describedby]="errors()[field.key] ? 'draft-error-' + field.key : null"
+              (input)="setPersonal(field.key, $event)"
+            />
+            <ng-container
+              [ngTemplateOutlet]="validation"
+              [ngTemplateOutletContext]="{ $implicit: field.key }"
+            />
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Skills</legend>
+      @for (skill of draft().values.skills; track $index; let index = $index) {
+        @let path = 'skills[' + index + ']';
+        <div class="entry">
+          <label>
+            Skill {{ index + 1 }}
+            <input
+              type="text"
+              [value]="skill"
+              [maxLength]="limits.skill"
+              [attr.aria-invalid]="errors()[path] ? 'true' : null"
+              [attr.aria-describedby]="errors()[path] ? 'draft-error-' + path : null"
+              (input)="setSkill(index, $event)"
+            />
+            <ng-container
+              [ngTemplateOutlet]="validation"
+              [ngTemplateOutletContext]="{ $implicit: path }"
+            />
+          </label>
+          <button
+            type="button"
+            [attr.aria-label]="'Remove skill ' + (index + 1)"
+            (click)="remove('skills', index)"
+          >
+            Remove
+          </button>
+        </div>
+      }
+      <ng-container
+        [ngTemplateOutlet]="validation"
+        [ngTemplateOutletContext]="{ $implicit: 'skills' }"
+      />
+      <button
+        type="button"
+        [disabled]="draft().values.skills.length >= limits.skills"
+        (click)="add('skills')"
+      >
+        Add skill
+      </button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Education</legend>
+      @for (item of draft().values.education; track $index; let index = $index) {
+        @let entry = 'education[' + index + ']';
+        <fieldset class="entry">
+          <legend>Education {{ index + 1 }}</legend>
+          <div class="fields">
+            @for (field of educationFields; track field.key) {
+              <ng-container
+                [ngTemplateOutlet]="recordField"
+                [ngTemplateOutletContext]="{
+                  field,
+                  value: item[field.key],
+                  path: entry + '.' + field.key,
+                  update: setEducation.bind(this, index, field.key, field.kind),
+                }"
+              />
+            }
+          </div>
+          <ng-container
+            [ngTemplateOutlet]="validation"
+            [ngTemplateOutletContext]="{ $implicit: entry }"
+          />
+          <button
+            type="button"
+            [attr.aria-label]="'Remove education ' + (index + 1)"
+            (click)="remove('education', index)"
+          >
+            Remove
+          </button>
+        </fieldset>
+      }
+      <ng-container
+        [ngTemplateOutlet]="validation"
+        [ngTemplateOutletContext]="{ $implicit: 'education' }"
+      />
+      <button
+        type="button"
+        [disabled]="draft().values.education.length >= limits.education"
+        (click)="add('education')"
+      >
+        Add education
+      </button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Employment experience</legend>
+      @for (item of draft().values.experience; track $index; let index = $index) {
+        @let entry = 'experience[' + index + ']';
+        <fieldset class="entry">
+          <legend>Experience {{ index + 1 }}</legend>
+          <div class="fields">
+            @for (field of experienceFields; track field.key) {
+              <ng-container
+                [ngTemplateOutlet]="recordField"
+                [ngTemplateOutletContext]="{
+                  field,
+                  value: item[field.key],
+                  path: entry + '.' + field.key,
+                  update: setExperience.bind(this, index, field.key, field.kind),
+                }"
+              />
+            }
+          </div>
+          <ng-container
+            [ngTemplateOutlet]="validation"
+            [ngTemplateOutletContext]="{ $implicit: entry }"
+          />
+          <button
+            type="button"
+            [attr.aria-label]="'Remove experience ' + (index + 1)"
+            (click)="remove('experience', index)"
+          >
+            Remove
+          </button>
+        </fieldset>
+      }
+      <ng-container
+        [ngTemplateOutlet]="validation"
+        [ngTemplateOutletContext]="{ $implicit: 'experience' }"
+      />
+      <button
+        type="button"
+        [disabled]="draft().values.experience.length >= limits.experience"
+        (click)="add('experience')"
+      >
+        Add experience
+      </button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Duplicate-contact resolution</legend>
+      <p class="muted">
+        A draft may leave a decision unresolved. Acknowledging a duplicate requires a reason. The
+        server rechecks saved contact values.
+      </p>
+      @for (contact of contacts; track contact.key) {
+        @let resolutionPath = 'duplicateResolution.' + contact.resolution;
+        @let reasonPath = 'duplicateResolution.' + contact.reason;
+        @let acknowledged = draft().duplicateResolution[contact.resolution] === 'Acknowledged';
+        <div class="fields entry">
+          <label>
+            {{ contact.label }} resolution
+            <select
+              [value]="draft().duplicateResolution[contact.resolution] ?? ''"
+              [attr.aria-invalid]="errors()[resolutionPath] ? 'true' : null"
+              [attr.aria-describedby]="
+                errors()[resolutionPath] ? 'draft-error-' + resolutionPath : null
+              "
+              (change)="setResolution(contact.key, $event)"
+            >
+              <option value="">Unresolved</option>
+              <option value="NoDuplicate">No duplicate</option>
+              <option value="Acknowledged">Acknowledge duplicate</option>
+            </select>
+            @if (
+              contact.key === 'email' ? flags()?.duplicateEmailFlag : flags()?.duplicatePhoneFlag
+            ) {
+              <span class="warning">Flagged by the server for the last checked values.</span>
+            }
+            <ng-container
+              [ngTemplateOutlet]="validation"
+              [ngTemplateOutletContext]="{ $implicit: resolutionPath }"
+            />
+          </label>
+          @if (acknowledged || draft().duplicateResolution[contact.reason] !== null) {
+            <label>
+              {{
+                contact.key === 'email'
+                  ? 'Email acknowledgement reason'
+                  : 'Phone acknowledgement reason'
+              }}
+              <input
+                type="text"
+                [value]="draft().duplicateResolution[contact.reason] ?? ''"
+                [required]="acknowledged"
+                [maxLength]="limits.reason"
+                [attr.aria-invalid]="errors()[reasonPath] ? 'true' : null"
+                [attr.aria-describedby]="errors()[reasonPath] ? 'draft-error-' + reasonPath : null"
+                (input)="setReason(contact.key, $event)"
+              />
+              <ng-container
+                [ngTemplateOutlet]="validation"
+                [ngTemplateOutletContext]="{ $implicit: reasonPath }"
+              />
+            </label>
+          }
+        </div>
+      }
+      <ng-container
+        [ngTemplateOutlet]="validation"
+        [ngTemplateOutletContext]="{ $implicit: 'duplicateResolution' }"
+      />
+    </fieldset>
+  </fieldset>
+
+  <ng-container
+    [ngTemplateOutlet]="validation"
+    [ngTemplateOutletContext]="{ $implicit: 'values' }"
+  />
+  <button class="primary" type="submit" [disabled]="!canSave() || disabled()">
+    {{ saving() ? 'Saving draft…' : 'Save Draft' }}
+  </button>
+</form>
+
+<ng-template #validation let-path>
+  @if (errors()[path]; as error) {
+    <span class="error" [id]="'draft-error-' + path">{{ error }}</span>
+  }
+</ng-template>
+
+<ng-template #recordField let-field="field" let-value="value" let-path="path" let-update="update">
+  <label [class.wide]="field.kind === 'multiline'">
+    {{ field.label }}
+    @switch (field.kind) {
+      @case ('boolean') {
+        <select
+          [value]="value === null ? '' : value.toString()"
+          [attr.aria-invalid]="errors()[path] ? 'true' : null"
+          [attr.aria-describedby]="errors()[path] ? 'draft-error-' + path : null"
+          (change)="update($event)"
+        >
+          <option value="">Unknown</option>
+          <option value="true">Yes</option>
+          <option value="false">No</option>
+        </select>
+      }
+      @case ('multiline') {
+        <textarea
+          [value]="value ?? ''"
+          [maxLength]="field.max"
+          [attr.aria-invalid]="errors()[path] ? 'true' : null"
+          [attr.aria-describedby]="errors()[path] ? 'draft-error-' + path : null"
+          (input)="update($event)"
+        ></textarea>
+      }
+      @default {
+        @let numeric = field.kind === 'year' || field.kind === 'month';
+        <input
+          [type]="numeric ? 'number' : 'text'"
+          [value]="value ?? ''"
+          [attr.maxlength]="field.max"
+          [attr.min]="field.kind === 'year' ? limits.minYear : numeric ? 1 : null"
+          [attr.max]="field.kind === 'year' ? currentYear : numeric ? 12 : null"
+          [attr.aria-invalid]="errors()[path] ? 'true' : null"
+          [attr.aria-describedby]="errors()[path] ? 'draft-error-' + path : null"
+          (input)="update($event)"
+        />
+      }
+    }
+    <ng-container [ngTemplateOutlet]="validation" [ngTemplateOutletContext]="{ $implicit: path }" />
+  </label>
+</ng-template>
