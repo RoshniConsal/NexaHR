@@ -1,0 +1,215 @@
+<section class="profile-page" aria-labelledby="page-title">
+  <header class="page-heading">
+    <span class="eyebrow">ACCOUNT SETTINGS</span>
+
+    <h1 id="page-title">My Profile</h1>
+
+    <p>
+      Manage your personal information and view
+      your account details.
+    </p>
+  </header>
+
+  @if (loading()) {
+    <section class="panel" role="status" aria-live="polite">
+      <div class="loading-state">
+        <span class="spinner" aria-hidden="true"></span>
+        Loading your profile…
+      </div>
+    </section>
+  }
+
+  @if (error()) {
+    <div class="message error" role="alert">
+      {{ error() }}
+    </div>
+  }
+
+  @if (success()) {
+    <div class="message success" role="status">
+      {{ success() }}
+    </div>
+  }
+
+  @if (!loading() && !profile()) {
+    <section class="panel empty-state">
+      <h2>Profile unavailable</h2>
+
+      <p>
+        Your account information could not be loaded.
+      </p>
+
+      <button
+        type="button"
+        class="primary-button"
+        (click)="loadProfile()"
+      >
+        Try again
+      </button>
+    </section>
+  }
+
+  @if (profile(); as user) {
+    <section class="panel" aria-labelledby="personal-heading">
+      <div class="identity">
+        <div class="avatar" aria-hidden="true">
+          {{ initials(user.fullName) }}
+        </div>
+
+        <div class="identity-text">
+          <h2>{{ user.fullName }}</h2>
+          <p>{{ roleLabel(user.role) }}</p>
+        </div>
+
+        <span
+          class="status"
+          [class.inactive]="!user.isActive"
+        >
+          {{ user.isActive ? 'Active' : 'Inactive' }}
+        </span>
+      </div>
+
+      <div class="section-heading">
+        <h2 id="personal-heading">Personal information</h2>
+        <p>Update your name and contact number.</p>
+      </div>
+
+      <form
+        [formGroup]="form"
+        (ngSubmit)="save()"
+        novalidate
+      >
+        <fieldset [disabled]="saving()">
+          <div class="form-grid">
+            <div class="field">
+              <label for="profile-name">
+                Full name <span aria-hidden="true">*</span>
+              </label>
+
+              <input
+                id="profile-name"
+                type="text"
+                formControlName="fullName"
+                autocomplete="name"
+                maxlength="200"
+                required
+                [attr.aria-invalid]="form.controls.fullName.touched && form.controls.fullName.invalid"
+                aria-describedby="name-help"
+              >
+
+              <small id="name-help">
+                Enter between 2 and 200 characters.
+              </small>
+
+              @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+                <p class="field-error" role="alert">
+                  Enter a valid full name.
+                </p>
+              }
+            </div>
+
+            <div class="field">
+              <label for="profile-phone">Phone number</label>
+
+              <input
+                id="profile-phone"
+                type="tel"
+                formControlName="phoneNumber"
+                autocomplete="tel"
+                maxlength="30"
+                [attr.aria-invalid]="form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid"
+                aria-describedby="phone-help"
+              >
+
+              <small id="phone-help">
+                Include the country code where applicable.
+              </small>
+
+              @if (form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid) {
+                <p class="field-error" role="alert">
+                  Enter a valid phone number, up to 30 characters.
+                </p>
+              }
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button
+              class="secondary-button"
+              type="button"
+              [disabled]="!hasChanges()"
+              (click)="cancelChanges()"
+            >
+              Cancel changes
+            </button>
+
+            <button
+              class="primary-button"
+              type="submit"
+              [disabled]="saving() || !hasChanges()"
+            >
+              {{ saving() ? 'Saving…' : 'Save changes' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="account-heading">
+      <div class="section-heading account-heading">
+        <h2 id="account-heading">Account information</h2>
+
+        <p>
+          These details are managed securely by the system.
+        </p>
+      </div>
+
+      <dl class="details-grid">
+        <div>
+          <dt>Email address</dt>
+          <dd>{{ user.email }}</dd>
+        </div>
+
+        <div>
+          <dt>Account role</dt>
+          <dd>{{ roleLabel(user.role) }}</dd>
+        </div>
+
+        <div>
+          <dt>Email verification</dt>
+          <dd>
+            <span
+              class="status"
+              [class.inactive]="!user.emailConfirmed"
+            >
+              {{ user.emailConfirmed ? 'Verified' : 'Not verified' }}
+            </span>
+          </dd>
+        </div>
+
+        <div>
+          <dt>Account status</dt>
+          <dd>
+            {{ user.isActive ? 'Active' : 'Inactive' }}
+          </dd>
+        </div>
+
+        <div>
+          <dt>Member since</dt>
+          <dd>{{ user.createdAtUtc | date:'mediumDate' }}</dd>
+        </div>
+
+        <div>
+          <dt>Last updated</dt>
+          <dd>
+            @if (user.updatedAtUtc) {
+              {{ user.updatedAtUtc | date:'medium' }}
+            } @else {
+              Not updated
+            }
+          </dd>
+        </div>
+      </dl>
+    </section>
+  }
+</section>

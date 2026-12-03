@@ -1,3 +1,7 @@
+
+import { of as notificationOf } from 'rxjs';
+import { NotificationApiService } from '../../access/services/notification-api.service';
+
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -78,6 +82,18 @@ describe('CV Review route', () => {
         { provide: RouteReuseStrategy, useClass: VacancyRouteReuseStrategy },
         provideHttpClient(),
         provideHttpClientTesting(),
+        {
+          provide: NotificationApiService,
+          useValue: {
+            getNotifications: () => notificationOf({
+              items: [],
+              page: 1,
+              pageSize: 1,
+              totalCount: 0,
+              unreadCount: 0,
+            }),
+          },
+        },
         { provide: AuthService, useValue: { profile, isAuthenticated: () => profile() !== null } },
       ],
     });

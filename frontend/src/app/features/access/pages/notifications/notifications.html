@@ -1,0 +1,379 @@
+<section class="notification-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">YOUR WORKSPACE</p>
+      <h1>Notifications</h1>
+      <p class="muted">
+        Stay informed about your latest updates.
+      </p>
+    </div>
+
+    @if (canView()) {
+      <button
+        type="button"
+        class="secondary"
+        [disabled]="loading() || saving()"
+        (click)="retry()">
+        Refresh
+      </button>
+    }
+  </header>
+
+  @if (!canView()) {
+    <div class="panel state" role="status">
+      Your notifications require an active,
+      verified account.
+    </div>
+  } @else {
+    <div class="summary">
+      <div class="summary-icon" aria-hidden="true">
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+          <path d="M10 21h4"/>
+        </svg>
+      </div>
+
+      <div>
+        <span class="muted">Unread notifications</span>
+
+        <strong class="count" aria-live="polite">
+          {{ unreadCount() ?? '—' }}
+        </strong>
+      </div>
+
+      <button
+        type="button"
+        class="secondary mark-all"
+        [disabled]="!canMarkAllAsRead() || confirmAll()"
+        (click)="requestMarkAllAsRead()">
+        Mark all as read
+      </button>
+    </div>
+
+    @if (confirmAll()) {
+      <section
+        class="panel confirmation"
+        aria-labelledby="confirm-read-heading">
+
+        <h2 id="confirm-read-heading">
+          Mark all notifications as read?
+        </h2>
+
+        <p class="muted">
+          This marks every unread notification in your
+          account as read, including notifications
+          outside the current filters.
+        </p>
+
+        <div class="action-controls">
+          <button
+            type="button"
+            class="primary"
+            [disabled]="!canMarkAllAsRead()"
+            (click)="confirmMarkAllAsRead()">
+            Confirm mark all
+          </button>
+
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="saving()"
+            (click)="cancelMarkAllAsRead()">
+            Cancel
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (saving()) {
+      <div class="panel state" role="status">
+        Updating notification status…
+      </div>
+    }
+
+    @if (actionSuccess()) {
+      <div class="panel notice success" role="status">
+        {{ actionSuccess() }}
+      </div>
+    }
+
+    @if (actionError()) {
+      <div class="panel notice error" role="alert">
+        {{ actionError() }}
+      </div>
+    }
+
+    @if (refreshRequired() && !loading() && !saving()) {
+      <div class="panel notice" role="status">
+        <p>
+          Refresh notifications before making another update.
+        </p>
+
+        <button
+          type="button"
+          class="secondary"
+          (click)="retry()">
+          Refresh notifications
+        </button>
+      </div>
+    }
+
+    <div class="panel">
+      <div class="toolbar">
+        <div
+          class="tabs"
+          role="group"
+          aria-label="Notification read status">
+
+          <button
+            type="button"
+            [class.active]="!unreadOnly"
+            [attr.aria-pressed]="!unreadOnly"
+            [disabled]="loading() || saving()"
+            (click)="setUnreadOnly(false)">
+            All notifications
+          </button>
+
+          <button
+            type="button"
+            [class.active]="unreadOnly"
+            [attr.aria-pressed]="unreadOnly"
+            [disabled]="loading() || saving()"
+            (click)="setUnreadOnly(true)">
+            Unread
+          </button>
+        </div>
+
+        <form
+          class="filters"
+          (ngSubmit)="load()">
+
+          <label for="notification-type">
+            Notification type
+          </label>
+
+          <div class="filter-controls">
+            <input
+              id="notification-type"
+              name="notificationType"
+              [(ngModel)]="typeFilter"
+              maxlength="50"
+              placeholder="Filter by type"
+              [disabled]="loading() || saving()">
+
+            <button
+              type="submit"
+              class="primary"
+              [disabled]="loading() || saving()">
+              Apply
+            </button>
+
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="loading() || saving()"
+              (click)="clearFilters()">
+              Clear
+            </button>
+          </div>
+        </form>
+      </div>
+
+      @if (loading()) {
+        <div class="state" role="status">
+          Loading notifications…
+        </div>
+      } @else if (error()) {
+        <div class="state error" role="alert">
+          <p>{{ error() }}</p>
+
+          <button
+            type="button"
+            class="secondary"
+            (click)="retry()">
+            Try again
+          </button>
+        </div>
+      } @else if (!notifications().length) {
+        <div class="state">
+          <h2>No notifications found</h2>
+
+          <p class="muted">
+            There are no notifications matching
+            your current filters.
+          </p>
+        </div>
+      } @else {
+        <div class="notification-list">
+          @for (
+            item of notifications();
+            track item.notificationId
+          ) {
+            <button
+              type="button"
+              class="notification-item"
+              [class.unread]="!item.isRead"
+              [disabled]="detailLoading() || saving() || confirmAll()"
+              [attr.aria-label]="
+                item.title +
+                (item.isRead ? ', read' : ', unread')
+              "
+              (click)="openDetails(item.notificationId)">
+
+              <span class="item-icon" aria-hidden="true">
+                <svg
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                  <path d="M10 21h4"/>
+                </svg>
+              </span>
+
+              <span class="item-content">
+                <strong>{{ item.title }}</strong>
+
+                <span class="message">
+                  {{ item.message }}
+                </span>
+
+                <span class="metadata">
+                  {{ item.type }}
+                  ·
+                  {{ item.createdAtUtc | date:'medium' }}
+                </span>
+              </span>
+
+              <span
+                class="read-status"
+                [class.unread-status]="!item.isRead">
+                {{ item.isRead ? 'Read' : 'Unread' }}
+              </span>
+            </button>
+          }
+        </div>
+      }
+
+      @if (!loading() && !error()) {
+        <footer class="pagination">
+          <span class="muted">
+            {{ totalCount() }} notifications
+          </span>
+
+          <div class="page-controls">
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="saving() || page() <= 1"
+              (click)="goToPage(page() - 1)">
+              Previous
+            </button>
+
+            <span>
+              {{ page() }} / {{ totalPages() }}
+            </span>
+
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="saving() || page() >= totalPages()"
+              (click)="goToPage(page() + 1)">
+              Next
+            </button>
+          </div>
+        </footer>
+      }
+    </div>
+
+    @if (detailLoading()) {
+      <section class="panel state" role="status">
+        Loading notification details…
+      </section>
+    }
+
+    @if (detailError()) {
+      <section class="panel state error" role="alert">
+        <p>{{ detailError() }}</p>
+
+        <button
+          type="button"
+          class="secondary"
+          (click)="closeDetails()">
+          Dismiss
+        </button>
+      </section>
+    }
+
+    @if (selected(); as item) {
+      <section
+        class="panel detail"
+        aria-labelledby="notification-detail-heading">
+
+        <div class="detail-heading">
+          <h2 id="notification-detail-heading">
+            Notification details
+          </h2>
+
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="saving()"
+            (click)="closeDetails()">
+            Close
+          </button>
+        </div>
+
+        <h3>{{ item.title }}</h3>
+
+        <p class="detail-message">
+          {{ item.message }}
+        </p>
+
+        <dl>
+          <dt>Type</dt>
+          <dd>{{ item.type }}</dd>
+
+          <dt>Status</dt>
+          <dd>{{ item.isRead ? 'Read' : 'Unread' }}</dd>
+
+          <dt>Received</dt>
+          <dd>{{ item.createdAtUtc | date:'medium' }}</dd>
+
+          <dt>Read at</dt>
+          <dd>
+            {{
+              item.readAtUtc
+                ? (item.readAtUtc | date:'medium')
+                : 'Not read yet'
+            }}
+          </dd>
+        </dl>
+
+        @if (!item.isRead) {
+          <div class="action-controls">
+            <button
+              type="button"
+              class="primary"
+              [disabled]="!canMarkSelectedAsRead()"
+              (click)="markSelectedAsRead()">
+              Mark as read
+            </button>
+          </div>
+        }
+      </section>
+    }
+  }
+</section>

@@ -65,6 +65,9 @@ nav {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #49637d transparent;
+  overscroll-behavior-y: contain;
 }
 
 .nav-label {
@@ -278,5 +281,64 @@ main {
 
   main {
     padding: 20px 16px;
+  }
+}
+
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+.header-action {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--hr-border);
+  border-radius: 10px;
+  color: var(--hr-primary);
+  background: var(--hr-surface);
+  text-decoration: none;
+}
+
+.header-action:hover,
+.header-active {
+  background: #e6f5f1;
+  border-color: var(--hr-primary);
+}
+
+.profile-link {
+  border-radius: 50%;
+  background: #e6f5f1;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.unread-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  padding: 2px 4px;
+  border: 2px solid var(--hr-surface);
+  border-radius: 12px;
+  background: var(--hr-danger);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .header-actions {
+    gap: 8px;
+  }
+
+  .header-actions .role {
+    display: none;
   }
 }

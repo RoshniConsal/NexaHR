@@ -9,6 +9,12 @@ export interface WorkspaceNavigationItem {
 
 export const WORKSPACE_NAVIGATION: readonly WorkspaceNavigationItem[] = [
   {
+    label: 'Dashboard',
+    path: '/workspace/dashboard',
+    roles: APP_ROLES,
+    exact: true,
+  },
+  {
     label: 'Vacancy Management',
     path: '/workspace/recruitment/vacancies',
     roles: ['HRManager'],
@@ -50,6 +56,60 @@ export const WORKSPACE_NAVIGATION: readonly WorkspaceNavigationItem[] = [
     path: '/careers',
     roles: ['Candidate'],
     exact: false,
+  },
+  {
+    label: 'My Profile',
+    path: '/workspace/profile',
+    roles: APP_ROLES,
+    exact: true,
+  },
+  {
+    label: 'Notifications',
+    path: '/workspace/notifications',
+    roles: APP_ROLES,
+    exact: true,
+  },
+  {
+    label: 'Company Settings',
+    path: '/workspace/administration/company-settings',
+    roles: APP_ROLES,
+    exact: true,
+  },
+  {
+    label: 'Departments',
+    path: '/workspace/administration/departments',
+    roles: ['HRManager'],
+    exact: true,
+  },
+  {
+    label: 'Accounts',
+    path: '/workspace/administration/accounts',
+    roles: ['HRManager'],
+    exact: true,
+  },
+  {
+    label: 'Invitations',
+    path: '/workspace/administration/invitations',
+    roles: ['HRManager'],
+    exact: true,
+  },
+  {
+    label: 'Audit Events',
+    path: '/workspace/administration/audit-events',
+    roles: ['CEO', 'HRManager'],
+    exact: true,
+  },
+  {
+    label: 'Processing Policy',
+    path: '/workspace/administration/processing-policy',
+    roles: APP_ROLES,
+    exact: true,
+  },
+  {
+    label: 'Help & Support',
+    path: '/workspace/support',
+    roles: APP_ROLES,
+    exact: true,
   },
 ];
 

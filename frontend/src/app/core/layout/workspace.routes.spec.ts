@@ -1,3 +1,6 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -34,6 +37,8 @@ describe('Nested workspace routing', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: AuthService,
           useValue: {
@@ -47,20 +52,19 @@ describe('Nested workspace routing', () => {
   });
 
   for (const role of APP_ROLES) {
-    it(`renders nested overview for ${role}`, async () => {
+    it(`renders nested dashboard for ${role}`, async () => {
       signIn(role);
 
       const harness = await RouterTestingHarness.create();
 
       await harness.navigateByUrl('/workspace', Workspace);
 
-      expect(TestBed.inject(Router).url).toBe('/workspace/overview');
+      expect(TestBed.inject(Router).url).toBe('/workspace/dashboard');
 
       const content = harness.routeNativeElement?.textContent;
 
       expect(content).toContain('HR360');
-      expect(content).toContain('Your account');
-      expect(content).toContain('workspace@example.test');
+      expect(content).toContain('Dashboard');
     });
   }
 
@@ -201,5 +205,215 @@ describe('Nested workspace routing', () => {
     await harness.fixture.whenStable();
 
     expect(TestBed.inject(Router).url).toBe('/login');
+  });
+});
+
+
+describe('Workspace header notifications', () => {
+  const profile = signal<UserProfile | null>(null);
+  const authenticated = signal(false);
+
+  function signIn(role: AppRole): void {
+    profile.set({
+      userId: 'header-test-user',
+      fullName: 'Header Test User',
+      email: 'header@example.test',
+      phoneNumber: null,
+      role,
+      isActive: true,
+      emailConfirmed: true,
+    });
+
+    authenticated.set(true);
+  }
+
+  beforeEach(() => {
+    profile.set(null);
+    authenticated.set(false);
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: AuthService,
+          useValue: {
+            profile,
+            isAuthenticated: authenticated,
+            logout: () => of(undefined),
+          },
+        },
+      ],
+    });
+  });
+
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify({
+      ignoreCancelled: true,
+    });
+  });
+
+  function requestCount() {
+    return TestBed.inject(HttpTestingController).expectOne(
+      request =>
+        request.url === '/api/v1/notifications' &&
+        request.params.get('unreadOnly') === 'true' &&
+        request.params.get('page') === '1' &&
+        request.params.get('pageSize') === '1',
+    );
+  }
+
+  function response(unreadCount: number) {
+    return {
+      items: [],
+      page: 1,
+      pageSize: 1,
+      totalCount: unreadCount,
+      unreadCount,
+    };
+  }
+
+  for (const role of APP_ROLES) {
+    it(`shows notification and profile links for ${role}`, async () => {
+      signIn(role);
+
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/workspace/overview', Workspace);
+
+      requestCount().flush(response(0));
+      harness.detectChanges();
+
+      const header = harness.routeNativeElement!;
+
+      expect(header.querySelector(
+        '.topbar a[href="/workspace/notifications"]'
+      )).not.toBeNull();
+
+      expect(header.querySelector(
+        '.topbar a[href="/workspace/profile"]'
+      )).not.toBeNull();
+
+      expect(header.querySelector('.unread-badge')).toBeNull();
+    });
+  }
+
+  it('displays the actual backend unread count', async () => {
+    signIn('Employee');
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/workspace/overview', Workspace);
+
+    requestCount().flush(response(7));
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement!
+      .querySelector('.unread-badge')?.textContent?.trim()).toBe('7');
+  });
+
+  it('caps the visual badge but preserves the accessible count', async () => {
+    signIn('CEO');
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/workspace/overview', Workspace);
+
+    requestCount().flush(response(125));
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement!
+      .querySelector('.unread-badge')?.textContent?.trim()).toBe('99+');
+
+    expect(harness.routeNativeElement!
+      .querySelector('.notification-link')
+      ?.getAttribute('aria-label')).toBe('Notifications, 125 unread');
+  });
+
+  it('does not invent a count when the API fails', async () => {
+    signIn('Candidate');
+
+    const harness = await RouterTestingHarness.create();
+    const shell = await harness.navigateByUrl('/workspace/overview', Workspace);
+
+    requestCount().flush({}, {
+      status: 500,
+      statusText: 'Server error',
+    });
+
+    harness.detectChanges();
+
+    expect(shell.unreadCount()).toBeNull();
+    expect(harness.routeNativeElement!
+      .querySelector('.unread-badge')).toBeNull();
+  });
+
+  for (const count of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    it(`rejects invalid unread count ${count}`, async () => {
+      signIn('HRManager');
+
+      const harness = await RouterTestingHarness.create();
+      const shell = await harness.navigateByUrl('/workspace/overview', Workspace);
+
+      requestCount().flush(response(count));
+      harness.detectChanges();
+
+      expect(shell.unreadCount()).toBeNull();
+    });
+  }
+
+  it('clears the unread count after session loss', async () => {
+    signIn('Employee');
+
+    const harness = await RouterTestingHarness.create();
+    const shell = await harness.navigateByUrl('/workspace/overview', Workspace);
+
+    requestCount().flush(response(9));
+    harness.detectChanges();
+
+    expect(shell.unreadCount()).toBe(9);
+
+    profile.set(null);
+    authenticated.set(false);
+    harness.detectChanges();
+
+    expect(shell.unreadCount()).toBeNull();
+    expect(harness.routeNativeElement!
+      .querySelector('.notification-link')).toBeNull();
+  });
+
+  it('cancels the previous request when the actor changes', async () => {
+    signIn('Employee');
+
+    const harness = await RouterTestingHarness.create();
+    const shell = await harness.navigateByUrl('/workspace/overview', Workspace);
+
+    const previous = requestCount();
+
+    signIn('CEO');
+    harness.detectChanges();
+
+    expect(previous.cancelled).toBe(true);
+    expect(shell.unreadCount()).toBeNull();
+
+    requestCount().flush(response(3));
+    harness.detectChanges();
+
+    expect(shell.unreadCount()).toBe(3);
+  });
+
+  it('refreshes the count after workspace navigation', async () => {
+    signIn('CEO');
+
+    const harness = await RouterTestingHarness.create();
+    const shell = await harness.navigateByUrl('/workspace/overview', Workspace);
+
+    requestCount().flush(response(4));
+    harness.detectChanges();
+
+    await harness.navigateByUrl('/workspace/access-denied', Workspace);
+
+    requestCount().flush(response(2));
+    harness.detectChanges();
+
+    expect(shell.unreadCount()).toBe(2);
   });
 });

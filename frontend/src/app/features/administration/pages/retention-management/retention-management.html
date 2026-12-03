@@ -1,0 +1,277 @@
+<section class="retention-page">
+  <header class="heading">
+    <div>
+      <p class="eyebrow">Privacy governance</p>
+      <h1>Retention management</h1>
+      <p class="muted">
+        Review retention rules and blocked authorization evidence.
+      </p>
+    </div>
+
+    <button type="button" class="secondary"
+      [disabled]="busy()" (click)="load()">
+      Refresh policy
+    </button>
+  </header>
+
+  <div class="notice warning" role="status">
+    <strong>Retention execution is disabled.</strong>
+    No actual deletion or anonymisation can be performed
+    through this screen.
+  </div>
+
+  @if (error()) {
+    <div class="notice error" role="alert">{{ error() }}</div>
+  }
+
+  @if (message()) {
+    <div class="notice" role="status">{{ message() }}</div>
+  }
+
+  @if (busy()) {
+    <p class="muted" role="status">Processing request...</p>
+  }
+
+  @if (authorized()) {
+    <article class="panel">
+      <h2>Current policy</h2>
+
+      <dl class="details">
+        <div>
+          <dt>Policy version</dt>
+          <dd>{{ policy()?.version ?? 'Not configured' }}</dd>
+        </div>
+        <div>
+          <dt>Execution</dt>
+          <dd>Disabled</dd>
+        </div>
+      </dl>
+    </article>
+
+    @if (canPreview()) {
+      <article class="panel">
+        <h2>Retention preview</h2>
+        <p class="muted">
+          Review the current retention configuration.
+          Record eligibility is not available.
+        </p>
+
+        <form (ngSubmit)="requestPreview()" novalidate>
+          <fieldset [disabled]="busy()">
+            <div class="form-grid">
+              <label>
+                Data category *
+                <select name="category"
+                  [(ngModel)]="category"
+                  (ngModelChange)="changePreviewInputs()">
+                  <option value="">Select category</option>
+                  @for (item of categories; track item) {
+                    <option [value]="item">{{ item }}</option>
+                  }
+                </select>
+              </label>
+
+              <label>
+                Maximum records *
+                <input type="number" name="maxRecords"
+                  min="1" max="1000" step="1"
+                  [(ngModel)]="maxRecords"
+                  (ngModelChange)="changePreviewInputs()">
+                <small>Enter a value from 1 to 1,000.</small>
+              </label>
+            </div>
+
+            <button type="submit" class="primary">
+              Generate preview
+            </button>
+          </fieldset>
+        </form>
+      </article>
+
+      @if (preview(); as result) {
+        <article class="panel">
+          <div class="heading">
+            <h2>Preview result</h2>
+            <span class="status">Blocked</span>
+          </div>
+
+          <dl class="details">
+            <div>
+              <dt>Category</dt>
+              <dd>{{ result.dataCategory }}</dd>
+            </div>
+            <div>
+              <dt>Configured action</dt>
+              <dd>{{ result.action }}</dd>
+            </div>
+            <div>
+              <dt>Policy version</dt>
+              <dd>{{ result.policyVersion }}</dd>
+            </div>
+            <div>
+              <dt>Maximum records</dt>
+              <dd>{{ result.maxRecords }}</dd>
+            </div>
+            <div>
+              <dt>Eligible records</dt>
+              <dd>Unknown</dd>
+            </div>
+            <div>
+              <dt>Held records</dt>
+              <dd>Unknown</dd>
+            </div>
+            <div>
+              <dt>Cutoff (UTC)</dt>
+              <dd>{{ result.cutoffUtc ?? 'Not available' }}</dd>
+            </div>
+            <div>
+              <dt>Execution permitted</dt>
+              <dd>No</dd>
+            </div>
+          </dl>
+
+          <div class="notice warning">
+            {{ blockMessage(result.blockReason) }}
+          </div>
+        </article>
+
+        <article class="panel">
+          <h2>Record blocked authorization evidence</h2>
+          <p class="muted">
+            This records an authorization request and its blocked
+            outcome. It does not execute retention.
+          </p>
+
+          <form (ngSubmit)="recordAuthorization()" novalidate>
+            <fieldset [disabled]="busy()">
+              <label>
+                Authorization reason *
+                <textarea name="reason" rows="4"
+                  maxlength="1000" required
+                  [(ngModel)]="reason"></textarea>
+                <small>{{ reason.length }} / 1000</small>
+              </label>
+
+              <label class="confirmation">
+                <input type="checkbox" name="confirmed"
+                  [(ngModel)]="confirmed">
+                I confirm this authorization request and understand
+                that execution remains blocked.
+              </label>
+
+              <button type="submit" class="primary"
+                [disabled]="!confirmed || busy()">
+                Record authorization evidence
+              </button>
+            </fieldset>
+          </form>
+        </article>
+      }
+    } @else {
+      <article class="panel">
+        <h2>Policy configuration required</h2>
+        <p class="muted">
+          Configure an approved processing policy before
+          generating a retention preview.
+        </p>
+      </article>
+    }
+
+    <article class="panel">
+      <h2>Retention run lookup</h2>
+      <p class="muted">
+        Retrieve existing blocked evidence using its exact run ID.
+      </p>
+
+      <form (ngSubmit)="lookupRun()" novalidate>
+        <fieldset [disabled]="busy()">
+          <label>
+            Retention run ID *
+            <input type="text" name="lookupId"
+              maxlength="36"
+              [(ngModel)]="lookupId"
+              (ngModelChange)="run.set(null)">
+          </label>
+
+          <div class="actions">
+            <button type="submit" class="secondary">
+              Find retention run
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </article>
+
+    @if (run(); as evidence) {
+      <article class="panel">
+        <div class="heading">
+          <h2>Retention run evidence</h2>
+          <span class="status">Blocked</span>
+        </div>
+
+        <dl class="details">
+          <div>
+            <dt>Run ID</dt>
+            <dd>{{ evidence.runId }}</dd>
+          </div>
+          <div>
+            <dt>Policy version</dt>
+            <dd>{{ evidence.policyVersion }}</dd>
+          </div>
+          <div>
+            <dt>Category</dt>
+            <dd>{{ evidence.dataCategory }}</dd>
+          </div>
+          <div>
+            <dt>Configured action</dt>
+            <dd>{{ evidence.action }}</dd>
+          </div>
+          <div>
+            <dt>Maximum records</dt>
+            <dd>{{ evidence.maxRecords }}</dd>
+          </div>
+          <div>
+            <dt>Processed records</dt>
+            <dd>{{ evidence.processedCount }}</dd>
+          </div>
+          <div>
+            <dt>Eligible records</dt>
+            <dd>Unknown</dd>
+          </div>
+          <div>
+            <dt>Held records</dt>
+            <dd>Unknown</dd>
+          </div>
+          <div>
+            <dt>Failed records</dt>
+            <dd>{{ evidence.failedCount }}</dd>
+          </div>
+          <div>
+            <dt>Created at (UTC)</dt>
+            <dd>{{ evidence.createdAtUtc }}</dd>
+          </div>
+          <div>
+            <dt>Cutoff (UTC)</dt>
+            <dd>{{ evidence.cutoffUtc }}</dd>
+          </div>
+          <div>
+            <dt>Completed at (UTC)</dt>
+            <dd>{{ evidence.completedAtUtc ?? 'Not available' }}</dd>
+          </div>
+        </dl>
+
+        <div class="notice warning">
+          {{ blockMessage(evidence.resultCode) }}
+          No retention processing was performed.
+        </div>
+      </article>
+    }
+  } @else if (!busy()) {
+    <article class="panel">
+      <h2>Governance access unavailable</h2>
+      <p class="muted">
+        Retention management requires an authorized HR Manager.
+      </p>
+    </article>
+  }
+</section>

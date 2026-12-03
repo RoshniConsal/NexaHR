@@ -1,0 +1,272 @@
+<section class="dashboard" aria-labelledby="dashboard-title">
+  <header class="dashboard-header">
+    <div>
+      <span class="eyebrow">HR360 / Workspace</span>
+      <h1 id="dashboard-title">{{ title() }}</h1>
+      <p>{{ description() }}</p>
+    </div>
+
+    @if (profile()) {
+      <button
+        type="button"
+        (click)="refreshAll()"
+        [disabled]="loading() && pendingLoading()"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path d="M20 11a8 8 0 1 0-2 6"/>
+          <path d="M20 4v7h-7"/>
+        </svg>
+        {{ loading() || pendingLoading() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    }
+  </header>
+
+  @if (!profile()) {
+    <div class="state-panel" role="alert">
+      Dashboard access is unavailable.
+    </div>
+  } @else if (loading()) {
+    <div class="state-panel" role="status">
+      Loading your dashboard...
+    </div>
+  } @else if (error()) {
+    <div class="state-panel error-panel" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="load()">Retry</button>
+    </div>
+  } @else if (data(); as dashboard) {
+    <div class="welcome-panel">
+      <div>
+        <span class="welcome-label">Your workspace</span>
+        <h2>Welcome, {{ profile()?.fullName }}</h2>
+        <p>Here is your latest dashboard overview.</p>
+      </div>
+      <div class="timestamp">
+        <span>Last updated</span>
+        <strong>
+          {{ dashboard.generatedAtUtc | date:'medium' }}
+        </strong>
+      </div>
+    </div>
+
+    @if (dashboard.isPartial) {
+      <div class="integration-notice" role="status">
+        <strong>Partial dashboard data</strong>
+        <p>
+          Some information may be unavailable or delayed.
+        </p>
+
+        @if (dashboard.pendingIntegrations.length > 0) {
+          <p>
+            Pending integrations:
+            {{ dashboard.pendingIntegrations.join(', ') }}
+          </p>
+        }
+      </div>
+    }
+
+    <div class="section-heading">
+      <h2>Overview</h2>
+      <span>Latest available data</span>
+    </div>
+
+    @if (metrics().length === 0) {
+      <div class="state-panel">
+        No dashboard metrics are available.
+      </div>
+    } @else {
+      <div class="metric-grid">
+        @for (metric of metrics(); track metric.key) {
+          <article class="metric">
+            <div class="metric-heading">
+              <div class="metric-icon" aria-hidden="true">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                >
+                  <path d="M4 19V5M4 19h16"/>
+                  <path d="M8 15v-4m4 4V7m4 8v-6"/>
+                </svg>
+              </div>
+
+              @if (metric.status === 'stale') {
+                <span class="status stale">Cached</span>
+              } @else if (metric.status === 'unavailable') {
+                <span class="status unavailable">Unavailable</span>
+              }
+            </div>
+
+            <h3>{{ metric.label }}</h3>
+
+            @if (metric.value === null) {
+              <strong class="metric-value missing">
+                Unavailable
+              </strong>
+            } @else {
+              <strong class="metric-value">
+                {{ metric.value }}
+              </strong>
+            }
+
+            <p>{{ metric.description }}</p>
+
+            @if (metric.status === 'stale') {
+              <small>Cached data may be outdated.</small>
+            }
+          </article>
+        }
+      </div>
+    }
+  } @else {
+    <div class="state-panel" role="status">
+      Preparing your dashboard...
+    </div>
+  }
+
+  @if (profile()) {
+    <section
+      class="pending-panel"
+      aria-labelledby="pending-actions-title"
+    >
+      <div class="section-heading">
+        <div>
+          <h2 id="pending-actions-title">
+            Pending actions
+          </h2>
+          <p class="pending-description">
+            Work requiring your attention.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="pending-refresh"
+          (click)="loadPendingActions()"
+          [disabled]="pendingLoading()"
+        >
+          Refresh actions
+        </button>
+      </div>
+
+      @if (pendingLoading()) {
+        <div class="state-panel" role="status">
+          Loading pending actions...
+        </div>
+      } @else if (pendingError()) {
+        <div class="state-panel error-panel" role="alert">
+          <p>{{ pendingError() }}</p>
+          <button
+            type="button"
+            (click)="loadPendingActions()"
+          >
+            Retry
+          </button>
+        </div>
+      } @else if (pendingData(); as pending) {
+        <div class="pending-summary">
+          <div>
+            <span>
+              {{ pending.isPartial
+                ? 'Known pending actions'
+                : 'Total pending actions' }}
+            </span>
+
+            <strong>
+              {{ totalPendingActions() === null
+                ? 'Unavailable'
+                : totalPendingActions() }}
+            </strong>
+          </div>
+
+          <small>
+            Updated {{ pending.generatedAtUtc | date:'medium' }}
+          </small>
+        </div>
+
+        @if (pending.isPartial) {
+          <div class="integration-notice" role="status">
+            <strong>Partial pending action data</strong>
+            <p>Some action counts may be unavailable.</p>
+
+            @if (pending.pendingIntegrations.length > 0) {
+              <p>
+                Pending integrations:
+                {{ pending.pendingIntegrations.join(', ') }}
+              </p>
+            }
+          </div>
+        }
+
+        @if (pendingActions().length === 0) {
+          <div class="state-panel">
+            No pending action information is available.
+          </div>
+        } @else {
+          <div class="pending-list">
+            @for (action of pendingActions(); track action.key) {
+              <article class="pending-item">
+                <div class="pending-icon" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                  >
+                    <rect
+                      x="5"
+                      y="4"
+                      width="14"
+                      height="17"
+                      rx="2"
+                    />
+                    <path d="M9 4V2h6v2M9 12l2 2 4-4"/>
+                  </svg>
+                </div>
+
+                <div class="pending-content">
+                  <h3>{{ action.label }}</h3>
+                  <p>{{ action.description }}</p>
+
+                  @if (action.status === 'stale') {
+                    <small class="cached-note">
+                      Cached data may be outdated.
+                    </small>
+                  }
+                </div>
+
+                <strong
+                  class="pending-count"
+                  [class.has-work]="
+                    action.count !== null && action.count > 0
+                  "
+                >
+                  {{ action.count === null
+                    ? 'Unavailable'
+                    : action.count }}
+                </strong>
+              </article>
+            }
+          </div>
+        }
+      } @else {
+        <div class="state-panel" role="status">
+          Preparing pending actions...
+        </div>
+      }
+    </section>
+  }
+</section>
