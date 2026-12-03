@@ -53,7 +53,7 @@ h2 {
 
 .notice {
   font-size: .875rem;
-  background: var(--hr-bg, #f4f7fb);
+  background: var(--hr-background, #f4f7fb);
 }
 
 .table-wrap {
@@ -75,7 +75,7 @@ th, td {
 }
 
 th {
-  background: var(--hr-bg, #f4f7fb);
+  background: var(--hr-background, #f4f7fb);
   color: var(--hr-muted, #526579);
 }
 
@@ -188,7 +188,7 @@ button:focus-visible {
   padding: 1rem;
   border: 1px solid var(--hr-border, #dbe3ec);
   border-radius: 12px;
-  background: var(--hr-bg, #f4f7fb);
+  background: var(--hr-background, #f4f7fb);
 }
 
 .detail-header {
@@ -244,4 +244,35 @@ button:focus-visible {
 
 .export-status p {
   margin: .3rem 0;
+}
+
+
+/* Keep audit table overflow inside its own panel. */
+.audit-page {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.panel,
+.table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.table-wrap {
+  overscroll-behavior-x: contain;
+}
+
+table {
+  min-width: 680px;
+}
+
+@media (max-width: 640px) {
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions button {
+    flex: 1;
+    min-height: 44px;
+  }
 }

@@ -164,7 +164,7 @@ export class Notifications {
 
     const type = this.typeFilter.trim();
 
-    if (type.length > 100) {
+    if (type.length > 50) {
       this.error.set(
         'Notification type is too long.',
       );

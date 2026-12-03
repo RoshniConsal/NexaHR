@@ -1,3 +1,5 @@
+import { ACCESS_WORKSPACE_ROUTES } from '../../features/access/access-workspace.routes';
+import { ADMINISTRATION_ROUTES } from '../../features/administration/administration.routes';
 import { RECRUITMENT_ROUTES } from '../../features/recruitment/recruitment.routes';
 import { Routes } from '@angular/router';
 import { APP_ROLES } from '../auth/auth.models';
@@ -7,7 +9,7 @@ export const WORKSPACE_ROUTES: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'overview',
+    redirectTo: 'dashboard',
   },
   {
     path: 'overview',
@@ -22,6 +24,8 @@ export const WORKSPACE_ROUTES: Routes = [
   // Register member feature routes above the wildcard.
 
   ...RECRUITMENT_ROUTES,
+  ...ACCESS_WORKSPACE_ROUTES,
+  ...ADMINISTRATION_ROUTES,
 
   {
     path: '**',

@@ -227,7 +227,7 @@ describe('Notifications', () => {
   it('rejects an oversized type filter', () => {
     api.getNotifications.mockClear();
 
-    component.typeFilter = 'x'.repeat(101);
+    component.typeFilter = 'x'.repeat(51);
     component.load();
 
     expect(api.getNotifications).not.toHaveBeenCalled();

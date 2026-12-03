@@ -74,6 +74,10 @@
           }
         </div>
 
+        <div class="recovery-link">
+          <a routerLink="/forgot-password">Forgot password?</a>
+        </div>
+
         @if (error()) {
           <div class="error-banner" role="alert">{{ error() }}</div>
         }
@@ -83,6 +87,18 @@
           <span aria-hidden="true">&rarr;</span>
         </button>
       </form>
+
+      <nav class="access-links" aria-label="Account access">
+        <p>New candidate?</p>
+        <a class="candidate-signup"
+           routerLink="/candidate-signup">
+          Candidate Sign Up
+        </a>
+        <a class="verification-link"
+           routerLink="/resend-verification">
+          Resend verification email
+        </a>
+      </nav>
 
       <p class="access-note">
         One account. Your own personalised workspace.

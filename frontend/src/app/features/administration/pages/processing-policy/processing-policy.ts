@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import {
   Component,
   DestroyRef,
@@ -35,7 +36,7 @@ import {
 @Component({
   selector: 'app-processing-policy',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './processing-policy.html',
   styleUrl: './processing-policy.scss',
 })

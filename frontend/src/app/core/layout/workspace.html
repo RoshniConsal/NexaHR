@@ -70,8 +70,42 @@
         <strong>{{ pageTitle() }}</strong>
       </div>
 
-      @if (auth.profile()) {
-        <span class="role">{{ displayRole() }}</span>
+      @if (auth.profile() && auth.isAuthenticated()) {
+        <div class="header-actions">
+          <span class="role">{{ displayRole() }}</span>
+
+          <a class="header-action notification-link"
+             routerLink="/workspace/notifications"
+             routerLinkActive="header-active"
+             ariaCurrentWhenActive="page"
+             [attr.aria-label]="unreadCount() === null
+               ? 'Notifications'
+               : 'Notifications, ' + unreadCount() + ' unread'"
+             title="Notifications">
+            <svg width="21" height="21" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor"
+                 stroke-width="1.7" stroke-linecap="round"
+                 stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+              <path d="M10 21h4"/>
+            </svg>
+
+            @if (unreadCount() !== null && unreadCount()! > 0) {
+              <span class="unread-badge" aria-hidden="true">
+                {{ unreadCount()! > 99 ? '99+' : unreadCount() }}
+              </span>
+            }
+          </a>
+
+          <a class="header-action profile-link"
+             routerLink="/workspace/profile"
+             routerLinkActive="header-active"
+             ariaCurrentWhenActive="page"
+             aria-label="My Profile"
+             title="My Profile">
+            <span aria-hidden="true">{{ initials() }}</span>
+          </a>
+        </div>
       }
     </header>
 

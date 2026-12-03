@@ -74,3 +74,60 @@ describe('HR360 sign-in and route protection', () => {
     expect(TestBed.inject(Router).url).toBe('/login');
   });
 });
+
+
+describe('HR360 login access navigation', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+  });
+
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    sessionStorage.clear();
+  });
+
+  const links = [
+    ['/candidate-signup', 'Candidate Sign Up'],
+    ['/forgot-password', 'Forgot password?'],
+    ['/resend-verification', 'Resend verification email'],
+  ] as const;
+
+  for (const [path, label] of links) {
+    it(`shows the ${label} link`, async () => {
+      const harness = await RouterTestingHarness.create();
+
+      await harness.navigateByUrl('/login', Login);
+
+      const link = harness.routeNativeElement
+        ?.querySelector(`a[href="${path}"]`);
+
+      expect(link).not.toBeNull();
+      expect(link?.textContent?.trim()).toBe(label);
+    });
+
+    it(`opens ${path} without authentication`, async () => {
+      const harness = await RouterTestingHarness.create();
+
+      await harness.navigateByUrl('/login', Login);
+
+      await harness.navigateByUrl(path);
+
+      expect(TestBed.inject(Router).url).toBe(path);
+
+      expect(
+        TestBed.inject(AuthService).isAuthenticated()
+      ).toBe(false);
+
+      TestBed.inject(HttpTestingController)
+        .expectNone('/api/v1/auth/login');
+    });
+  }
+});

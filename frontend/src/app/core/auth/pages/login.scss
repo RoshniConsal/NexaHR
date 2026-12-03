@@ -58,3 +58,53 @@ footer { font-size: 11px; color: var(--hr-muted); text-align: center; }
   .form-panel { padding: 24px; min-height: calc(100dvh - 82px); }
   .login-card { padding: 28px 0; }
 }
+
+
+.recovery-link {
+  text-align: right;
+  margin: -8px 0 20px;
+}
+
+.recovery-link a, .access-links a {
+  color: var(--hr-primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.access-links {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hr-border);
+}
+
+.access-links p {
+  margin: 0;
+  color: var(--hr-muted);
+  font-size: 13px;
+}
+
+.candidate-signup {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid var(--hr-primary);
+  border-radius: 9px;
+  text-decoration: none;
+}
+
+.candidate-signup:hover {
+  background: var(--hr-background);
+}
+
+.recovery-link a:focus-visible,
+.access-links a:focus-visible {
+  outline: 2px solid var(--hr-primary);
+  outline-offset: 3px;
+}
+
+.verification-link {
+  padding: 6px;
+}

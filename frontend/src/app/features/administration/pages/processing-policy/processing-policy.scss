@@ -135,3 +135,45 @@ button {
   .heading > button { width: 100%; }
   .actions > button { flex: 1; }
 }
+
+
+.governance-navigation {
+  display: grid;
+  gap: .8rem;
+}
+
+.governance-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.governance-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .65rem 1rem;
+  border: 1px solid var(--hr-primary);
+  border-radius: 8px;
+  color: var(--hr-primary);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.governance-links a:hover {
+  background: var(--hr-background);
+}
+
+.governance-links a:focus-visible {
+  outline: 2px solid var(--hr-primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .governance-links {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

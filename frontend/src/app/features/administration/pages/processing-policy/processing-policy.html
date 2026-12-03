@@ -67,6 +67,30 @@
         </p>
       </article>
     } @else if (!editing()) {
+
+      @if (canEdit() && !saving() && !refreshRequired()) {
+        <nav class="panel governance-navigation"
+             aria-label="Privacy governance tools">
+
+          <h2>Governance tools</h2>
+
+          <p class="muted">
+            Review retention evidence and manage legal holds.
+            Real data processing remains disabled.
+          </p>
+
+          <div class="governance-links">
+            <a routerLink="/workspace/administration/retention-management">
+              Retention Management
+            </a>
+
+            <a routerLink="/workspace/administration/legal-holds">
+              Legal Holds
+            </a>
+          </div>
+        </nav>
+      }
+
       @if (policy.isConfigured) {
         <article class="panel">
           <h2>Retention configuration</h2>

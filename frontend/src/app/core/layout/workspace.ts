@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, finalize } from 'rxjs';
 import { NavigationEnd } from '@angular/router';
@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { accountInitials, navigationForRole, roleLabel } from './workspace-navigation';
 import { AuthService } from '../auth/auth.service';
 import { BRAND } from '../config/brand';
+import { NotificationApiService } from '../../features/access/services/notification-api.service';
 
 @Component({
   selector: 'app-workspace',
@@ -19,6 +20,10 @@ export class Workspace {
   readonly busy = signal(false);
   readonly error = signal('');
   private readonly router = inject(Router);
+
+  private readonly notificationApi = inject(NotificationApiService);
+
+  readonly unreadCount = signal<number | null>(null);
 
   readonly mobileOpen = signal(false);
   readonly currentUrl = signal(this.router.url);
@@ -54,6 +59,56 @@ export class Workspace {
   });
 
   constructor() {
+    effect((onCleanup) => {
+      const actor = this.auth.profile();
+      const authenticated = this.auth.isAuthenticated();
+
+      // Refresh after workspace navigation.
+      this.currentUrl();
+
+      this.unreadCount.set(null);
+
+      if (!actor || !authenticated ||
+          !actor.isActive || !actor.emailConfirmed) {
+        return;
+      }
+
+      let cancelled = false;
+
+      const request = this.notificationApi.getNotifications({
+        unreadOnly: true,
+        page: 1,
+        pageSize: 1,
+      }).subscribe({
+        next: (response) => {
+          if (cancelled ||
+              this.auth.profile() !== actor ||
+              !this.auth.isAuthenticated()) {
+            return;
+          }
+
+          const count = response?.unreadCount;
+
+          this.unreadCount.set(
+            Number.isSafeInteger(count) && count >= 0
+              ? count
+              : null,
+          );
+        },
+        error: () => {
+          if (!cancelled && this.auth.profile() === actor) {
+            this.unreadCount.set(null);
+          }
+        },
+      });
+
+      onCleanup(() => {
+        cancelled = true;
+        request.unsubscribe();
+      });
+    });
+
+
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),

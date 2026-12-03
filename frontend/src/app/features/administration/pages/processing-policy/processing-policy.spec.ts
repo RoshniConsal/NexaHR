@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -75,6 +76,7 @@ describe('ProcessingPolicy', () => {
     await TestBed.configureTestingModule({
       imports: [ProcessingPolicy],
       providers: [
+        provideRouter([]),
         { provide: AuthService, useValue: { profile } },
         { provide: PrivacyApiService, useValue: api },
       ],
@@ -86,6 +88,132 @@ describe('ProcessingPolicy', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+
+  describe('Governance navigation permissions', () => {
+    function links(fixture: ReturnType<typeof create>) {
+      return Array.from(
+        (fixture.nativeElement as HTMLElement)
+          .querySelectorAll<HTMLAnchorElement>(
+            '.governance-navigation a'
+          )
+      ).map(link => link.getAttribute('href'));
+    }
+
+    it('shows both links for authorized HR', () => {
+      expect(links(create())).toEqual([
+        '/workspace/administration/retention-management',
+        '/workspace/administration/legal-holds',
+      ]);
+    });
+
+    it('hides links for ordinary HR', () => {
+      api.getProcessingPolicy.mockReturnValue(of({
+        ...policy,
+        isRestricted: true,
+      }));
+
+      expect(links(create())).toEqual([]);
+    });
+
+    it.each([
+      'CEO', 'Employee', 'Candidate',
+    ] as const)('hides governance links for %s', role => {
+      profile.set({ ...hr, role });
+
+      api.getProcessingPolicy.mockReturnValue(of({
+        ...policy,
+        isRestricted: true,
+      }));
+
+      expect(links(create())).toEqual([]);
+    });
+
+    it('rejects unexpected unrestricted CEO access', () => {
+      profile.set({ ...hr, role: 'CEO' });
+      expect(links(create())).toEqual([]);
+    });
+
+    it('hides links for anonymous users', () => {
+      profile.set(null);
+      expect(links(create())).toEqual([]);
+    });
+
+    it('hides links for inactive accounts', () => {
+      profile.set({ ...hr, isActive: false });
+      expect(links(create())).toEqual([]);
+    });
+
+    it('hides links for unverified accounts', () => {
+      profile.set({ ...hr, emailConfirmed: false });
+      expect(links(create())).toEqual([]);
+    });
+
+    it('hides links while permission is loading', () => {
+      const pending = new Subject<ProcessingPolicyResponse>();
+
+      api.getProcessingPolicy.mockReturnValue(pending);
+
+      const fixture = create();
+
+      expect(links(fixture)).toEqual([]);
+
+      pending.next(policy);
+      pending.complete();
+      fixture.detectChanges();
+
+      expect(links(fixture)).toHaveLength(2);
+    });
+
+    it('hides links when permission retrieval fails', () => {
+      api.getProcessingPolicy.mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 403 })),
+      );
+
+      expect(links(create())).toEqual([]);
+    });
+
+    it('removes governance links after logout', () => {
+      const fixture = create();
+
+      expect(links(fixture)).toHaveLength(2);
+
+      profile.set(null);
+      fixture.detectChanges();
+
+      expect(links(fixture)).toEqual([]);
+    });
+
+    it('removes governance links after permission refresh', () => {
+      const fixture = create();
+
+      expect(links(fixture)).toHaveLength(2);
+
+      api.getProcessingPolicy.mockReturnValue(of({
+        ...policy,
+        isRestricted: true,
+      }));
+
+      fixture.componentInstance.load();
+      fixture.detectChanges();
+
+      expect(links(fixture)).toEqual([]);
+    });
+
+    it('hides governance links during policy editing', () => {
+      const fixture = create();
+
+      fixture.componentInstance.beginEdit();
+      fixture.detectChanges();
+
+      expect(links(fixture)).toEqual([]);
+
+      fixture.componentInstance.cancel();
+      fixture.detectChanges();
+
+      expect(links(fixture)).toHaveLength(2);
+    });
+  });
 
   function prepare(component: ProcessingPolicy): void {
     component.beginEdit();
