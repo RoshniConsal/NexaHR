@@ -216,6 +216,13 @@ dd,
   gap: 12px;
 }
 
+.cv-actions > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .cv-preview-heading {
   justify-content: space-between;
 }
@@ -241,6 +248,7 @@ dd,
 }
 
 @media (max-width: 600px) {
+  .cv-actions > a,
   .cv-actions > button {
     flex: 1 1 100%;
   }
