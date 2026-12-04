@@ -105,19 +105,17 @@ export class JiraTasksPage {
         };
       }
 
-      const run = data.latestSyncRun;
-
       if (
-        run?.scope !== 'Employee' ||
-        !validVersion(run.configurationVersion) ||
-        !validVersion(run.mappingVersion)
+        this.role() !== 'Employee' ||
+        !validVersion(data.configurationVersion) ||
+        !validVersion(data.mappingVersion)
       ) return null;
 
       return {
         scope: 'Employee',
         expectedConfigurationVersion:
-          run.configurationVersion,
-        expectedMappingVersion: run.mappingVersion,
+          data.configurationVersion,
+        expectedMappingVersion: data.mappingVersion,
       };
     });
 
