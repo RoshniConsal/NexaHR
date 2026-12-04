@@ -19,4 +19,6 @@ public sealed record JiraTasksResponse(
     bool IsStale,
     DateTime? LastSuccessfulSyncAtUtc,
     JiraSyncRunDto? LatestSyncRun,
-    JiraSyncRunDto? RequestedSyncRun);
+    JiraSyncRunDto? RequestedSyncRun,
+    long? ConfigurationVersion = null,
+    long? MappingVersion = null);

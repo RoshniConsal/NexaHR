@@ -135,4 +135,6 @@ export interface JiraTasksResponse {
   lastSuccessfulSyncAtUtc: string | null;
   latestSyncRun: JiraSyncRun | null;
   requestedSyncRun: JiraSyncRun | null;
+  configurationVersion: number | null;
+  mappingVersion: number | null;
 }
