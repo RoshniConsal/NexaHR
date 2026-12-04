@@ -1,0 +1,61 @@
+<a class="back" [routerLink]="listPath">Back to interviews</a>
+<header class="page-header">
+  <div>
+    <h1>Schedule interview</h1>
+    <p>Set up an interview for a recruitment application.</p>
+  </div>
+</header>
+
+@let context = view();
+@switch (context.state) {
+  @case ('loading') {
+    <p class="panel" role="status">Loading application and interview rounds…</p>
+  }
+  @case ('error') {
+    <div class="panel">
+      <p class="error" role="alert">{{ context.message }}</p>
+      <button type="button" (click)="reload()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    <section class="panel" aria-labelledby="application-heading">
+      <h2 id="application-heading">{{ context.application.jobTitle }}</h2>
+      <dl class="detail-grid">
+        <div><dt>Department</dt><dd>{{ context.application.departmentName }}</dd></div>
+        @if (context.application.candidateName; as candidate) {
+          <div><dt>Candidate</dt><dd>{{ candidate }}</dd></div>
+        }
+        <div><dt>Application stage</dt><dd>{{ context.application.stage }}</dd></div>
+      </dl>
+    </section>
+    @if (eligible(context.application)) {
+      <section class="panel workflow" aria-labelledby="schedule-heading">
+        <h2 id="schedule-heading">Interview round</h2>
+        <p class="scope">Choose a positive whole round number that has not been used for this application.</p>
+        @if (context.usedRounds.length) {
+          <p class="scope">Recorded rounds: {{ context.usedRounds.join(', ') }}</p>
+        } @else {
+          <p class="scope">No interview rounds are recorded for this application.</p>
+        }
+        @if (failure(); as problem) {
+          <p class="error" role="alert">{{ problem.message }}</p>
+          @if (problem.conflict) {
+            <button type="button" (click)="reload()">Reload latest application</button>
+          }
+        }
+        @if (saved()) {
+          <p class="success" role="status">Interview scheduled.</p>
+        }
+        <app-interview-schedule-form [usedRounds]="context.usedRounds" [submitting]="submitting()"
+          [blocked]="saved() || failure()?.conflict === true" (submitSchedule)="schedule($event)" />
+      </section>
+    } @else {
+      <div class="panel workflow">
+        <p role="status">{{ context.application.rowVersion
+          ? 'Scheduling is available when the application is Shortlisted or in Interview.'
+          : 'The current application version is unavailable. Reload the application before scheduling.' }}</p>
+        <div class="actions"><button type="button" (click)="reload()">Reload latest application</button></div>
+      </div>
+    }
+  }
+}

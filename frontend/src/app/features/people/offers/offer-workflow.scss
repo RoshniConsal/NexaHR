@@ -1,0 +1,25 @@
+.workflow fieldset {
+  border: 0;
+  min-inline-size: 0;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.workflow legend { font-weight: 600; padding: 0; }
+.workflow .editor { display: grid; gap: 6px; margin-top: 14px; }
+.workflow label.editor { font-weight: 600; }
+
+.workflow textarea, .workflow input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--hr-border);
+  border-radius: 8px;
+  background: var(--hr-surface);
+  color: var(--hr-text);
+}
+
+.workflow textarea { resize: vertical; font-weight: 400; }
+.workflow .confirmation { margin-top: 16px; }
+.workflow .danger { color: var(--hr-danger); }
+.success { color: var(--hr-success); margin-bottom: 12px; }

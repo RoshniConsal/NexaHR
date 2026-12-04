@@ -1,0 +1,24 @@
+<section class="panel section" aria-label="Policy acknowledgement" [attr.aria-busy]="busy()">
+  @if (!reviewing()) {
+    <button type="button" class="primary" #trigger (click)="review()">
+      {{ replay() ? 'Review onboarding acknowledgement' : 'Review acknowledgement' }}
+    </button>
+  } @else {
+    <h3 #heading tabindex="-1">Confirm acknowledgement of version {{ version().version }}</h3>
+    @if (replay()) {
+      <p class="detail">This version is already acknowledged. Confirm to ask the backend to reconcile the matching onboarding task.</p>
+    }
+    <fieldset class="acknowledgement-form" [disabled]="busy() || reloadRequired()">
+      <label class="check"><input type="checkbox" [formControl]="confirmed" /> I confirm that I have read this exact policy version.</label>
+      <div class="actions">
+        <button type="button" class="primary" (click)="submit()">{{ busy() ? 'Submitting…' : 'Confirm acknowledgement' }}</button>
+        <button type="button" (click)="cancel()">Cancel review</button>
+      </div>
+    </fieldset>
+    @if (busy()) { <p class="detail" role="status">Submitting acknowledgement…</p> }
+    @if (error()) { <p class="error detail" role="alert" tabindex="-1" #feedback>{{ error() }}</p> }
+    @if (reloadRequired()) {
+      <button type="button" (click)="reopen.emit()">Reopen exact version</button>
+    }
+  }
+</section>

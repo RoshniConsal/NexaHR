@@ -1,0 +1,114 @@
+<a routerLink="..">Back to People</a>
+<h1>Onboarding</h1>
+<p #completionStatus tabindex="-1" role="status" [class.section]="completionMessage()">{{ completionMessage() }}</p>
+<p class="muted">Review onboarding checklists and track progress.</p>
+
+@if (self(); as own) {
+  @switch (own.state) {
+    @case ('loading') { <p class="section" role="status">Finding your employee record…</p> }
+    @case ('error') { <p class="section error" role="alert">{{ own.message }}</p> }
+    @case ('ready') {
+      @if (own.data; as employee) {
+        <a class="section link" [routerLink]="['/workspace/people/employees', employee.id, 'onboarding']">My onboarding checklist</a>
+      } @else {
+        <p class="section">No active employee record is available for your account.</p>
+      }
+    }
+  }
+}
+<form class="panel section" [formGroup]="filters" (ngSubmit)="apply()" aria-label="Task filters">
+  <h2>Task filters</h2>
+  @if (role() === 'HRManager') {
+    <div class="actions section">
+      <label>Find an employee by name
+        <input type="search" [formControl]="employeeSearch" maxlength="200" />
+      </label>
+      <button type="button" (click)="searchEmployees()">Find employees</button>
+    </div>
+    @let lookup = employeeOptions();
+    @if (lookup?.state === 'loading') { <p class="muted" role="status">Loading employees…</p> }
+    @if (lookup?.state === 'error') { <p class="error" role="alert">{{ lookup?.message }}</p> }
+    @if (lookup?.state === 'ready') {
+      @if (lookup.data.totalCount === 0) { <p class="muted">No employees found.</p> }
+      @if (lookup.data.totalCount > lookup.data.items.length) {
+        <p class="muted">Showing the first {{ lookup.data.items.length }} results. Refine the name to find another employee.</p>
+      }
+    }
+  }
+  <div class="facts section">
+    @if (role() === 'HRManager') {
+      <label>Employee
+        <select formControlName="employeeId">
+          <option value="">All employees</option>
+          @if (employeeOptions(); as options) {
+            @if (options.state === 'ready') {
+              @for (employee of options.data.items; track employee.id) {
+                <option [value]="employee.id">{{ employee.fullName }} · {{ employee.department }}</option>
+              }
+            }
+          }
+        </select>
+      </label>
+      <label>Department
+        <select formControlName="departmentId">
+          <option value="">All departments</option>
+          @if (departments(); as options) {
+            @if (options.state === 'ready') {
+              @for (department of options.data; track department.departmentId) {
+                <option [value]="department.departmentId">{{ department.name }}{{ department.isArchived ? ' (archived)' : '' }}</option>
+              }
+            }
+          }
+        </select>
+      </label>
+    }
+    <label>Task status
+      <select formControlName="status">
+        <option value="">All statuses</option><option value="Pending">Pending</option><option value="Completed">Completed</option>
+      </select>
+    </label>
+    <label>Owner
+      <select formControlName="ownerRole">
+        <option value="">All owners</option><option value="Employee">Employee</option><option value="HRManager">HR</option>
+      </select>
+    </label>
+    <label>Tasks per page
+      <select formControlName="pageSize">
+        <option [ngValue]="10">10</option><option [ngValue]="20">20</option><option [ngValue]="50">50</option>
+      </select>
+    </label>
+  </div>
+  @if (departments(); as options) {
+    @if (options.state === 'loading') { <p class="muted" role="status">Loading departments…</p> }
+    @if (options.state === 'error') { <p class="error" role="alert">Department options could not be loaded. Use Refresh to try again.</p> }
+  }
+  <div class="actions section">
+    <button type="submit" class="primary">Apply filters</button>
+    <button type="button" (click)="reset()">Clear filters</button>
+    <button type="button" (click)="reload()">Refresh</button>
+  </div>
+</form>
+
+@let result = view();
+<section class="section" aria-label="Onboarding results" [attr.aria-busy]="!result || result.state === 'loading'">
+  @if (!result || result.state === 'loading') { <p class="panel" role="status">Loading onboarding…</p> }
+  @if (result?.state === 'error') {
+    <div class="panel"><p class="error" role="alert">{{ result?.message }}</p>
+      <button type="button" (click)="reload()">Try again</button></div>
+  }
+  @if (result?.state === 'ready' && (role() === 'HRManager' || role() === 'Employee')) {
+    @let page = result.data;
+    <app-onboarding-progress [progress]="page.progress" />
+    <p class="muted section">Overall progress covers the selected employees and department across all task statuses and owners.</p>
+    <h2 class="section">Tasks</h2>
+    <p role="status">{{ page.totalCount }} matching tasks · {{ page.items.length }} on this page</p>
+    <app-onboarding-tasks [tasks]="page.items" [hr]="role() === 'HRManager'"
+      [showEmployeeLinks]="role() === 'HRManager'" [employeeNames]="names()" (completed)="onCompleted($event, completionStatus, page)"
+      (reloadRequested)="reload()" />
+    <nav class="actions section" aria-label="Task pages">
+      <button type="button" [disabled]="page.page <= 1" (click)="goToPage(page.page - 1)">Previous</button>
+      <span>Page {{ page.page }}</span>
+      <button type="button" [disabled]="page.page * page.pageSize >= page.totalCount" (click)="goToPage(page.page + 1)">Next</button>
+    </nav>
+  }
+</section>

@@ -1,0 +1,89 @@
+<a class="back" routerLink="/workspace/people">Back to People</a>
+<h1>Verify work email</h1>
+<p class="intro">Verify the work address for the candidate’s accepted offer before activation.</p>
+
+@if (loading()) {
+  <p class="panel" role="status">Loading application and accepted offer…</p>
+}
+@if (failure(); as error) {
+  <div class="panel state">
+    <p class="error" role="alert">{{ error.message }}</p>
+    @if (error.conflict || !context()) {
+      <button type="button" [disabled]="submitting()" (click)="reload()">Reload current data</button>
+    }
+  </div>
+}
+@if (context(); as current) {
+  <section class="panel" aria-labelledby="application-heading">
+    <h2 id="application-heading">{{ current.offer?.position || current.application.jobTitle }}</h2>
+    <dl class="facts">
+      @if (current.application.candidateName; as candidate) {
+        <div><dt>Candidate</dt><dd>{{ candidate }}</dd></div>
+      }
+      <div><dt>Application status</dt><dd>{{ current.application.stage }}</dd></div>
+      @if (current.offer; as offer) {
+        <div><dt>Accepted offer version</dt><dd>{{ offer.version }}</dd></div>
+        <div><dt>Proposed joining date</dt><dd>{{ joiningDate(offer.proposedJoiningDate) }}</dd></div>
+      }
+    </dl>
+    @if (current.blocker && !activationSucceeded()) {
+      <p class="error" role="alert">{{ current.blocker }}</p>
+      @if (!failure()?.conflict) {
+        <button type="button" [disabled]="submitting()" (click)="reload()">Reload current data</button>
+      }
+    }
+  </section>
+
+  @if (!current.blocker && !activationSucceeded()) {
+    <section class="panel section" aria-labelledby="verification-heading">
+      <h2 id="verification-heading">Work-email verification</h2>
+      @if (notice()) {
+        <p class="notice" role="status">{{ notice() }}</p>
+      }
+      @if (verification(); as selected) {
+        <div class="status" [class.confirmed]="selected.record.status === 'Confirmed'">{{ selected.record.status }}</div>
+        <dl class="facts">
+          <div><dt>Requested</dt><dd><time [attr.datetime]="selected.record.createdAtUtc">{{ timestamp(selected.record.createdAtUtc) }}</time></dd></div>
+          <div><dt>Confirmation deadline</dt><dd><time [attr.datetime]="selected.record.expiresAtUtc">{{ timestamp(selected.record.expiresAtUtc) }}</time></dd></div>
+          @if (selected.record.confirmedAtUtc; as confirmedAt) {
+            <div><dt>Confirmed</dt><dd><time [attr.datetime]="confirmedAt">{{ timestamp(confirmedAt) }}</time></dd></div>
+          }
+        </dl>
+        <p class="muted">Times are shown in Asia/Colombo.</p>
+      } @else {
+        <p class="muted">No verification status has been checked for this work email.</p>
+      }
+      <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="submitting()" novalidate>
+        <fieldset [disabled]="activationLocked() || submitting() || failure()?.conflict">
+          <legend>Verification request</legend>
+          <label class="field">Work email
+            <input type="email" formControlName="workEmail" autocomplete="off" maxlength="256" required
+              [attr.aria-describedby]="validation() ? 'verification-validation' : null">
+          </label>
+          <p class="muted">Check / renew refreshes the application and offer first. It may create or renew a verification if there is no reusable record.</p>
+          @if (action(); as selectedAction) {
+            <p class="section-note">{{ selectedAction === 'request'
+              ? 'Confirm that this is the intended recipient’s work address.'
+              : 'Confirm that you want to check or renew verification for this address.' }}</p>
+            <label class="check"><input type="checkbox" formControlName="confirmed" required> I confirm this verification action.</label>
+            <div class="actions">
+              <button type="submit" class="primary">{{ submitting() ? 'Working…' : selectedAction === 'request' ? 'Confirm request' : 'Confirm check / renew' }}</button>
+            </div>
+          } @else {
+            <div class="actions">
+              <button type="button" class="primary" (click)="choose('request')">Request verification</button>
+              <button type="button" (click)="choose('check')">Check / renew verification</button>
+            </div>
+          }
+          @if (validation()) {
+            <p class="error section-note" id="verification-validation" role="alert">{{ validation() }}</p>
+          }
+        </fieldset>
+      </form>
+    </section>
+  }
+}
+
+<app-employee-activation-form [verified]="confirmedVerification()"
+  (verificationLocked)="activationLocked.set($event)" (refreshRequested)="reload()"
+  (activated)="activationSucceeded.set(true); reload()" />
