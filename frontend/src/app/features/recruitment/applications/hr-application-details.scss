@@ -233,15 +233,6 @@ dd,
   min-width: 0;
 }
 
-.cv-preview-frame {
-  display: block;
-  width: 100%;
-  height: clamp(320px, 65vh, 720px);
-  border: 1px solid var(--hr-border);
-  border-radius: 8px;
-  background: var(--hr-background);
-}
-
 .cv-error {
   color: var(--hr-danger);
   overflow-wrap: anywhere;
@@ -251,10 +242,6 @@ dd,
   .cv-actions > a,
   .cv-actions > button {
     flex: 1 1 100%;
-  }
-
-  .cv-preview-frame {
-    height: 420px;
   }
 }
 

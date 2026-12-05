@@ -1,0 +1,42 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.page-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+button {
+  padding: 8px 12px;
+  border: 1px solid var(--hr-border);
+  border-radius: 8px;
+  background: var(--hr-surface);
+  color: var(--hr-text);
+  font: inherit;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+.page-container {
+  max-height: 70vh;
+  overflow: auto;
+}
+
+canvas:not([hidden]) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  background: white;
+}
+
+.error {
+  color: var(--hr-danger);
+}

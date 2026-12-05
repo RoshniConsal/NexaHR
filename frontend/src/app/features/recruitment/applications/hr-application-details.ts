@@ -10,7 +10,7 @@ import {
   validApplicationRowVersion,
 } from './hr-stage-transition.rules';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { PdfPreview } from '../../../shared/components/pdf-preview/pdf-preview';
 import { finalize } from 'rxjs';
 
 import { CvDocumentService } from '../cv-documents/cv-document.service';
@@ -34,7 +34,7 @@ import { applicationStageLabel, applicationStageTone } from './application-stage
 @Component({
   selector: 'app-hr-application-details',
   standalone: true,
-  imports: [DatePipe, RouterLink, FormsModule],
+  imports: [DatePipe, RouterLink, FormsModule, PdfPreview],
   templateUrl: './hr-application-details.html',
   styleUrl: './hr-application-details.scss',
 })
@@ -43,7 +43,6 @@ export class HrApplicationDetails implements OnInit, OnDestroy {
   private readonly service = inject(ApplicationService);
   private readonly route = inject(ActivatedRoute);
   private readonly cvService = inject(CvDocumentService);
-  private readonly sanitizer = inject(DomSanitizer);
 
   private transitionRequest?: Subscription;
 
@@ -56,13 +55,12 @@ export class HrApplicationDetails implements OnInit, OnDestroy {
   readonly reloadRequired = signal(false);
 
   private contentRequest?: Subscription;
-  private previewObjectUrl: string | null = null;
   private readonly downloadUrls = new Map<string, number>();
 
   readonly contentLoading = signal(false);
   readonly contentError = signal('');
   readonly contentMessage = signal('');
-  readonly previewUrl = signal<SafeResourceUrl | null>(null);
+  readonly previewPdf = signal<Blob | null>(null);
 
   private readonly initialUserId = this.auth.profile()?.userId;
 
@@ -225,12 +223,7 @@ export class HrApplicationDetails implements OnInit, OnDestroy {
   }
 
   closePreview(): void {
-    this.previewUrl.set(null);
-
-    if (this.previewObjectUrl) {
-      URL.revokeObjectURL(this.previewObjectUrl);
-      this.previewObjectUrl = null;
-    }
+    this.previewPdf.set(null);
   }
 
   private releaseDownloads(): void {
@@ -318,11 +311,7 @@ export class HrApplicationDetails implements OnInit, OnDestroy {
 
           try {
             if (disposition === 'inline' && isPdf) {
-              this.previewObjectUrl = URL.createObjectURL(blob);
-
-              this.previewUrl.set(
-                this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl),
-              );
+              this.previewPdf.set(blob);
             } else {
               this.saveDownload(blob, documentId, isPdf ? '.pdf' : '.docx');
 

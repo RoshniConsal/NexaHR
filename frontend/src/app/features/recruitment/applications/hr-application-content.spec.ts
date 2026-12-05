@@ -187,7 +187,7 @@ describe('HR submitted CV security', () => {
     expect(getContent).toHaveBeenCalledWith(CV_ID, 'inline');
     expect(getCvDetails).not.toHaveBeenCalled();
     expect(listCv).not.toHaveBeenCalled();
-    expect(component.previewUrl()).not.toBeNull();
+    expect(component.previewPdf()).not.toBeNull();
   });
 
   it('does not automatically retrieve CV content', () => {
@@ -196,29 +196,26 @@ describe('HR submitted CV security', () => {
     expect(getContent).not.toHaveBeenCalled();
   });
 
-  it('renders a sandboxed private PDF iframe', () => {
+  it('hands off private PDF data to the shared canvas preview', () => {
     start();
 
     component.openSubmittedCv();
     fixture.detectChanges();
 
-    const frame = fixture.nativeElement.querySelector(
-      'iframe.cv-preview-frame',
-    ) as HTMLIFrameElement;
-
-    expect(frame).not.toBeNull();
-    expect(frame.hasAttribute('sandbox')).toBe(true);
-    expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer');
+    expect(fixture.nativeElement.querySelector('app-pdf-preview canvas')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('iframe')).toBeNull();
+    expect(component.previewPdf()?.type).toBe('application/pdf');
+    expect(createUrl).not.toHaveBeenCalled();
   });
 
-  it('revokes the PDF URL when preview closes', () => {
+  it('releases the PDF data when preview closes', () => {
     start();
 
     component.openSubmittedCv();
     component.closePreview();
 
-    expect(component.previewUrl()).toBeNull();
-    expect(revokeUrl).toHaveBeenCalledWith('blob:hr360-hr-private');
+    expect(component.previewPdf()).toBeNull();
+    expect(revokeUrl).not.toHaveBeenCalled();
   });
 
   it('downloads PDF with attachment disposition', () => {
@@ -230,10 +227,10 @@ describe('HR submitted CV security', () => {
     expect(getContent).toHaveBeenCalledWith(CV_ID, 'attachment');
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(downloadedName).toBe(`submitted-cv-${CV_ID}.pdf`);
-    expect(component.previewUrl()).toBeNull();
+    expect(component.previewPdf()).toBeNull();
   });
 
-  it('downloads DOCX without rendering an iframe', () => {
+  it('downloads DOCX without starting a PDF preview', () => {
     getContent.mockReturnValue(of(response(DOCX, 'attachment')));
 
     start();
@@ -241,7 +238,7 @@ describe('HR submitted CV security', () => {
 
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(downloadedName).toBe(`submitted-cv-${CV_ID}.docx`);
-    expect(component.previewUrl()).toBeNull();
+    expect(component.previewPdf()).toBeNull();
     expect(component.contentMessage()).toContain('DOCX preview is unavailable');
   });
 
@@ -364,7 +361,7 @@ describe('HR submitted CV security', () => {
 
       expect(component.contentError()).not.toBe('');
       expect(component.contentLoading()).toBe(false);
-      expect(component.previewUrl()).toBeNull();
+      expect(component.previewPdf()).toBeNull();
       expect(createUrl).not.toHaveBeenCalled();
     },
   );
@@ -469,9 +466,24 @@ describe('HR submitted CV security', () => {
     fixture.detectChanges();
     TestBed.tick();
 
-    expect(component.previewUrl()).toBeNull();
+    expect(component.previewPdf()).toBeNull();
     expect(component.application()).toBeNull();
-    expect(revokeUrl).toHaveBeenCalled();
+    expect(revokeUrl).not.toHaveBeenCalled();
+  });
+
+  it('removes the mounted preview when the authenticated identity changes', () => {
+    start();
+    component.openSubmittedCv();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-pdf-preview')).not.toBeNull();
+
+    profile.set({ ...profile()!, userId: 'different-user' });
+    fixture.detectChanges();
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect(component.previewPdf()).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-pdf-preview')).toBeNull();
   });
 
   it('cancels pending content after logout', () => {
@@ -492,14 +504,14 @@ describe('HR submitted CV security', () => {
     expect(component.contentLoading()).toBe(false);
   });
 
-  it('revokes preview when application is refreshed', () => {
+  it('releases preview data when the application is refreshed', () => {
     start();
     component.openSubmittedCv();
 
     component.load();
 
-    expect(component.previewUrl()).toBeNull();
-    expect(revokeUrl).toHaveBeenCalled();
+    expect(component.previewPdf()).toBeNull();
+    expect(revokeUrl).not.toHaveBeenCalled();
   });
 
   it('cancels pending CV content when application changes', () => {
@@ -524,13 +536,15 @@ describe('HR submitted CV security', () => {
     expect(createUrl).not.toHaveBeenCalled();
   });
 
-  it('releases preview URL when component is destroyed', () => {
+  it('releases preview data when the component is destroyed', () => {
     start();
     component.openSubmittedCv();
 
     fixture.destroy();
 
-    expect(revokeUrl).toHaveBeenCalled();
+    expect(component.previewPdf()).toBeNull();
+
+    expect(revokeUrl).not.toHaveBeenCalled();
   });
 
   it('releases download URL when component is destroyed', () => {

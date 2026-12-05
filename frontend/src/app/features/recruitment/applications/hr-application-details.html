@@ -292,7 +292,7 @@
               </p>
             }
 
-            @if (previewUrl(); as url) {
+            @if (previewPdf(); as pdf) {
               <section class="cv-preview">
                 <div class="cv-preview-heading">
                   <h2>Submitted PDF preview</h2>
@@ -302,16 +302,10 @@
                   </button>
                 </div>
 
-                <iframe
-                  class="cv-preview-frame"
-                  [src]="url"
-                  title="Private submitted CV PDF preview"
-                  sandbox
-                  referrerpolicy="no-referrer"
-                ></iframe>
+                <app-pdf-preview [pdf]="pdf" />
 
                 <p class="muted">
-                  If your browser cannot display the PDF, use Download CV instead.
+                  Use Download CV to open a copy outside the preview.
                 </p>
               </section>
             }

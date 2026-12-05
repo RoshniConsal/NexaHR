@@ -59,7 +59,9 @@ function contentResponse(
     body: new Blob([new Uint8Array(size)], { type: blobType }),
     headers: undefined,
   }).clone({
-    headers: new HttpResponse().headers.set('Content-Type', headerType),
+    headers: new HttpResponse().headers
+      .set('Content-Type', headerType)
+      .set('Content-Disposition', 'inline'),
   });
 }
 
@@ -154,57 +156,79 @@ describe('MyCv secure content', () => {
 
     expect(service.getContent).toHaveBeenCalledWith(PDF.documentId, 'inline');
 
-    expect(component.previewUrl()).not.toBeNull();
-    expect(createUrl).toHaveBeenCalledTimes(1);
+    expect(component.previewPdf()).not.toBeNull();
+    expect(createUrl).not.toHaveBeenCalled();
   });
 
-  it('renders a sandboxed private PDF preview', () => {
+  it('hands off private PDF data to the shared canvas preview', () => {
     selectDocument();
 
     component.previewDocument();
     fixture.detectChanges();
 
-    const frame = fixture.nativeElement.querySelector(
-      'iframe.cv-preview-frame',
-    ) as HTMLIFrameElement;
-
-    expect(frame).not.toBeNull();
-    expect(frame.hasAttribute('sandbox')).toBe(true);
-
-    expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer');
+    expect(fixture.nativeElement.querySelector('app-pdf-preview canvas')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('iframe')).toBeNull();
+    expect(component.previewPdf()?.type).toBe('application/pdf');
+    expect(createUrl).not.toHaveBeenCalled();
   });
 
-  it('revokes the temporary preview URL when closed', () => {
+  it('releases preview data when closed', () => {
     selectDocument();
 
     component.previewDocument();
     component.closePreview();
 
-    expect(component.previewUrl()).toBeNull();
+    expect(component.previewPdf()).toBeNull();
 
-    expect(revokeUrl).toHaveBeenCalledWith('blob:hr360-private-test');
+    expect(revokeUrl).not.toHaveBeenCalled();
   });
 
-  it('revokes preview content when document details close', () => {
+  it('releases preview data when document details close', () => {
     selectDocument();
 
     component.previewDocument();
     component.closeDetails();
 
-    expect(component.previewUrl()).toBeNull();
+    expect(component.previewPdf()).toBeNull();
     expect(component.selectedDocument()).toBeNull();
-    expect(revokeUrl).toHaveBeenCalledTimes(1);
+    expect(revokeUrl).not.toHaveBeenCalled();
   });
 
-  it('revokes the old preview when another document is selected', () => {
+  it('releases the old preview when another document is selected', () => {
     selectDocument();
 
     component.previewDocument();
 
     selectDocument(DOCX);
 
-    expect(component.previewUrl()).toBeNull();
-    expect(revokeUrl).toHaveBeenCalledTimes(1);
+    expect(component.previewPdf()).toBeNull();
+    expect(revokeUrl).not.toHaveBeenCalled();
+  });
+
+  it.each(['attachment', ''])('rejects unexpected PDF preview disposition %j', (disposition) => {
+    selectDocument();
+    const response = contentResponse();
+    service.getContent.mockReturnValue(
+      of(
+        response.clone({
+          headers: response.headers.set('Content-Disposition', disposition),
+        }),
+      ),
+    );
+
+    component.previewDocument();
+
+    expect(component.previewPdf()).toBeNull();
+    expect(component.contentError()).toContain('could not be verified');
+  });
+
+  it('releases the preview during a CV list refresh', () => {
+    selectDocument();
+    component.previewDocument();
+
+    component.load();
+
+    expect(component.previewPdf()).toBeNull();
   });
 
   it('downloads a clean PDF using attachment disposition', () => {
@@ -364,7 +388,7 @@ describe('MyCv secure content', () => {
 
     expect(component.contentError()).not.toBe('');
     expect(component.contentLoading()).toBe(false);
-    expect(component.previewUrl()).toBeNull();
+    expect(component.previewPdf()).toBeNull();
     expect(createUrl).not.toHaveBeenCalled();
   });
 
@@ -471,7 +495,7 @@ describe('MyCv secure content', () => {
     pending.complete();
 
     expect(createUrl).not.toHaveBeenCalled();
-    expect(component.previewUrl()).toBeNull();
+    expect(component.previewPdf()).toBeNull();
   });
 
   it('clears private preview and metadata after logout', () => {
@@ -485,10 +509,25 @@ describe('MyCv secure content', () => {
     fixture.detectChanges();
     TestBed.tick();
 
-    expect(component.previewUrl()).toBeNull();
+    expect(component.previewPdf()).toBeNull();
     expect(component.selectedDocument()).toBeNull();
     expect(component.documents()).toEqual([]);
-    expect(revokeUrl).toHaveBeenCalledTimes(1);
+    expect(revokeUrl).not.toHaveBeenCalled();
+  });
+
+  it('removes the mounted preview when the authenticated identity changes', () => {
+    selectDocument();
+    component.previewDocument();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-pdf-preview')).not.toBeNull();
+
+    profile.set({ ...profile()!, userId: 'different-user' });
+    fixture.detectChanges();
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect(component.previewPdf()).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-pdf-preview')).toBeNull();
   });
 
   it('releases temporary download URLs when destroyed', () => {
@@ -501,14 +540,16 @@ describe('MyCv secure content', () => {
     expect(revokeUrl).toHaveBeenCalledWith('blob:hr360-private-test');
   });
 
-  it('releases preview URLs when destroyed', () => {
+  it('releases preview data when destroyed', () => {
     selectDocument();
 
     component.previewDocument();
 
     fixture.destroy();
 
-    expect(revokeUrl).toHaveBeenCalledWith('blob:hr360-private-test');
+    expect(component.previewPdf()).toBeNull();
+
+    expect(revokeUrl).not.toHaveBeenCalled();
   });
 
   it('warns before browser refresh with a selected CV', () => {
