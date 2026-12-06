@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import {
@@ -145,6 +146,7 @@ describe('Dashboard', () => {
     await TestBed.configureTestingModule({
       imports: [Dashboard],
       providers: [
+        provideRouter([]),
         {
           provide: AuthService,
           useValue: { profile },
@@ -542,6 +544,19 @@ describe('Dashboard', () => {
     expect(component.pendingData()).toBeNull();
 
     expect(component.pendingError()).toBeTruthy();
+  });
+
+  it('links pending actions to the existing role destinations', () => {
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('.pending-panel a') as NodeListOf<HTMLAnchorElement>,
+      link => link.getAttribute('href'),
+    );
+
+    expect(links).toEqual([
+      '/workspace/recruitment/vacancies',
+      '/workspace/time-leave/leave-approvals',
+      '/workspace/time-leave/attendance-corrections',
+    ]);
   });
 
   it('does not render arbitrary backend deep links', () => {

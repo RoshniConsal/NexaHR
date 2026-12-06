@@ -1,13 +1,13 @@
-<section class="panel section" aria-labelledby="employment-edit-heading">
+<section class="panel section hr-surface hr-feature-panel" aria-labelledby="employment-edit-heading">
   <h2 id="employment-edit-heading">Employment information</h2>
   @if (!editing()) {
-    <button class="section" type="button" (click)="startEdit()">Edit employment information</button>
+    <button class="section hr-button hr-workflow-button hr-button--secondary" type="button" (click)="startEdit()">Edit employment information</button>
   } @else {
     @switch (departmentState()) {
       @case ('loading') { <p class="section" role="status">Loading departments…</p> }
       @case ('error') {
-        <p class="section error" role="alert">Departments could not be loaded.</p>
-        <button type="button" (click)="loadDepartments()">Retry departments</button>
+        <p class="section error hr-validation hr-workflow-validation" role="alert">Departments could not be loaded.</p>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="loadDepartments()">Retry departments</button>
       }
       @case ('ready') {
         <form [formGroup]="employment" (ngSubmit)="save()" aria-describedby="employment-edit-help" novalidate>
@@ -16,7 +16,7 @@
             <legend>Employment changes</legend>
             <div class="facts">
               <label>Department
-                <select #departmentField formControlName="departmentId" required (change)="employment.controls.confirmed.setValue(false)">
+                <select class="hr-input hr-workflow-input" #departmentField formControlName="departmentId" required (change)="employment.controls.confirmed.setValue(false)">
                   @if (!currentDepartmentAvailable()) {
                     <option [value]="employee().departmentId" disabled>{{ employee().department }} (unavailable)</option>
                   }
@@ -26,10 +26,10 @@
                 </select>
               </label>
               <label>Designation
-                <input formControlName="designation" maxlength="200" required (input)="employment.controls.confirmed.setValue(false)" />
+                <input class="hr-input hr-workflow-input" formControlName="designation" maxlength="200" required (input)="employment.controls.confirmed.setValue(false)" />
               </label>
               <label>Employment type
-                <select formControlName="employmentType" required (change)="employment.controls.confirmed.setValue(false)">
+                <select class="hr-input hr-workflow-input" formControlName="employmentType" required (change)="employment.controls.confirmed.setValue(false)">
                   @if (!employmentTypes.includes(employee().employmentType)) {
                     <option [value]="employee().employmentType">{{ employee().employmentType }}</option>
                   }
@@ -38,39 +38,39 @@
               </label>
             </div>
             <label class="section field">Reason for the change
-              <textarea formControlName="reason" rows="3" maxlength="1000" required (input)="employment.controls.confirmed.setValue(false)"></textarea>
+              <textarea class="hr-input hr-workflow-input" formControlName="reason" rows="3" maxlength="1000" required (input)="employment.controls.confirmed.setValue(false)"></textarea>
             </label>
             <label class="section check"><input type="checkbox" formControlName="confirmed" /> I confirm these employment changes.</label>
-            <div class="actions">
-              <button class="primary" type="submit">{{ submitting() ? 'Saving…' : 'Save employment changes' }}</button>
-              <button type="button" (click)="editing.set(false)">Cancel edit</button>
+            <div class="actions hr-feature-actions">
+              <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">{{ submitting() ? 'Saving…' : 'Save employment changes' }}</button>
+              <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="editing.set(false)">Cancel edit</button>
             </div>
           </fieldset>
-          @if (editError()) { <p class="section error" role="alert">{{ editError() }}</p> }
+          @if (editError()) { <p class="section error hr-validation hr-workflow-validation" role="alert">{{ editError() }}</p> }
           @if (conflict()) {
-            <button type="button" (click)="reload.emit()">Reload before editing</button>
+            <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload.emit()">Reload before editing</button>
           }
         </form>
       }
     }
   }
 </section>
-<section class="panel section" aria-labelledby="email-change-heading">
+<section class="panel section hr-surface hr-feature-panel" aria-labelledby="email-change-heading">
   <h2 id="email-change-heading">Change work email</h2>
   <p class="section muted">The current work email stays in place until the employee confirms the new address. Refresh these details after confirmation.</p>
   <form [formGroup]="email" (ngSubmit)="requestEmail()" novalidate>
     <fieldset [disabled]="requesting() || submitting()">
       <legend>New address verification</legend>
       <label class="section field">New work email
-        <input type="email" formControlName="workEmail" autocomplete="off" maxlength="256" required (input)="email.controls.confirmed.setValue(false)" />
+        <input class="hr-input hr-workflow-input" type="email" formControlName="workEmail" autocomplete="off" maxlength="256" required (input)="email.controls.confirmed.setValue(false)" />
       </label>
       <label class="section check"><input type="checkbox" formControlName="confirmed" /> I confirm the verification request for this address.</label>
-      <div class="actions">
-        <button class="primary" type="submit">{{ requesting() ? 'Requesting…' : 'Request work email verification' }}</button>
-        <button type="button" (click)="reload.emit()">Refresh employee details</button>
+      <div class="actions hr-feature-actions">
+        <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">{{ requesting() ? 'Requesting…' : 'Request work email verification' }}</button>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload.emit()">Refresh employee details</button>
       </div>
     </fieldset>
-    @if (emailError()) { <p class="section error" role="alert">{{ emailError() }}</p> }
+    @if (emailError()) { <p class="section error hr-validation hr-workflow-validation" role="alert">{{ emailError() }}</p> }
     @if (expiry(); as expires) {
       <p class="section" role="status">Verification requested. The backend queues email delivery. The link expires
         <time [attr.datetime]="expires">{{ timestamp(expires) }}</time> (Colombo time).

@@ -1,16 +1,32 @@
+@use "styles/ui";
+@use "styles/workflow";
+
 :root {
   color-scheme: light;
   --hr-navy: #14263d;
   --hr-primary: #0f766e;
   --hr-primary-hover: #115e59;
   --hr-background: #f4f7fb;
+  --hr-bg: var(--hr-background);
+  --hr-accent-soft: #e6f5f1;
   --hr-surface: #ffffff;
   --hr-text: #172b42;
   --hr-muted: #526579;
   --hr-border: #dbe3ec;
+  --hr-field-border: #8394a5;
   --hr-danger: #b42318;
+  --hr-danger-hover: #8d1d14;
+  --hr-danger-soft: #fff1f0;
   --hr-success: #067647;
   --hr-warning: #854d0e;
+  --hr-warning-soft: #fffbeb;
+  --hr-text-sm: .8125rem;
+  --hr-space-2: .5rem;
+  --hr-space-3: .75rem;
+  --hr-space-4: 1rem;
+  --hr-space-5: 1.25rem;
+  --hr-space-6: 1.5rem;
+  --hr-radius-sm: 8px;
   --hr-radius: 14px;
   --hr-shadow: 0 8px 28px rgb(20 38 61 / 6%);
 }

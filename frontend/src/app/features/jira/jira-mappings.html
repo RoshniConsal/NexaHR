@@ -1,15 +1,15 @@
 <section class="jira-page">
-  <header class="page-header">
+  <header class="page-header hr-feature-toolbar">
     <div>
       <p class="eyebrow">INTEGRATIONS / JIRA</p>
-      <h1>Employee mappings</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Employee mappings</h1>
       <p class="muted">
         Connect HR360 employees to verified Jira accounts.
       </p>
     </div>
 
     @if (authorized()) {
-      <button class="secondary" type="button"
+      <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button"
         [disabled]="busy()" (click)="refresh()">
         Refresh
       </button>
@@ -17,22 +17,22 @@
   </header>
 
   @if (!authorized()) {
-    <div class="alert danger" role="alert">Access denied.</div>
+    <div class="alert danger hr-feedback hr-feedback--error" role="alert">Access denied.</div>
   } @else {
     @if (error()) {
-      <div class="alert danger" role="alert">{{ error() }}</div>
+      <div class="alert danger hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
     }
 
     @if (notice()) {
-      <div class="alert success" role="status">{{ notice() }}</div>
+      <div class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</div>
     }
 
     @if (busy()) {
-      <div class="alert" role="status">Processing request...</div>
+      <div class="alert hr-feedback hr-feedback--loading" role="status">Processing request...</div>
     }
 
     @if (manageable()) {
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <h2>Select employee</h2>
 
         <p class="muted">
@@ -44,7 +44,7 @@
         <div class="form-grid">
           <label>
             Search employees
-            <input type="search"
+            <input class="hr-input hr-workflow-input" type="search"
               placeholder="Name or employee number"
               [ngModel]="employeeSearch()"
               (ngModelChange)="employeeSearch.set($event)"
@@ -53,7 +53,7 @@
 
           <label>
             Employee
-            <select [ngModel]="employeeId()"
+            <select class="hr-input hr-workflow-input" [ngModel]="employeeId()"
               (ngModelChange)="selectEmployee($event)"
               [disabled]="busy()">
               <option value="">Select an employee</option>
@@ -69,7 +69,7 @@
       </article>
 
       @if (selectionReady()) {
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>Current mapping</h2>
 
           @if (selectedMapping(); as mapping) {
@@ -106,7 +106,7 @@
                 Confirm removal of this employee mapping.
               </label>
 
-              <button type="button" class="danger-button"
+              <button type="button" class="danger-button hr-button hr-workflow-button hr-button--secondary"
                 [disabled]="!canRemove()" (click)="remove()">
                 Remove mapping
               </button>
@@ -117,14 +117,14 @@
         </article>
 
         @if (selectedEmployee()?.isActive) {
-          <article class="panel">
+          <article class="panel hr-surface hr-feature-panel">
             <h2>
               {{ selectedMapping() ? 'Update mapping' : 'Create mapping' }}
             </h2>
 
             <label>
               Verification method
-              <select [ngModel]="method()"
+              <select class="hr-input hr-workflow-input" [ngModel]="method()"
                 (ngModelChange)="changeMethod($event)"
                 [disabled]="busy()">
                 <option value="AuthorizedLookup">Authorized Jira lookup</option>
@@ -136,7 +136,7 @@
               <div class="form-grid">
                 <label>
                   Search method
-                  <select [ngModel]="lookupMode()"
+                  <select class="hr-input hr-workflow-input" [ngModel]="lookupMode()"
                     (ngModelChange)="changeLookupMode($event)"
                     [disabled]="busy()">
                     <option value="query">Search accounts</option>
@@ -146,14 +146,14 @@
 
                 <label>
                   Search value
-                  <input type="search"
+                  <input class="hr-input hr-workflow-input" type="search"
                     [ngModel]="lookupText()"
                     (ngModelChange)="changeLookup($event)"
                     [disabled]="busy()">
                 </label>
               </div>
 
-              <button type="button" class="secondary"
+              <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
                 [disabled]="busy()" (click)="lookup()">
                 Search Jira
               </button>
@@ -172,7 +172,7 @@
                         {{ account.isActive ? 'Active' : 'Inactive' }}
                       </small>
                     </div>
-                    <button type="button" class="secondary"
+                    <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
                       [disabled]="busy() || !account.isActive"
                       (click)="chooseAccount(account)">
                       {{ accountId() === account.accountId
@@ -184,7 +184,7 @@
 
               @if (hasMore() && accounts().length &&
                 offset() + accounts().length <= 1000) {
-                <button type="button" class="secondary"
+                <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
                   [disabled]="busy()"
                   (click)="lookup(offset() + accounts().length)">
                   Next accounts
@@ -193,7 +193,7 @@
             } @else {
               <label>
                 Verified Jira account ID
-                <input type="text" maxlength="255"
+                <input class="hr-input hr-workflow-input" type="text" maxlength="255"
                   [ngModel]="accountId()"
                   (ngModelChange)="changeAccountId($event)"
                   [disabled]="busy()">
@@ -221,8 +221,8 @@
               Confirm this employee-to-Jira identity mapping.
             </label>
 
-            <div class="actions">
-              <button type="button" class="primary"
+            <div class="actions hr-feature-actions">
+              <button type="button" class="primary hr-button hr-workflow-button hr-button--primary"
                 [disabled]="!canSave()" (click)="save()">
                 Save mapping
               </button>
@@ -235,7 +235,7 @@
         }
       }
 
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <h2>Employee mapping directory</h2>
         <p class="muted">{{ total() }} mapping records returned</p>
 
@@ -255,7 +255,7 @@
               </small>
             </div>
 
-            <button type="button" class="secondary"
+            <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
               [disabled]="busy()"
               (click)="selectEmployee(mapping.employeeId)">
               View mapping
@@ -264,7 +264,7 @@
         }
 
         <div class="pagination">
-          <button type="button" class="secondary"
+          <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="busy() || page() <= 1"
             (click)="changePage(page() - 1)">
             Previous
@@ -272,7 +272,7 @@
 
           <span>Page {{ page() }}</span>
 
-          <button type="button" class="secondary"
+          <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="busy() || page() * pageSize >= total()"
             (click)="changePage(page() + 1)">
             Next

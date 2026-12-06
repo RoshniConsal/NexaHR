@@ -1,5 +1,5 @@
 @if (result(); as activatedEmployee) {
-  <section class="panel section" aria-labelledby="activation-heading">
+  <section class="panel section hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="activation-heading">
     <h2 id="activation-heading">Employee activation</h2>
     <p class="notice" role="status">Employee activated successfully.</p>
     @if (activatedEmployee.isReplay) {
@@ -13,7 +13,7 @@
       <div><dt>Activated (Colombo time)</dt><dd>{{ timestamp(activatedEmployee.activatedAtUtc) }}</dd></div>
       <div><dt>Onboarding tasks created</dt><dd>{{ activatedEmployee.onboardingTaskCount }}</dd></div>
     </dl>
-    <div class="actions">
+    <div class="actions hr-feature-actions">
       <a [routerLink]="['/workspace/people/employees', activatedEmployee.employeeId]">View employee details</a>
       @if (canViewOnboarding()) {
         <a [routerLink]="['/workspace/people/employees', activatedEmployee.employeeId, 'onboarding']">View onboarding checklist</a>
@@ -21,18 +21,18 @@
     </div>
   </section>
 } @else if (verified() || hasAttempt() || reloadRequired() || error()) {
-  <section class="panel section" aria-labelledby="activation-heading" [attr.aria-busy]="busy()">
+  <section class="panel section hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="activation-heading" [attr.aria-busy]="busy()">
     <h2 id="activation-heading">Employee activation</h2>
     @if (busy()) { <p class="section-note" role="status">{{ hasAttempt() ? 'Submitting activation…' : 'Checking current employment details…' }}</p> }
-    @if (error()) { <p class="error section-note" role="alert">{{ error() }}</p> }
+    @if (error()) { <p class="error section-note hr-validation hr-workflow-validation" role="alert">{{ error() }}</p> }
     @if (hasAttempt()) {
       <p class="muted section-note">Retrying uses the same submitted details and key. If activation succeeded, the backend can return the original result.</p>
-      <div class="actions">
-        <button class="primary" type="button" [disabled]="busy()" (click)="retry()">Retry the same activation</button>
-        <button type="button" [disabled]="busy()" (click)="reload()">Refresh application</button>
+      <div class="actions hr-feature-actions">
+        <button class="primary hr-button hr-workflow-button hr-button--primary" type="button" [disabled]="busy()" (click)="retry()">Retry the same activation</button>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="busy()" (click)="reload()">Refresh application</button>
       </div>
     } @else if (reloadRequired()) {
-      <button type="button" [disabled]="busy()" (click)="reload()">Reload current data</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="busy()" (click)="reload()">Reload current data</button>
     } @else if (material(); as employment) {
       <dl class="facts">
         <div><dt>Approved department</dt><dd>{{ employment.departmentName }}</dd></div>
@@ -50,21 +50,21 @@
             <p class="section-note muted">Activation converts the existing candidate account to Employee, ends its active sessions, and creates onboarding tasks.</p>
             <label class="check"><input #confirmationInput type="checkbox" formControlName="confirmed" required>
               I confirm activation with these employment details.</label>
-            <div class="actions">
-              <button class="primary" type="submit">Confirm activation</button>
-              <button type="button" (click)="edit()">Edit employee number</button>
+            <div class="actions hr-feature-actions">
+              <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">Confirm activation</button>
+              <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="edit()">Edit employee number</button>
             </div>
           } @else {
             <label class="field">Employee number
-              <input #employeeNumberInput type="text" formControlName="employeeNumber" maxlength="50" required>
+              <input class="hr-input hr-workflow-input" #employeeNumberInput type="text" formControlName="employeeNumber" maxlength="50" required>
             </label>
-            <div class="actions"><button class="primary" type="submit">Review activation</button></div>
+            <div class="actions hr-feature-actions"><button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">Review activation</button></div>
           }
         </fieldset>
       </form>
     } @else if (verified()) {
       <p class="muted section-note">Load the approved department and employment terms for the accepted offer before preparing activation.</p>
-      <div class="actions"><button class="primary" type="button" [disabled]="busy()" (click)="prepare()">Prepare activation</button></div>
+      <div class="actions hr-feature-actions"><button class="primary hr-button hr-workflow-button hr-button--primary" type="button" [disabled]="busy()" (click)="prepare()">Prepare activation</button></div>
     }
   </section>
 }

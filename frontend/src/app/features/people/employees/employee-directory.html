@@ -1,18 +1,18 @@
 <a class="back" routerLink="..">Back to People</a>
-<header class="page-heading">
-  <div><h1>Employees</h1>
+<header class="page-heading hr-toolbar hr-feature-toolbar">
+  <div><h1 class="hr-page-heading hr-feature-heading">Employees</h1>
     <p class="muted">{{ profile()?.role === 'Employee' ? 'Find your employee record.' : 'Find employees by name, designation, or department.' }}</p>
   </div>
-  <button type="button" (click)="reload()">Refresh</button>
+  <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Refresh</button>
 </header>
 
-<form class="panel" [formGroup]="form" (ngSubmit)="applyFilters()" aria-labelledby="filters-heading">
+<form class="panel hr-surface hr-feature-panel" [formGroup]="form" (ngSubmit)="applyFilters()" aria-labelledby="filters-heading">
   <h2 id="filters-heading">Filter employees</h2>
   <div class="facts">
-    <label>Search <input type="search" formControlName="search" maxlength="200"></label>
+    <label>Search <input class="hr-input hr-workflow-input" type="search" formControlName="search" maxlength="200"></label>
     @if (profile()?.role === 'HRManager') {
       <label>Department
-        <select formControlName="departmentId">
+        <select class="hr-input hr-workflow-input" formControlName="departmentId">
           <option value="">All departments</option>
           @if (scope().departmentId && !departments().items.length) {
             <option [value]="scope().departmentId">Selected department</option>
@@ -24,12 +24,12 @@
       </label>
     }
     <label>Status
-      <select formControlName="active">
+      <select class="hr-input hr-workflow-input" formControlName="active">
         <option value="">All statuses</option><option value="true">Active</option><option value="false">Inactive</option>
       </select>
     </label>
     <label>Page size
-      <select formControlName="pageSize">
+      <select class="hr-input hr-workflow-input" formControlName="pageSize">
         @for (size of [10, 20, 50, 100]; track size) { <option [ngValue]="size">{{ size }}</option> }
         @if (![10, 20, 50, 100].includes(scope().pageSize)) {
           <option [ngValue]="scope().pageSize">{{ scope().pageSize }}</option>
@@ -39,12 +39,12 @@
   </div>
   @if (departments().loading) { <p class="muted" role="status">Loading departments…</p> }
   @if (departments().failed) {
-    <p class="error" role="alert">Department options could not be loaded.</p>
-    <button type="button" (click)="retryDepartments()">Retry department lookup</button>
+    <p class="error hr-validation hr-workflow-validation" role="alert">Department options could not be loaded.</p>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="retryDepartments()">Retry department lookup</button>
   }
-  <div class="actions">
-    <button class="primary" type="submit">Apply filters</button>
-    <button type="button" (click)="clearFilters()">Clear filters</button>
+  <div class="actions hr-feature-actions">
+    <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">Apply filters</button>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="clearFilters()">Clear filters</button>
   </div>
 </form>
 
@@ -52,10 +52,10 @@
 <section class="section" aria-labelledby="directory-heading" [attr.aria-busy]="result.state === 'loading'">
   <h2 id="directory-heading">Employee directory</h2>
   @switch (result.state) {
-    @case ('loading') { <p class="panel section" role="status">Loading employees…</p> }
+    @case ('loading') { <p class="panel section hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading employees…</p> }
     @case ('error') {
-      <div class="panel section"><p class="error" role="alert">{{ result.message }}</p>
-        <button type="button" (click)="reload()">Try again</button></div>
+      <div class="panel section hr-surface hr-feature-panel"><p class="error hr-validation hr-workflow-validation" role="alert">{{ result.message }}</p>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button></div>
     }
     @case ('ready') {
       <ul class="rows">
@@ -63,7 +63,7 @@
           <li class="panel employee-row">
             <div><h3>{{ employee.fullName }}</h3><p class="muted">{{ employee.designation }}</p></div>
             <span>{{ employee.department }}</span>
-            <span class="badge" [class.inactive]="!employee.isActive">{{ employee.isActive ? 'Active' : 'Inactive' }}</span>
+            <span class="badge hr-workflow-badge" [class.inactive]="!employee.isActive">{{ employee.isActive ? 'Active' : 'Inactive' }}</span>
             <a [routerLink]="[employee.id]" [queryParams]="scope()"
               [attr.aria-label]="'View details for ' + employee.fullName">View details</a>
           </li>
@@ -73,9 +73,9 @@
       </ul>
       @if (result.data.page > 1 || result.data.totalCount > result.data.pageSize) {
         <nav class="actions" aria-label="Employee directory pages">
-          <button type="button" [disabled]="result.data.page <= 1" (click)="goToPage(result.data.page - 1)">Previous</button>
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="result.data.page <= 1" (click)="goToPage(result.data.page - 1)">Previous</button>
           <span>Page {{ result.data.page }}</span>
-          <button type="button" [disabled]="result.data.totalCount <= result.data.page * result.data.pageSize" (click)="goToPage(result.data.page + 1)">Next</button>
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="result.data.totalCount <= result.data.page * result.data.pageSize" (click)="goToPage(result.data.page + 1)">Next</button>
         </nav>
       }
     }

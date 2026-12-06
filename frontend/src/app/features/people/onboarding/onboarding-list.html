@@ -1,12 +1,12 @@
 <a routerLink="..">Back to People</a>
-<h1>Onboarding</h1>
+<h1 class="hr-page-heading hr-feature-heading">Onboarding</h1>
 <p #completionStatus tabindex="-1" role="status" [class.section]="completionMessage()">{{ completionMessage() }}</p>
 <p class="muted">Review onboarding checklists and track progress.</p>
 
 @if (self(); as own) {
   @switch (own.state) {
     @case ('loading') { <p class="section" role="status">Finding your employee record…</p> }
-    @case ('error') { <p class="section error" role="alert">{{ own.message }}</p> }
+    @case ('error') { <p class="section error hr-validation hr-workflow-validation" role="alert">{{ own.message }}</p> }
     @case ('ready') {
       @if (own.data; as employee) {
         <a class="section link" [routerLink]="['/workspace/people/employees', employee.id, 'onboarding']">My onboarding checklist</a>
@@ -16,18 +16,18 @@
     }
   }
 }
-<form class="panel section" [formGroup]="filters" (ngSubmit)="apply()" aria-label="Task filters">
+<form class="panel section hr-surface hr-feature-panel" [formGroup]="filters" (ngSubmit)="apply()" aria-label="Task filters">
   <h2>Task filters</h2>
   @if (role() === 'HRManager') {
-    <div class="actions section">
+    <div class="actions section hr-feature-actions">
       <label>Find an employee by name
-        <input type="search" [formControl]="employeeSearch" maxlength="200" />
+        <input class="hr-input hr-workflow-input" type="search" [formControl]="employeeSearch" maxlength="200" />
       </label>
-      <button type="button" (click)="searchEmployees()">Find employees</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="searchEmployees()">Find employees</button>
     </div>
     @let lookup = employeeOptions();
     @if (lookup?.state === 'loading') { <p class="muted" role="status">Loading employees…</p> }
-    @if (lookup?.state === 'error') { <p class="error" role="alert">{{ lookup?.message }}</p> }
+    @if (lookup?.state === 'error') { <p class="error hr-validation hr-workflow-validation" role="alert">{{ lookup?.message }}</p> }
     @if (lookup?.state === 'ready') {
       @if (lookup.data.totalCount === 0) { <p class="muted">No employees found.</p> }
       @if (lookup.data.totalCount > lookup.data.items.length) {
@@ -38,7 +38,7 @@
   <div class="facts section">
     @if (role() === 'HRManager') {
       <label>Employee
-        <select formControlName="employeeId">
+        <select class="hr-input hr-workflow-input" formControlName="employeeId">
           <option value="">All employees</option>
           @if (employeeOptions(); as options) {
             @if (options.state === 'ready') {
@@ -50,7 +50,7 @@
         </select>
       </label>
       <label>Department
-        <select formControlName="departmentId">
+        <select class="hr-input hr-workflow-input" formControlName="departmentId">
           <option value="">All departments</option>
           @if (departments(); as options) {
             @if (options.state === 'ready') {
@@ -63,38 +63,38 @@
       </label>
     }
     <label>Task status
-      <select formControlName="status">
+      <select class="hr-input hr-workflow-input" formControlName="status">
         <option value="">All statuses</option><option value="Pending">Pending</option><option value="Completed">Completed</option>
       </select>
     </label>
     <label>Owner
-      <select formControlName="ownerRole">
+      <select class="hr-input hr-workflow-input" formControlName="ownerRole">
         <option value="">All owners</option><option value="Employee">Employee</option><option value="HRManager">HR</option>
       </select>
     </label>
     <label>Tasks per page
-      <select formControlName="pageSize">
+      <select class="hr-input hr-workflow-input" formControlName="pageSize">
         <option [ngValue]="10">10</option><option [ngValue]="20">20</option><option [ngValue]="50">50</option>
       </select>
     </label>
   </div>
   @if (departments(); as options) {
     @if (options.state === 'loading') { <p class="muted" role="status">Loading departments…</p> }
-    @if (options.state === 'error') { <p class="error" role="alert">Department options could not be loaded. Use Refresh to try again.</p> }
+    @if (options.state === 'error') { <p class="error hr-validation hr-workflow-validation" role="alert">Department options could not be loaded. Use Refresh to try again.</p> }
   }
-  <div class="actions section">
-    <button type="submit" class="primary">Apply filters</button>
-    <button type="button" (click)="reset()">Clear filters</button>
-    <button type="button" (click)="reload()">Refresh</button>
+  <div class="actions section hr-feature-actions">
+    <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary">Apply filters</button>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reset()">Clear filters</button>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Refresh</button>
   </div>
 </form>
 
 @let result = view();
 <section class="section" aria-label="Onboarding results" [attr.aria-busy]="!result || result.state === 'loading'">
-  @if (!result || result.state === 'loading') { <p class="panel" role="status">Loading onboarding…</p> }
+  @if (!result || result.state === 'loading') { <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading onboarding…</p> }
   @if (result?.state === 'error') {
-    <div class="panel"><p class="error" role="alert">{{ result?.message }}</p>
-      <button type="button" (click)="reload()">Try again</button></div>
+    <div class="panel hr-surface hr-feature-panel"><p class="error hr-validation hr-workflow-validation" role="alert">{{ result?.message }}</p>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button></div>
   }
   @if (result?.state === 'ready' && (role() === 'HRManager' || role() === 'Employee')) {
     @let page = result.data;
@@ -106,9 +106,9 @@
       [showEmployeeLinks]="role() === 'HRManager'" [employeeNames]="names()" (completed)="onCompleted($event, completionStatus, page)"
       (reloadRequested)="reload()" />
     <nav class="actions section" aria-label="Task pages">
-      <button type="button" [disabled]="page.page <= 1" (click)="goToPage(page.page - 1)">Previous</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="page.page <= 1" (click)="goToPage(page.page - 1)">Previous</button>
       <span>Page {{ page.page }}</span>
-      <button type="button" [disabled]="page.page * page.pageSize >= page.totalCount" (click)="goToPage(page.page + 1)">Next</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="page.page * page.pageSize >= page.totalCount" (click)="goToPage(page.page + 1)">Next</button>
     </nav>
   }
 </section>

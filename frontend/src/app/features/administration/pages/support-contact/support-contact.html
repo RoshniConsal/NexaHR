@@ -1,8 +1,8 @@
 <section class="support-page">
-  <header class="page-heading">
+  <header class="page-heading hr-feature-toolbar">
     <div>
       <p class="eyebrow">Workspace</p>
-      <h1>Help &amp; support</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Help &amp; support</h1>
       <p class="subtitle">
         Get in touch with your organization's HR team.
       </p>
@@ -10,7 +10,7 @@
 
     <button
       type="button"
-      class="button secondary"
+      class="button secondary hr-button hr-workflow-button hr-button--secondary"
       [disabled]="loading()"
       (click)="load()"
     >
@@ -19,27 +19,27 @@
   </header>
 
   @if (loading()) {
-    <div class="panel" role="status">
+    <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">
       Loading support contacts...
     </div>
   } @else if (error()) {
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <h2>Support contacts unavailable</h2>
 
-      <p class="error" role="alert">
+      <p class="error hr-feedback hr-feedback--error" role="alert">
         {{ error() }}
       </p>
 
       <button
         type="button"
-        class="button primary"
+        class="button primary hr-button hr-workflow-button hr-button--primary"
         (click)="load()"
       >
         Try again
       </button>
     </article>
   } @else if (contact(); as details) {
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <header class="panel-heading">
         <div class="support-icon" aria-hidden="true">
           <svg
@@ -81,7 +81,7 @@
               </p>
 
               @if (emailLink(details.supportEmail); as link) {
-                <a class="button primary" [href]="link">
+                <a class="button primary hr-button hr-workflow-button hr-button--primary" [href]="link">
                   Send email
                 </a>
               }
@@ -101,7 +101,7 @@
               </p>
 
               @if (phoneLink(details.supportPhone); as link) {
-                <a class="button secondary" [href]="link">
+                <a class="button secondary hr-button hr-workflow-button hr-button--secondary" [href]="link">
                   Call HR support
                 </a>
               }
@@ -119,7 +119,7 @@
           </p>
         }
       } @else {
-        <div class="empty-state">
+        <div class="empty-state hr-feedback hr-feedback--empty">
           <h3>Support contacts not configured</h3>
 
           <p class="subtitle">

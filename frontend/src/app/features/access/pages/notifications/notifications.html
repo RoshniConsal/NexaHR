@@ -1,8 +1,8 @@
 <section class="notification-page">
-  <header class="page-heading">
+  <header class="page-heading hr-feature-toolbar">
     <div>
       <p class="eyebrow">YOUR WORKSPACE</p>
-      <h1>Notifications</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Notifications</h1>
       <p class="muted">
         Stay informed about your latest updates.
       </p>
@@ -11,7 +11,7 @@
     @if (canView()) {
       <button
         type="button"
-        class="secondary"
+        class="secondary hr-button hr-workflow-button hr-button--secondary"
         [disabled]="loading() || saving()"
         (click)="retry()">
         Refresh
@@ -20,7 +20,7 @@
   </header>
 
   @if (!canView()) {
-    <div class="panel state" role="status">
+    <div class="panel state hr-surface hr-feature-panel" role="status">
       Your notifications require an active,
       verified account.
     </div>
@@ -51,7 +51,7 @@
 
       <button
         type="button"
-        class="secondary mark-all"
+        class="secondary mark-all hr-button hr-workflow-button hr-button--secondary"
         [disabled]="!canMarkAllAsRead() || confirmAll()"
         (click)="requestMarkAllAsRead()">
         Mark all as read
@@ -60,7 +60,7 @@
 
     @if (confirmAll()) {
       <section
-        class="panel confirmation"
+        class="panel confirmation hr-surface hr-feature-panel"
         aria-labelledby="confirm-read-heading">
 
         <h2 id="confirm-read-heading">
@@ -76,7 +76,7 @@
         <div class="action-controls">
           <button
             type="button"
-            class="primary"
+            class="primary hr-button hr-workflow-button hr-button--primary"
             [disabled]="!canMarkAllAsRead()"
             (click)="confirmMarkAllAsRead()">
             Confirm mark all
@@ -84,7 +84,7 @@
 
           <button
             type="button"
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="saving()"
             (click)="cancelMarkAllAsRead()">
             Cancel
@@ -94,46 +94,46 @@
     }
 
     @if (saving()) {
-      <div class="panel state" role="status">
+      <div class="panel state hr-surface hr-feature-panel" role="status">
         Updating notification status…
       </div>
     }
 
     @if (actionSuccess()) {
-      <div class="panel notice success" role="status">
+      <div class="panel notice success hr-surface hr-feature-panel hr-feedback hr-feedback--success" role="status">
         {{ actionSuccess() }}
       </div>
     }
 
     @if (actionError()) {
-      <div class="panel notice error" role="alert">
+      <div class="panel notice error hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
         {{ actionError() }}
       </div>
     }
 
     @if (refreshRequired() && !loading() && !saving()) {
-      <div class="panel notice" role="status">
+      <div class="panel notice hr-surface hr-feature-panel" role="status">
         <p>
           Refresh notifications before making another update.
         </p>
 
         <button
           type="button"
-          class="secondary"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
           (click)="retry()">
           Refresh notifications
         </button>
       </div>
     }
 
-    <div class="panel">
+    <div class="panel hr-surface hr-feature-panel">
       <div class="toolbar">
         <div
           class="tabs"
           role="group"
           aria-label="Notification read status">
 
-          <button
+          <button class="hr-button hr-workflow-button hr-button--secondary"
             type="button"
             [class.active]="!unreadOnly"
             [attr.aria-pressed]="!unreadOnly"
@@ -142,7 +142,7 @@
             All notifications
           </button>
 
-          <button
+          <button class="hr-button hr-workflow-button hr-button--secondary"
             type="button"
             [class.active]="unreadOnly"
             [attr.aria-pressed]="unreadOnly"
@@ -153,7 +153,7 @@
         </div>
 
         <form
-          class="filters"
+          class="filters hr-feature-filters"
           (ngSubmit)="load()">
 
           <label for="notification-type">
@@ -161,7 +161,7 @@
           </label>
 
           <div class="filter-controls">
-            <input
+            <input class="hr-input hr-workflow-input"
               id="notification-type"
               name="notificationType"
               [(ngModel)]="typeFilter"
@@ -171,14 +171,14 @@
 
             <button
               type="submit"
-              class="primary"
+              class="primary hr-button hr-workflow-button hr-button--primary"
               [disabled]="loading() || saving()">
               Apply
             </button>
 
             <button
               type="button"
-              class="secondary"
+              class="secondary hr-button hr-workflow-button hr-button--secondary"
               [disabled]="loading() || saving()"
               (click)="clearFilters()">
               Clear
@@ -188,16 +188,16 @@
       </div>
 
       @if (loading()) {
-        <div class="state" role="status">
+        <div class="state hr-feedback hr-feedback--loading" role="status">
           Loading notifications…
         </div>
       } @else if (error()) {
-        <div class="state error" role="alert">
+        <div class="state error hr-feedback hr-feedback--error" role="alert">
           <p>{{ error() }}</p>
 
           <button
             type="button"
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             (click)="retry()">
             Try again
           </button>
@@ -219,7 +219,7 @@
           ) {
             <button
               type="button"
-              class="notification-item"
+              class="notification-item hr-button hr-workflow-button hr-button--secondary"
               [class.unread]="!item.isRead"
               [disabled]="detailLoading() || saving() || confirmAll()"
               [attr.aria-label]="
@@ -276,7 +276,7 @@
           <div class="page-controls">
             <button
               type="button"
-              class="secondary"
+              class="secondary hr-button hr-workflow-button hr-button--secondary"
               [disabled]="saving() || page() <= 1"
               (click)="goToPage(page() - 1)">
               Previous
@@ -288,7 +288,7 @@
 
             <button
               type="button"
-              class="secondary"
+              class="secondary hr-button hr-workflow-button hr-button--secondary"
               [disabled]="saving() || page() >= totalPages()"
               (click)="goToPage(page() + 1)">
               Next
@@ -299,18 +299,18 @@
     </div>
 
     @if (detailLoading()) {
-      <section class="panel state" role="status">
+      <section class="panel state hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">
         Loading notification details…
       </section>
     }
 
     @if (detailError()) {
-      <section class="panel state error" role="alert">
+      <section class="panel state error hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
         <p>{{ detailError() }}</p>
 
         <button
           type="button"
-          class="secondary"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
           (click)="closeDetails()">
           Dismiss
         </button>
@@ -319,7 +319,7 @@
 
     @if (selected(); as item) {
       <section
-        class="panel detail"
+        class="panel detail hr-surface hr-feature-panel"
         aria-labelledby="notification-detail-heading">
 
         <div class="detail-heading">
@@ -329,7 +329,7 @@
 
           <button
             type="button"
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="saving()"
             (click)="closeDetails()">
             Close
@@ -366,7 +366,7 @@
           <div class="action-controls">
             <button
               type="button"
-              class="primary"
+              class="primary hr-button hr-workflow-button hr-button--primary"
               [disabled]="!canMarkSelectedAsRead()"
               (click)="markSelectedAsRead()">
               Mark as read

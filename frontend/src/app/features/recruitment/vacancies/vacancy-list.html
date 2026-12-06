@@ -1,9 +1,9 @@
 <section class="vacancy-page">
-  <header class="page-heading">
+  <header class="page-heading hr-toolbar hr-feature-toolbar">
     <div>
       <span class="eyebrow">RECRUITMENT</span>
 
-      <h1>
+      <h1 class="hr-page-heading hr-feature-heading hr-feature-heading--icon"><svg class="hr-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18" /></svg>
         {{ isCeo() ? 'Vacancy approvals' : 'Vacancy management' }}
       </h1>
 
@@ -22,11 +22,11 @@
     }
   </header>
 
-  <form class="filters" (ngSubmit)="applyFilters()">
+  <form class="filters hr-feature-filters" (ngSubmit)="applyFilters()">
     <div class="field search-field">
       <label for="vacancy-search">Search vacancies</label>
 
-      <input
+      <input class="hr-input hr-workflow-input"
         id="vacancy-search"
         name="search"
         type="search"
@@ -39,7 +39,7 @@
     <div class="field">
       <label for="vacancy-status">Status</label>
 
-      <select id="vacancy-status" name="status" [(ngModel)]="status">
+      <select class="hr-input hr-workflow-input" id="vacancy-status" name="status" [(ngModel)]="status">
         <option value="">All statuses</option>
 
         @for (item of statuses; track item) {
@@ -50,9 +50,9 @@
       </select>
     </div>
 
-    <button class="primary" type="submit">Search</button>
+    <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">Search</button>
 
-    <button class="secondary" type="button" (click)="clearFilters()">Clear</button>
+    <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button" (click)="clearFilters()">Clear</button>
   </form>
 
   <section class="results" aria-label="Vacancy results">
@@ -70,17 +70,17 @@
       <div class="state error" role="alert">
         <p>{{ error() }}</p>
 
-        <button type="button" class="secondary" (click)="retry()">Try again</button>
+        <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="retry()">Try again</button>
       </div>
     } @else if (!vacancies().length) {
       <div class="state">
         <h3>No vacancies found</h3>
         <p>Try changing your search or status filter.</p>
 
-        <button type="button" class="secondary" (click)="clearFilters()">Clear filters</button>
+        <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="clearFilters()">Clear filters</button>
       </div>
     } @else {
-      <div class="table-wrap">
+      <div class="table-wrap hr-table-wrapper hr-feature-table" role="region" aria-label="Vacancy results table" tabindex="0">
         <table>
           <thead>
             <tr>
@@ -126,7 +126,7 @@
                 </td>
 
                 <td data-label="Status">
-                  <span class="status" [attr.data-status]="item.status">
+                  <span class="status hr-workflow-badge" [attr.data-status]="item.status">
                     {{ statusLabel(item.status) }}
                   </span>
                 </td>
@@ -142,7 +142,7 @@
         <div>
           <button
             type="button"
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="page() <= 1"
             (click)="changePage(page() - 1)"
           >
@@ -151,7 +151,7 @@
 
           <button
             type="button"
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="page() >= totalPages()"
             (click)="changePage(page() + 1)"
           >

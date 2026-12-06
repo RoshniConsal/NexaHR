@@ -1,47 +1,47 @@
 <section class="applications-page">
   <a routerLink="/workspace/recruitment/my-applications"> &larr; Back to My Applications </a>
 
-  <header class="page-heading">
+  <header class="page-heading hr-toolbar hr-feature-toolbar">
     <div>
       <p class="eyebrow">Recruitment / Application tracking</p>
-      <h1>Application details</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Application details</h1>
       <p>Review your submitted application and its recorded progress.</p>
     </div>
-    <button type="button" [disabled]="loading() || saving()" (click)="load()">Refresh</button>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="loading() || saving()" (click)="load()">Refresh</button>
   </header>
 
   @if (saving()) {
-    <div class="panel" role="status">Saving your request. Please wait.</div>
+    <div class="panel hr-surface hr-feature-panel" role="status">Saving your request. Please wait.</div>
   }
 
   @if (mutationMessage()) {
-    <div class="panel success" role="status">
+    <div class="panel success hr-surface hr-feature-panel" role="status">
       {{ mutationMessage() }}
     </div>
   }
 
   @if (mutationError()) {
-    <div class="panel error" role="alert">
+    <div class="panel error hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
       <p>{{ mutationError() }}</p>
-      <button type="button" [disabled]="saving()" (click)="load()">Refresh application</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="saving()" (click)="load()">Refresh application</button>
     </div>
   }
 
   @if (loading()) {
-    <div class="panel" role="status">Loading application details...</div>
+    <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading application details...</div>
   } @else if (error()) {
-    <div class="panel error" role="alert">
+    <div class="panel error hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
       <p>{{ error() }}</p>
-      <button type="button" (click)="load()">Try again</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="load()">Try again</button>
     </div>
   } @else if (record(); as item) {
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <div class="page-heading">
         <div>
           <h2>{{ item.jobTitle }}</h2>
           <p>{{ item.departmentName }}</p>
         </div>
-        <span class="status" [attr.data-tone]="stageTone(item.stage)">
+        <span class="status hr-workflow-badge" [attr.data-tone]="stageTone(item.stage)">
           {{ stageLabel(item.stage) }}
         </span>
       </div>
@@ -68,7 +68,7 @@
       <a routerLink="/workspace/recruitment/my-cv">View my CV versions</a>
     </article>
 
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <h2>Optional AI processing consent</h2>
       <p>
         AI consent is separate from recruitment submission consent. Manual recruitment remains
@@ -120,7 +120,7 @@
 
             <button
               type="button"
-              class="primary"
+              class="primary hr-button hr-workflow-button hr-button--primary"
               [disabled]="!canChangeConsent(true) || !consentConfirmed()"
               (click)="changeConsent(true)"
             >
@@ -129,7 +129,7 @@
           }
 
           @if (policy.canRevoke && policy.granted) {
-            <button
+            <button class="hr-button hr-workflow-button hr-button--secondary"
               type="button"
               [disabled]="!canChangeConsent(false)"
               (click)="changeConsent(false)"
@@ -163,9 +163,9 @@
       }
     </article>
 
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <h2>Application timeline</h2>
-      <ol class="timeline">
+      <ol class="timeline hr-workflow-timeline">
         @for (event of timeline()?.events ?? []; track event.eventId) {
           <li>
             <strong>{{ stageLabel(event.toStage) }}</strong>
@@ -180,7 +180,7 @@
       </ol>
     </article>
 
-    <article class="panel withdrawal-panel">
+    <article class="panel withdrawal-panel hr-surface hr-feature-panel">
       <h2>Withdraw application</h2>
       <p>
         Withdrawal ends your active recruitment application. Related interviews and offers may be
@@ -190,7 +190,7 @@
       @if (withdrawalOpen()) {
         <label>
           Withdrawal reason
-          <input
+          <input class="hr-input hr-workflow-input"
             type="text"
             maxlength="2000"
             [disabled]="saving()"
@@ -214,19 +214,19 @@
         <div class="mutation-actions">
           <button
             type="button"
-            class="danger-button"
+            class="danger-button hr-button hr-workflow-button hr-button--secondary"
             [disabled]="!canWithdraw() || !validReason() || !withdrawalConfirmed()"
             (click)="withdraw()"
           >
             Confirm withdrawal
           </button>
 
-          <button type="button" [disabled]="saving()" (click)="cancelWithdrawal()">Cancel</button>
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="saving()" (click)="cancelWithdrawal()">Cancel</button>
         </div>
       } @else {
         <button
           type="button"
-          class="danger-button"
+          class="danger-button hr-button hr-workflow-button hr-button--secondary"
           [disabled]="!canWithdraw()"
           (click)="openWithdrawal()"
         >

@@ -5,11 +5,11 @@
       Leave optional fields empty to save them as unknown. Copy actions fill empty fields only.
     </p>
 
-    <div class="actions">
-      <button type="button" [disabled]="!canCopyProfile()" (click)="copyProfile.emit()">
+    <div class="actions hr-feature-actions">
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="!canCopyProfile()" (click)="copyProfile.emit()">
         Fill empty contact fields from profile
       </button>
-      <button type="button" [disabled]="!canCopyExtraction()" (click)="copyExtraction.emit()">
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="!canCopyExtraction()" (click)="copyExtraction.emit()">
         Fill empty fields from selected extraction
       </button>
     </div>
@@ -45,7 +45,7 @@
         <div class="entry">
           <label>
             Skill {{ index + 1 }}
-            <input
+            <input class="hr-input hr-workflow-input"
               type="text"
               [value]="skill"
               [maxLength]="limits.skill"
@@ -58,7 +58,7 @@
               [ngTemplateOutletContext]="{ $implicit: path }"
             />
           </label>
-          <button
+          <button class="hr-button hr-workflow-button hr-button--secondary"
             type="button"
             [attr.aria-label]="'Remove skill ' + (index + 1)"
             (click)="remove('skills', index)"
@@ -71,7 +71,7 @@
         [ngTemplateOutlet]="validation"
         [ngTemplateOutletContext]="{ $implicit: 'skills' }"
       />
-      <button
+      <button class="hr-button hr-workflow-button hr-button--secondary"
         type="button"
         [disabled]="draft().values.skills.length >= limits.skills"
         (click)="add('skills')"
@@ -103,7 +103,7 @@
             [ngTemplateOutlet]="validation"
             [ngTemplateOutletContext]="{ $implicit: entry }"
           />
-          <button
+          <button class="hr-button hr-workflow-button hr-button--secondary"
             type="button"
             [attr.aria-label]="'Remove education ' + (index + 1)"
             (click)="remove('education', index)"
@@ -116,7 +116,7 @@
         [ngTemplateOutlet]="validation"
         [ngTemplateOutletContext]="{ $implicit: 'education' }"
       />
-      <button
+      <button class="hr-button hr-workflow-button hr-button--secondary"
         type="button"
         [disabled]="draft().values.education.length >= limits.education"
         (click)="add('education')"
@@ -148,7 +148,7 @@
             [ngTemplateOutlet]="validation"
             [ngTemplateOutletContext]="{ $implicit: entry }"
           />
-          <button
+          <button class="hr-button hr-workflow-button hr-button--secondary"
             type="button"
             [attr.aria-label]="'Remove experience ' + (index + 1)"
             (click)="remove('experience', index)"
@@ -161,7 +161,7 @@
         [ngTemplateOutlet]="validation"
         [ngTemplateOutletContext]="{ $implicit: 'experience' }"
       />
-      <button
+      <button class="hr-button hr-workflow-button hr-button--secondary"
         type="button"
         [disabled]="draft().values.experience.length >= limits.experience"
         (click)="add('experience')"
@@ -183,7 +183,7 @@
         <div class="fields entry">
           <label>
             {{ contact.label }} resolution
-            <select
+            <select class="hr-input hr-workflow-input"
               [value]="draft().duplicateResolution[contact.resolution] ?? ''"
               [attr.aria-invalid]="errors()[resolutionPath] ? 'true' : null"
               [attr.aria-describedby]="
@@ -212,7 +212,7 @@
                   ? 'Email acknowledgement reason'
                   : 'Phone acknowledgement reason'
               }}
-              <input
+              <input class="hr-input hr-workflow-input"
                 type="text"
                 [value]="draft().duplicateResolution[contact.reason] ?? ''"
                 [required]="acknowledged"
@@ -240,14 +240,14 @@
     [ngTemplateOutlet]="validation"
     [ngTemplateOutletContext]="{ $implicit: 'values' }"
   />
-  <button class="primary" type="submit" [disabled]="!canSave() || disabled()">
+  <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit" [disabled]="!canSave() || disabled()">
     {{ saving() ? 'Saving draft…' : 'Save Draft' }}
   </button>
 </form>
 
 <ng-template #validation let-path>
   @if (errors()[path]; as error) {
-    <span class="error" [id]="'draft-error-' + path">{{ error }}</span>
+    <span class="error hr-validation hr-workflow-validation" [id]="'draft-error-' + path">{{ error }}</span>
   }
 </ng-template>
 
@@ -256,7 +256,7 @@
     {{ field.label }}
     @switch (field.kind) {
       @case ('boolean') {
-        <select
+        <select class="hr-input hr-workflow-input"
           [value]="value === null ? '' : value.toString()"
           [attr.aria-invalid]="errors()[path] ? 'true' : null"
           [attr.aria-describedby]="errors()[path] ? 'draft-error-' + path : null"
@@ -268,7 +268,7 @@
         </select>
       }
       @case ('multiline') {
-        <textarea
+        <textarea class="hr-input hr-workflow-input"
           [value]="value ?? ''"
           [maxLength]="field.max"
           [attr.aria-invalid]="errors()[path] ? 'true' : null"

@@ -1,25 +1,25 @@
 <section class="audit-page">
-  <header class="page-header">
+  <header class="page-header hr-feature-toolbar">
     <div>
       <p class="eyebrow">Administration</p>
-      <h1>Audit events</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Audit events</h1>
       <p class="muted">
         Review authorized system activity.
       </p>
     </div>
 
     @if (canView()) {
-      <div class="header-actions">
+      <div class="header-actions hr-feature-actions">
         <button
           type="button"
-          class="secondary"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
           (click)="refresh()"
           [disabled]="loading()">
           Refresh
         </button>
 
         @if (canExport()) {
-          <button
+          <button class="hr-button hr-workflow-button hr-button--secondary"
             type="button"
             (click)="exportCsv()"
             [disabled]="loading() || exportLoading()">
@@ -33,7 +33,7 @@
   </header>
 
   @if (!canView()) {
-    <div class="panel" role="status">
+    <div class="panel hr-surface hr-feature-panel" role="status">
       Audit access is unavailable.
     </div>
   } @else {
@@ -73,7 +73,7 @@
       </div>
     }
 
-    <section class="panel">
+    <section class="panel hr-surface hr-feature-panel">
       <h2>Filter audit events</h2>
 
       <p class="muted">
@@ -87,7 +87,7 @@
 
         <label>
           Module
-          <input
+          <input class="hr-input hr-workflow-input"
             name="module"
             [(ngModel)]="draft.module"
             maxlength="50"
@@ -97,7 +97,7 @@
 
         <label>
           Action
-          <input
+          <input class="hr-input hr-workflow-input"
             name="action"
             [(ngModel)]="draft.action"
             maxlength="100"
@@ -107,7 +107,7 @@
 
         <label>
           Outcome
-          <select
+          <select class="hr-input hr-workflow-input"
             name="outcome"
             [(ngModel)]="draft.outcome"
             [disabled]="loading()">
@@ -118,7 +118,7 @@
 
         <label>
           From UTC
-          <input
+          <input class="hr-input hr-workflow-input"
             type="datetime-local"
             name="fromUtc"
             step="60"
@@ -128,7 +128,7 @@
 
         <label>
           To UTC
-          <input
+          <input class="hr-input hr-workflow-input"
             type="datetime-local"
             name="toUtc"
             step="60"
@@ -139,7 +139,7 @@
         @if (role() === 'HRManager') {
           <label>
             Actor User ID
-            <input
+            <input class="hr-input hr-workflow-input"
               name="actorUserId"
               [(ngModel)]="draft.actorUserId"
               maxlength="36"
@@ -150,7 +150,7 @@
 
           <label>
             Entity ID
-            <input
+            <input class="hr-input hr-workflow-input"
               name="entityId"
               [(ngModel)]="draft.entityId"
               maxlength="36"
@@ -173,7 +173,7 @@
         }
 
         <div class="filter-actions">
-          <button
+          <button class="hr-button hr-workflow-button hr-button--primary"
             type="submit"
             [disabled]="loading()">
             Apply filters
@@ -181,7 +181,7 @@
 
           <button
             type="button"
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             (click)="clearFilters()"
             [disabled]="loading()">
             Clear filters
@@ -195,18 +195,18 @@
     </section>
 
     @if (loading()) {
-      <div class="panel" role="status">
+      <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">
         Loading audit events...
       </div>
     } @else if (error()) {
-      <div class="panel" role="alert">
+      <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
         <p>{{ error() }}</p>
-        <button type="button" (click)="refresh()">
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="refresh()">
           Retry
         </button>
       </div>
     } @else {
-      <div class="panel">
+      <div class="panel hr-surface hr-feature-panel">
         <h2>Activity history</h2>
         <p class="muted">
           {{ totalCount() }} matching records
@@ -217,7 +217,7 @@
             No audit events found on this page.
           </p>
         } @else {
-          <div class="table-wrap">
+          <div class="table-wrap hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Audit events">
             <table>
               <thead>
                 <tr>
@@ -243,7 +243,7 @@
                     <td>
                       <button
                         type="button"
-                        class="secondary detail-button"
+                        class="secondary detail-button hr-button hr-workflow-button hr-button--secondary"
                         [attr.aria-expanded]="
                           selectedEventId() === event.eventId
                         "
@@ -275,14 +275,14 @@
 
               <button
                 type="button"
-                class="secondary"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
                 (click)="closeDetails()">
                 Close details
               </button>
             </header>
 
             @if (detailLoading()) {
-              <p role="status">
+              <p class="hr-feedback hr-feedback--loading" role="status">
                 Loading audit details...
               </p>
             } @else if (detailError()) {
@@ -290,7 +290,7 @@
                 <p class="filter-error">
                   {{ detailError() }}
                 </p>
-                <button
+                <button class="hr-button hr-workflow-button hr-button--secondary"
                   type="button"
                   (click)="retryDetails()">
                   Retry details
@@ -365,7 +365,7 @@
 
         <nav class="pagination"
              aria-label="Audit pagination">
-          <button
+          <button class="hr-button hr-workflow-button hr-button--secondary"
             type="button"
             (click)="previousPage()"
             [disabled]="page() <= 1 || loading()">
@@ -376,7 +376,7 @@
             Page {{ page() }} of {{ totalPages() }}
           </span>
 
-          <button
+          <button class="hr-button hr-workflow-button hr-button--secondary"
             type="button"
             (click)="nextPage()"
             [disabled]="page() >= totalPages() || loading()">

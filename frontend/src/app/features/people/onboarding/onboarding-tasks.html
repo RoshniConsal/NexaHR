@@ -1,12 +1,12 @@
 @if (tasks().length === 0) {
-  <p class="panel section" role="status">No onboarding tasks to show.</p>
+  <p class="panel section hr-surface hr-feature-panel" role="status">No onboarding tasks to show.</p>
 } @else {
   <ul class="tasks section" aria-label="Onboarding tasks">
     @for (task of tasks(); track task.taskId) {
       <li class="panel" [id]="'onboarding-task-' + task.taskId">
         <div class="heading">
           <h3>{{ task.title }}</h3>
-          <span class="badge" [class.completed]="task.status === 'Completed'">{{ task.status }}</span>
+          <span class="badge hr-workflow-badge" [class.completed]="task.status === 'Completed'">{{ task.status }}</span>
         </div>
         @if (showEmployeeLinks()) {
           <a [routerLink]="['/workspace/people/employees', task.employeeId, 'onboarding']">
@@ -51,7 +51,7 @@
           }
         }
         @if (canReview(task, profile())) {
-          <button class="section" type="button" #reviewButton [hidden]="activeReview() === task"
+          <button class="section hr-button hr-workflow-button hr-button--secondary" type="button" #reviewButton [hidden]="activeReview() === task"
             [disabled]="activeReview() !== null"
             (click)="open(task)">Review completion<span class="sr-only"> for {{ task.title }}</span></button>
           @if (activeReview() === task) {

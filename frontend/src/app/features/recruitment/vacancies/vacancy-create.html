@@ -1,9 +1,9 @@
 <section class="create-page">
-  <header>
+  <header class="hr-toolbar hr-feature-toolbar">
     <a class="back" routerLink="/workspace/recruitment/vacancies"> ← Back to vacancies </a>
 
     <span class="eyebrow">RECRUITMENT</span>
-    <h1>{{ isEdit ? 'Edit vacancy' : 'Create vacancy' }}</h1>
+    <h1 class="hr-page-heading hr-feature-heading">{{ isEdit ? 'Edit vacancy' : 'Create vacancy' }}</h1>
     <p>
       {{
         isEdit
@@ -14,27 +14,27 @@
   </header>
 
   @if (loadingVacancy()) {
-    <section class="panel" role="status">Loading vacancy...</section>
+    <section class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading vacancy...</section>
   } @else if (loadError()) {
-    <section class="panel" role="alert">
+    <section class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
       <p class="error-text">{{ loadError() }}</p>
 
-      <button type="button" class="secondary" (click)="loadVacancy()">Reload vacancy</button>
+      <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="loadVacancy()">Reload vacancy</button>
     </section>
   } @else if (success()) {
-    <section class="panel success" role="status">
+    <section class="panel success hr-surface hr-feature-panel" role="status">
       <h2>{{ isEdit ? 'Vacancy updated' : 'Vacancy created' }}</h2>
       <p>{{ success() }}</p>
 
       <p>CEO approval and HR publication remain separate actions.</p>
 
       @if (savedId(); as id) {
-        <a class="secondary" [routerLink]="['/workspace/recruitment/vacancies', id]">
+        <a class="secondary hr-button hr-workflow-button hr-button--secondary" [routerLink]="['/workspace/recruitment/vacancies', id]">
           View vacancy details
         </a>
       }
 
-      <a class="primary" routerLink="/workspace/recruitment/vacancies"> View vacancies </a>
+      <a class="primary hr-button hr-workflow-button hr-button--primary" routerLink="/workspace/recruitment/vacancies"> View vacancies </a>
     </section>
   } @else {
     @if (original(); as item) {
@@ -57,7 +57,7 @@
       <section class="error-box" role="alert">
         <p>Reload the latest vacancy before continuing. Unsaved changes will be discarded.</p>
 
-        <button type="button" class="secondary" (click)="loadVacancy()">
+        <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="loadVacancy()">
           Reload and discard unsaved changes
         </button>
       </section>
@@ -69,20 +69,20 @@
           Creation could not be confirmed. Check the vacancy list to avoid creating a duplicate.
         </p>
 
-        <a class="secondary" routerLink="/workspace/recruitment/vacancies"> Check vacancy list </a>
+        <a class="secondary hr-button hr-workflow-button hr-button--secondary" routerLink="/workspace/recruitment/vacancies"> Check vacancy list </a>
       </section>
     }
 
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <fieldset [disabled]="saving() || stale() || uncertainCreate()">
-        <section class="panel">
+        <section class="panel hr-surface hr-feature-panel">
           <h2>Basic information</h2>
           <p>Fields marked * are required.</p>
 
           <div class="form-grid">
             <div class="field wide">
               <label for="title">Job title *</label>
-              <input
+              <input class="hr-input hr-workflow-input"
                 id="title"
                 formControlName="title"
                 maxlength="200"
@@ -101,11 +101,11 @@
                   {{ departmentError() }}
                 </p>
 
-                <button type="button" class="secondary" (click)="loadDepartments()">
+                <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="loadDepartments()">
                   Retry departments
                 </button>
               } @else {
-                <select id="department" formControlName="departmentId" required>
+                <select class="hr-input hr-workflow-input" id="department" formControlName="departmentId" required>
                   <option value="">Select department</option>
 
                   @for (item of departments(); track item.departmentId) {
@@ -119,7 +119,7 @@
 
             <div class="field">
               <label for="employment">Employment type *</label>
-              <select id="employment" formControlName="employmentType">
+              <select class="hr-input hr-workflow-input" id="employment" formControlName="employmentType">
                 @for (item of employmentTypes; track item) {
                   <option [value]="item">
                     {{ employmentLabels[item] }}
@@ -130,7 +130,7 @@
 
             <div class="field">
               <label for="work-mode">Work mode *</label>
-              <select id="work-mode" formControlName="workMode">
+              <select class="hr-input hr-workflow-input" id="work-mode" formControlName="workMode">
                 @for (item of workModes; track item) {
                   <option [value]="item">{{ item }}</option>
                 }
@@ -139,12 +139,12 @@
 
             <div class="field">
               <label for="location">Location *</label>
-              <input id="location" formControlName="location" maxlength="200" required />
+              <input class="hr-input hr-workflow-input" id="location" formControlName="location" maxlength="200" required />
             </div>
 
             <div class="field">
               <label for="openings">Number of openings *</label>
-              <input
+              <input class="hr-input hr-workflow-input"
                 id="openings"
                 type="number"
                 formControlName="openings"
@@ -157,7 +157,7 @@
 
             <div class="field">
               <label for="experience">Minimum experience (years)</label>
-              <input
+              <input class="hr-input hr-workflow-input"
                 id="experience"
                 type="number"
                 formControlName="minimumExperienceYears"
@@ -170,7 +170,7 @@
 
             <div class="field">
               <label for="closing-date">Closing date *</label>
-              <input
+              <input class="hr-input hr-workflow-input"
                 id="closing-date"
                 type="date"
                 formControlName="closingDate"
@@ -181,12 +181,12 @@
           </div>
         </section>
 
-        <section class="panel">
+        <section class="panel hr-surface hr-feature-panel">
           <h2>Job requirements</h2>
 
           <div class="field">
             <label for="description">Job description *</label>
-            <textarea
+            <textarea class="hr-input hr-workflow-input"
               id="description"
               formControlName="description"
               maxlength="10000"
@@ -197,7 +197,7 @@
 
           <div class="field">
             <label for="hiring-reason">Hiring reason *</label>
-            <textarea
+            <textarea class="hr-input hr-workflow-input"
               id="hiring-reason"
               formControlName="hiringReason"
               maxlength="2000"
@@ -210,7 +210,7 @@
           <div class="form-grid">
             <div class="field">
               <label for="required-skills">Required skills</label>
-              <textarea
+              <textarea class="hr-input hr-workflow-input"
                 id="required-skills"
                 formControlName="requiredSkills"
                 rows="5"
@@ -221,7 +221,7 @@
 
             <div class="field">
               <label for="preferred-skills">Preferred skills</label>
-              <textarea
+              <textarea class="hr-input hr-workflow-input"
                 id="preferred-skills"
                 formControlName="preferredSkills"
                 rows="5"
@@ -252,12 +252,12 @@
 
         <footer class="actions">
           @if (!saving()) {
-            <a class="secondary" routerLink="/workspace/recruitment/vacancies"> Cancel </a>
+            <a class="secondary hr-button hr-workflow-button hr-button--secondary" routerLink="/workspace/recruitment/vacancies"> Cancel </a>
           }
 
           <button
             type="submit"
-            class="primary"
+            class="primary hr-button hr-workflow-button hr-button--primary"
             [disabled]="
               saving() ||
               loadingDepartments() ||

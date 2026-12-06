@@ -3,7 +3,8 @@ import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/rou
 import { filter, finalize } from 'rxjs';
 import { NavigationEnd } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { accountInitials, navigationForRole, roleLabel } from './workspace-navigation';
+import { accountInitials, groupWorkspaceNavigation, navigationForRole, roleLabel } from './workspace-navigation';
+import { icons } from '../ui/icon-paths';
 import { AuthService } from '../auth/auth.service';
 import { BRAND } from '../config/brand';
 import { NotificationApiService } from '../../features/access/services/notification-api.service';
@@ -17,6 +18,7 @@ import { NotificationApiService } from '../../features/access/services/notificat
 export class Workspace {
   readonly auth = inject(AuthService);
   readonly brand = BRAND;
+  readonly icons = icons;
   readonly busy = signal(false);
   readonly error = signal('');
   private readonly router = inject(Router);
@@ -29,6 +31,8 @@ export class Workspace {
   readonly currentUrl = signal(this.router.url);
 
   readonly navigation = computed(() => navigationForRole(this.auth.profile()?.role ?? null));
+
+  readonly navigationGroups = computed(() => groupWorkspaceNavigation(this.navigation()));
 
   readonly initials = computed(() => accountInitials(this.auth.profile()?.fullName ?? ''));
 
@@ -126,6 +130,12 @@ export class Workspace {
 
   closeNavigation(): void {
     this.mobileOpen.set(false);
+  }
+
+  dismissMobileNavigation(toggle: HTMLButtonElement): void {
+    if (!this.mobileOpen()) return;
+    this.closeNavigation();
+    toggle.focus();
   }
 
   logout(): void {

@@ -1,8 +1,8 @@
 <section class="jira-page">
-  <header class="page-header">
+  <header class="page-header hr-feature-toolbar">
     <div>
       <p class="eyebrow">INTEGRATIONS / JIRA</p>
-      <h1>
+      <h1 class="hr-page-heading hr-feature-heading">
         {{ role() === 'Employee'
           ? 'My Jira tasks' : 'Jira project tasks' }}
       </h1>
@@ -12,7 +12,7 @@
     </div>
 
     @if (authorized()) {
-      <button type="button" class="secondary"
+      <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
         [disabled]="busy()" (click)="refresh()">
         Reload tasks
       </button>
@@ -20,42 +20,42 @@
   </header>
 
   @if (!authorized()) {
-    <div class="alert danger" role="alert">
+    <div class="alert danger hr-feedback hr-feedback--error" role="alert">
       Access denied.
     </div>
   } @else {
     @if (error()) {
-      <div class="alert danger" role="alert">
+      <div class="alert danger hr-feedback hr-feedback--error" role="alert">
         {{ error() }}
       </div>
     }
 
     @if (notice()) {
-      <div class="alert success" role="status">
+      <div class="alert success hr-feedback hr-feedback--success" role="status">
         {{ notice() }}
       </div>
     }
 
     @if (busy()) {
-      <div class="panel" role="status">
+      <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">
         Loading Jira information...
       </div>
     }
 
     @if (response(); as data) {
       <div class="summary-grid">
-        <article class="panel metric">
+        <article class="panel metric hr-surface hr-feature-panel">
           <span>Connection</span>
           <strong>{{ data.connectionStatus }}</strong>
         </article>
 
-        <article class="panel metric">
+        <article class="panel metric hr-surface hr-feature-panel">
           <span>Authorized tasks</span>
           <strong>{{ data.totalCount }}</strong>
           <small>Cached Jira assignments</small>
         </article>
 
-        <article class="panel metric">
+        <article class="panel metric hr-surface hr-feature-panel">
           <span>Last successful sync</span>
           <strong>
             @if (data.lastSuccessfulSyncAtUtc) {
@@ -83,7 +83,7 @@
         </div>
       }
 
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <h2>Synchronization</h2>
 
         @if (activeRun(); as run) {
@@ -113,7 +113,7 @@
             </div>
           }
 
-          <button type="button" class="secondary"
+          <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="busy()" (click)="checkRun()">
             Check sync status
           </button>
@@ -139,8 +139,8 @@
             Confirm read-only Jira synchronization.
           </label>
 
-          <div class="actions">
-            <button type="button" class="primary"
+          <div class="actions hr-feature-actions">
+            <button type="button" class="primary hr-button hr-workflow-button hr-button--primary"
               [disabled]="!canSync()"
               (click)="synchronize()">
               Synchronize Jira
@@ -160,7 +160,7 @@
         }
       </article>
 
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <h2>Read-only assignments</h2>
 
         @if (!data.tasks.length) {
@@ -199,7 +199,7 @@
         }
 
         <div class="pagination">
-          <button type="button" class="secondary"
+          <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="busy() || page() <= 1"
             (click)="changePage(page() - 1)">
             Previous
@@ -207,7 +207,7 @@
 
           <span>Page {{ page() }}</span>
 
-          <button type="button" class="secondary"
+          <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="busy() ||
               page() * pageSize >= data.totalCount"
             (click)="changePage(page() + 1)">
@@ -217,7 +217,7 @@
       </article>
     }
 
-    <article class="panel security-note">
+    <article class="panel security-note hr-surface hr-feature-panel">
       <h2>Read-only integration</h2>
       <p>
         HR360 does not modify Jira issues.

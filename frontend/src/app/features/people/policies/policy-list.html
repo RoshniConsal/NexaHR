@@ -1,22 +1,22 @@
 <a routerLink="..">Back to People</a>
-<h1>HR policies</h1>
+<h1 class="hr-page-heading hr-feature-heading">HR policies</h1>
 <p class="muted">Browse policies and their publication status.</p>
 @if (hr()) {
   <p class="section"><a routerLink="new" [queryParams]="query()">Create policy draft</a></p>
 }
-<form class="panel section" (submit)="$event.preventDefault(); apply()" aria-label="Search policies">
-  <label>Policy title <input type="search" [formControl]="search" maxlength="200" /></label>
-  <div class="actions">
-    <button type="submit" class="primary">Search</button>
-    <button type="button" (click)="clear()">Clear search</button>
+<form class="panel section hr-surface hr-feature-panel" (submit)="$event.preventDefault(); apply()" aria-label="Search policies">
+  <label>Policy title <input class="hr-input hr-workflow-input" type="search" [formControl]="search" maxlength="200" /></label>
+  <div class="actions hr-feature-actions">
+    <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary">Search</button>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="clear()">Clear search</button>
   </div>
 </form>
 @let result = view();
 <section class="section" aria-label="Policy results" [attr.aria-busy]="!result || result.state === 'loading'">
-  @if (!result || result.state === 'loading') { <p class="panel" role="status">Loading policies…</p> }
+  @if (!result || result.state === 'loading') { <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading policies…</p> }
   @if (result?.state === 'error') {
-    <div class="panel"><p class="error" role="alert">{{ result.message }}</p>
-      <button type="button" (click)="reload()">Try again</button></div>
+    <div class="panel hr-surface hr-feature-panel"><p class="error hr-validation hr-workflow-validation" role="alert">{{ result.message }}</p>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button></div>
   }
   @if (result?.state === 'ready') {
     @let page = result.data;
@@ -28,11 +28,11 @@
           <li class="panel">
             <h3><a [routerLink]="[policy.id]" [queryParams]="query()">{{ policy.title }}</a></h3>
             @if (policy.currentPublishedVersion !== null) {
-              <p class="detail"><span class="badge">Published · Version {{ policy.currentPublishedVersion }}</span> {{ acknowledgement(policy) }}</p>
+              <p class="detail"><span class="badge hr-workflow-badge">Published · Version {{ policy.currentPublishedVersion }}</span> {{ acknowledgement(policy) }}</p>
               @if (policy.publishedAtUtc; as published) {
                 <p class="muted">Published <time [attr.datetime]="published">{{ time(published) }}</time> (Colombo)</p>
               }
-            } @else { <p class="detail"><span class="badge">Unpublished</span></p> }
+            } @else { <p class="detail"><span class="badge hr-workflow-badge">Unpublished</span></p> }
             @if (hr() && policy.hasDraft) { <p class="muted">Draft available</p> }
           </li>
         }
@@ -41,9 +41,9 @@
       }
     </ul>
     <nav class="actions" aria-label="Policy pages">
-      <button type="button" [disabled]="page.page <= 1" (click)="goTo(page.page - 1)">Previous</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="page.page <= 1" (click)="goTo(page.page - 1)">Previous</button>
       <span>Page {{ page.page }}</span>
-      <button type="button" [disabled]="page.page * page.pageSize >= page.totalCount" (click)="goTo(page.page + 1)">Next</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="page.page * page.pageSize >= page.totalCount" (click)="goTo(page.page + 1)">Next</button>
     </nav>
   }
 </section>

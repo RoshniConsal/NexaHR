@@ -1,5 +1,5 @@
 <a routerLink="/workspace/people/policies" [queryParams]="listQuery()">Back to policies</a>
-<h1>{{ exact ? 'Published policy version' : 'Policy details' }}</h1>
+<h1 class="hr-page-heading hr-feature-heading">{{ exact ? 'Published policy version' : 'Policy details' }}</h1>
 @if (origin(); as source) {
   <p class="detail">
     <a [routerLink]="source.checklist ? ['/workspace/people/employees', source.employeeId, 'onboarding'] : ['/workspace/people/onboarding']"
@@ -11,32 +11,32 @@
     @if (refreshedAcknowledgement()) { Acknowledgement confirmed by the policy record. }
   </p>
   @if (pendingVerification()) {
-    <div class="panel section">
+    <div class="panel section hr-surface hr-feature-panel">
       <p role="status">The submission returned a receipt, but the current policy record has not confirmed the acknowledgement.</p>
-      <button type="button" (click)="reload()">Refresh acknowledgement status</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Refresh acknowledgement status</button>
     </div>
   }
 }
 @let result = view();
 <section class="section" aria-label="Policy information" [attr.aria-busy]="result.state === 'loading'">
   @switch (result.state) {
-    @case ('loading') { <p class="panel" role="status">Loading policy…</p> }
+    @case ('loading') { <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading policy…</p> }
     @case ('error') {
-      <div class="panel"><p role="alert" class="error">{{ result.message }}</p>
-        <button type="button" (click)="reload()">Try again</button></div>
+      <div class="panel hr-surface hr-feature-panel"><p role="alert" class="error hr-validation hr-workflow-validation">{{ result.message }}</p>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button></div>
     }
     @case ('ready') {
       @if (result.data.kind === 'details') {
         @let policy = result.data.record;
         @if (policy.currentVersion; as current) {
-          <article class="panel">
+          <article class="panel hr-surface hr-feature-panel">
             <h2>{{ current.title }}</h2>
-            <p class="detail"><span class="badge">Current · Version {{ current.version }}</span> {{ acknowledgement(current) }}</p>
+            <p class="detail"><span class="badge hr-workflow-badge">Current · Version {{ current.version }}</span> {{ acknowledgement(current) }}</p>
             <p class="muted">Published <time [attr.datetime]="current.publishedAtUtc">{{ time(current.publishedAtUtc) }}</time> (Colombo)</p>
             <p class="content">{{ current.content }}</p>
           </article>
         } @else if (hr()) {
-          <p class="panel">This policy has no published version.</p>
+          <p class="panel hr-surface hr-feature-panel">This policy has no published version.</p>
         }
         @if (hr() && policy.rowVersion) {
           <nav class="actions" aria-label="Manage policy">
@@ -47,7 +47,7 @@
           </nav>
         }
         @if (hr() && policy.draft; as draft) {
-          <article class="panel section" aria-label="Unpublished draft">
+          <article class="panel section hr-surface hr-feature-panel" aria-label="Unpublished draft">
             <h2>Unpublished draft</h2>
             <h3>{{ draft.title }}</h3>
             <p class="detail">{{ draft.requiresAcknowledgement ? 'Acknowledgement required if published' : 'No acknowledgement required' }}</p>
@@ -59,7 +59,7 @@
             <p class="content">{{ draft.content }}</p>
           </article>
         }
-        <section class="section" aria-labelledby="publication-history">
+        <section class="section hr-evidence-panel" aria-labelledby="publication-history">
           <h2 id="publication-history">Publication history</h2>
           <ul class="rows">
             @for (version of policy.versions; track version.version) {
@@ -78,9 +78,9 @@
         </section>
       } @else {
         @let version = result.data.record;
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>{{ version.title }}</h2>
-          <p class="detail"><span class="badge">Published · Version {{ version.version }}</span> {{ acknowledgement(version) }}</p>
+          <p class="detail"><span class="badge hr-workflow-badge">Published · Version {{ version.version }}</span> {{ acknowledgement(version) }}</p>
           <p class="muted">Published <time [attr.datetime]="version.publishedAtUtc">{{ time(version.publishedAtUtc) }}</time> (Colombo)</p>
           @if (version.acknowledgedAtUtc; as acknowledged) {
             <p class="muted">Acknowledged <time [attr.datetime]="acknowledged">{{ time(acknowledged) }}</time> (Colombo)</p>

@@ -1,7 +1,7 @@
 <a class="back" [routerLink]="listPath">Back to interviews</a>
-<header class="page-header">
+<header class="page-header hr-toolbar hr-feature-toolbar">
   <div>
-    <h1>Schedule interview</h1>
+    <h1 class="hr-page-heading hr-feature-heading">Schedule interview</h1>
     <p>Set up an interview for a recruitment application.</p>
   </div>
 </header>
@@ -9,16 +9,16 @@
 @let context = view();
 @switch (context.state) {
   @case ('loading') {
-    <p class="panel" role="status">Loading application and interview rounds…</p>
+    <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading application and interview rounds…</p>
   }
   @case ('error') {
-    <div class="panel">
-      <p class="error" role="alert">{{ context.message }}</p>
-      <button type="button" (click)="reload()">Try again</button>
+    <div class="panel hr-surface hr-feature-panel">
+      <p class="error hr-validation hr-workflow-validation" role="alert">{{ context.message }}</p>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button>
     </div>
   }
   @case ('ready') {
-    <section class="panel" aria-labelledby="application-heading">
+    <section class="panel hr-surface hr-feature-panel" aria-labelledby="application-heading">
       <h2 id="application-heading">{{ context.application.jobTitle }}</h2>
       <dl class="detail-grid">
         <div><dt>Department</dt><dd>{{ context.application.departmentName }}</dd></div>
@@ -29,7 +29,7 @@
       </dl>
     </section>
     @if (eligible(context.application)) {
-      <section class="panel workflow" aria-labelledby="schedule-heading">
+      <section class="panel workflow hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="schedule-heading">
         <h2 id="schedule-heading">Interview round</h2>
         <p class="scope">Choose a positive whole round number that has not been used for this application.</p>
         @if (context.usedRounds.length) {
@@ -38,9 +38,9 @@
           <p class="scope">No interview rounds are recorded for this application.</p>
         }
         @if (failure(); as problem) {
-          <p class="error" role="alert">{{ problem.message }}</p>
+          <p class="error hr-validation hr-workflow-validation" role="alert">{{ problem.message }}</p>
           @if (problem.conflict) {
-            <button type="button" (click)="reload()">Reload latest application</button>
+            <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload latest application</button>
           }
         }
         @if (saved()) {
@@ -50,11 +50,11 @@
           [blocked]="saved() || failure()?.conflict === true" (submitSchedule)="schedule($event)" />
       </section>
     } @else {
-      <div class="panel workflow">
+      <div class="panel workflow hr-surface hr-feature-panel">
         <p role="status">{{ context.application.rowVersion
           ? 'Scheduling is available when the application is Shortlisted or in Interview.'
           : 'The current application version is unavailable. Reload the application before scheduling.' }}</p>
-        <div class="actions"><button type="button" (click)="reload()">Reload latest application</button></div>
+        <div class="actions hr-feature-actions"><button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload latest application</button></div>
       </div>
     }
   }

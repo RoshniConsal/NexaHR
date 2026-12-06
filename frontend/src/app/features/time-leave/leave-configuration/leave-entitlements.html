@@ -1,12 +1,12 @@
 @if (allowed()) {
   <section class="leave-page">
-    <header class="page-heading">
+    <header class="page-heading hr-feature-toolbar">
       <div>
         <span class="eyebrow">TIME & LEAVE / BALANCES</span>
-        <h1>{{ isHR() ? 'Leave entitlements' : 'My leave balances' }}</h1>
+        <h1 class="hr-page-heading hr-feature-heading">{{ isHR() ? 'Leave entitlements' : 'My leave balances' }}</h1>
         <p>Yearly allowances, available balances and transaction history.</p>
       </div>
-      <button type="button"
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button"
               [disabled]="busy()"
               (click)="employeeId() ? load() : initialize()">
         Refresh
@@ -14,19 +14,19 @@
     </header>
 
     @if (error()) {
-      <div class="alert error" role="alert">{{ error() }}</div>
+      <div class="alert error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
     }
 
     @if (notice()) {
-      <div class="alert success" role="status">{{ notice() }}</div>
+      <div class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</div>
     }
 
-    <section class="panel">
+    <section class="panel hr-surface hr-feature-panel">
       <div class="form-grid">
         @if (isHR()) {
           <label>
             Employee
-            <select [ngModel]="employeeId()"
+            <select class="hr-input hr-workflow-input" [ngModel]="employeeId()"
                     (ngModelChange)="changeEmployee($event)"
                     [disabled]="busy()">
               <option value="">Select employee</option>
@@ -42,7 +42,7 @@
 
         <label>
           Leave year
-          <input type="number"
+          <input class="hr-input hr-workflow-input" type="number"
                  min="1"
                  max="9999"
                  step="1"
@@ -68,16 +68,16 @@
     </section>
 
     @if (loading()) {
-      <p role="status">Loading leave information...</p>
+      <p class="hr-feedback hr-feedback--loading" role="status">Loading leave information...</p>
     }
 
     @if (employee() && !loading() && !error()) {
       <section class="balance-grid">
         @for (row of balances(); track row.leaveTypeId) {
-          <article class="panel balance-card">
+          <article class="panel balance-card hr-surface hr-feature-panel">
             <div class="toolbar">
               <strong>{{ row.leaveTypeName }}</strong>
-              <span class="status" [class.active]="row.isActive">
+              <span class="status hr-workflow-badge" [class.active]="row.isActive">
                 {{ row.isActive ? 'Active' : 'Archived' }}
               </span>
             </div>
@@ -89,14 +89,14 @@
               <h2>Not configured</h2>
               <p>Opening allowance has not been assigned.</p>
             } @else {
-              <div class="balance-value">
+              <div class="balance-value hr-metric-value">
                 {{ row.remainingDays }} <small>days available</small>
               </div>
               <p>Opening allowance: {{ row.openingAllowanceDays }} days</p>
             }
 
             @if (canOpen(row)) {
-              <button class="primary"
+              <button class="primary hr-button hr-workflow-button hr-button--primary"
                       [disabled]="busy()"
                       (click)="openEditor(row, 'opening')">
                 Set opening allowance
@@ -104,7 +104,7 @@
             }
 
             @if (canAdjust(row)) {
-              <button [disabled]="busy()"
+              <button class="hr-button hr-workflow-button hr-button--secondary" [disabled]="busy()"
                       (click)="openEditor(row, 'adjustment')">
                 Adjust balance
               </button>
@@ -116,7 +116,7 @@
       </section>
 
       @if (mode(); as editor) {
-        <section class="panel">
+        <section class="panel hr-surface hr-feature-panel">
           <h2>
             {{ editor === 'opening'
               ? 'Set opening allowance'
@@ -130,7 +130,7 @@
               {{ editor === 'opening'
                 ? 'Opening allowance (days)'
                 : 'Adjustment (+ or − days)' }}
-              <input type="number"
+              <input class="hr-input hr-workflow-input" type="number"
                      name="days"
                      step="1"
                      required
@@ -141,7 +141,7 @@
 
             <label>
               Reason
-              <textarea name="reason"
+              <textarea class="hr-input hr-workflow-input" name="reason"
                         rows="3"
                         maxlength="500"
                         required
@@ -170,11 +170,11 @@
               Confirm this change for the selected employee and year.
             </label>
 
-            <div class="actions">
-              <button type="button"
+            <div class="actions hr-feature-actions">
+              <button class="hr-button hr-workflow-button hr-button--secondary" type="button"
                       [disabled]="saving()"
                       (click)="closeEditor()">Cancel</button>
-              <button class="primary"
+              <button class="primary hr-button hr-workflow-button hr-button--primary"
                       type="submit"
                       [disabled]="!valid() || busy()">
                 {{ saving() ? 'Saving...' : 'Confirm change' }}
@@ -184,10 +184,10 @@
         </section>
       }
 
-      <section class="panel">
+      <section class="panel hr-surface hr-feature-panel">
         <h2>Yearly entitlement records</h2>
 
-        <div class="table-wrap">
+        <div class="table-wrap hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Yearly entitlement records">
           <table>
             <thead>
               <tr>
@@ -215,13 +215,13 @@
         </div>
       </section>
 
-      <section class="panel">
+      <section class="panel hr-surface hr-feature-panel">
         <div class="toolbar">
           <h2>Leave balance ledger</h2>
 
           <label>
             Leave type
-            <select [ngModel]="ledgerType()"
+            <select class="hr-input hr-workflow-input" [ngModel]="ledgerType()"
                     (ngModelChange)="changeLedgerType($event)"
                     [disabled]="busy()">
               <option value="">All leave types</option>
@@ -234,7 +234,7 @@
           </label>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Leave balance ledger">
           <table>
             <thead>
               <tr>
@@ -278,10 +278,10 @@
 
         <div class="toolbar pagination">
           <span>{{ total() }} transactions · Page {{ page() }}</span>
-          <div class="actions">
-            <button [disabled]="busy() || page() <= 1"
+          <div class="actions hr-feature-actions">
+            <button class="hr-button hr-workflow-button hr-button--secondary" [disabled]="busy() || page() <= 1"
                     (click)="movePage(-1)">Previous</button>
-            <button [disabled]="busy() || page() * pageSize >= total()"
+            <button class="hr-button hr-workflow-button hr-button--secondary" [disabled]="busy() || page() * pageSize >= total()"
                     (click)="movePage(1)">Next</button>
           </div>
         </div>

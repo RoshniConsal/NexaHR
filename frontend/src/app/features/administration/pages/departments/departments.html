@@ -1,8 +1,8 @@
 <section class="departments-page">
-  <header class="page-heading">
+  <header class="page-heading hr-feature-toolbar">
     <div>
       <p class="eyebrow">Administration</p>
-      <h1>Departments</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Departments</h1>
       <p class="subtitle">
         Manage your organization's department structure.
       </p>
@@ -10,7 +10,7 @@
 
     <button
       type="button"
-      class="button secondary"
+      class="button secondary hr-button hr-workflow-button hr-button--secondary"
       [disabled]="loading() || saving()"
       (click)="retry()"
     >
@@ -20,7 +20,7 @@
     @if (canManage()) {
       <button
         type="button"
-        class="button primary"
+        class="button primary hr-button hr-workflow-button hr-button--primary"
         [disabled]="loading() || saving() || refreshRequired() || !!error()"
         (click)="beginCreate()"
       >
@@ -30,13 +30,13 @@
   </header>
 
   @if (actionSuccess()) {
-    <p class="notice success" role="status">
+    <p class="notice success hr-feedback hr-feedback--success" role="status">
       {{ actionSuccess() }}
     </p>
   }
 
   @if (actionError()) {
-    <p class="notice error" role="alert">
+    <p class="notice error hr-feedback hr-feedback--error" role="alert">
       {{ actionError() }}
     </p>
   }
@@ -48,7 +48,7 @@
   }
 
   @if (action() === 'create' || action() === 'edit') {
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <h2>
         {{ action() === 'create'
           ? 'Create department'
@@ -58,7 +58,7 @@
       <form class="action-form" (ngSubmit)="submitAction()">
         <fieldset [disabled]="saving() || !canManage()">
           <label for="department-name">Department name *</label>
-          <input
+          <input class="hr-input hr-workflow-input"
             id="department-name"
             name="departmentName"
             type="text"
@@ -69,7 +69,7 @@
           />
 
           <label for="department-description">Description</label>
-          <textarea
+          <textarea class="hr-input hr-workflow-input"
             id="department-description"
             name="departmentDescription"
             [(ngModel)]="description"
@@ -83,17 +83,17 @@
             </p>
           }
 
-          <div class="actions form-actions">
+          <div class="actions form-actions hr-feature-actions">
             <button
               type="button"
-              class="button secondary"
+              class="button secondary hr-button hr-workflow-button hr-button--secondary"
               (click)="cancelAction()"
             >
               Cancel
             </button>
             <button
               type="submit"
-              class="button primary"
+              class="button primary hr-button hr-workflow-button hr-button--primary"
               [disabled]="saving() || refreshRequired()"
             >
               {{ saving() ? 'Saving...' : 'Save department' }}
@@ -104,7 +104,7 @@
     </article>
   }
 
-  <article class="panel">
+  <article class="panel hr-surface hr-feature-panel">
     <header class="panel-heading">
       <div>
         <h2>Department directory</h2>
@@ -118,7 +118,7 @@
     </header>
 
     <form
-      class="filters"
+      class="filters hr-feature-filters"
       (ngSubmit)="load()"
     >
       <div class="search-field">
@@ -126,7 +126,7 @@
           Search departments
         </label>
 
-        <input
+        <input class="hr-input hr-workflow-input"
           id="department-search"
           name="search"
           type="search"
@@ -149,7 +149,7 @@
 
       <button
         type="submit"
-        class="button primary"
+        class="button primary hr-button hr-workflow-button hr-button--primary"
         [disabled]="loading() || saving()"
       >
         Search
@@ -157,7 +157,7 @@
 
       <button
         type="button"
-        class="button secondary"
+        class="button secondary hr-button hr-workflow-button hr-button--secondary"
         [disabled]="loading() || saving()"
         (click)="clearFilters()"
       >
@@ -166,18 +166,18 @@
     </form>
 
     @if (loading()) {
-      <div class="state" role="status">
+      <div class="state hr-feedback hr-feedback--loading" role="status">
         Loading departments...
       </div>
     } @else if (error()) {
       <div class="state">
-        <p class="error" role="alert">
+        <p class="error hr-feedback hr-feedback--error" role="alert">
           {{ error() }}
         </p>
 
         <button
           type="button"
-          class="button secondary"
+          class="button secondary hr-button hr-workflow-button hr-button--secondary"
           (click)="retry()"
         >
           Try again
@@ -221,7 +221,7 @@
 
                 <td>
                   <span
-                    class="status"
+                    class="status hr-workflow-badge"
                     [class.active]="!department.isArchived"
                   >
                     {{ department.isArchived
@@ -237,7 +237,7 @@
                 <td>
                   <button
                     type="button"
-                    class="button secondary"
+                    class="button secondary hr-button hr-workflow-button hr-button--secondary"
                     [disabled]="saving()"
                     (click)="openDepartment(department)"
                   >
@@ -257,10 +257,10 @@
           Page {{ page() }} of {{ totalPages() }}
         </p>
 
-        <div class="actions">
+        <div class="actions hr-feature-actions">
           <button
             type="button"
-            class="button secondary"
+            class="button secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="saving() || page() <= 1"
             (click)="goToPage(page() - 1)"
           >
@@ -269,7 +269,7 @@
 
           <button
             type="button"
-            class="button secondary"
+            class="button secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="saving() || page() >= totalPages()"
             (click)="goToPage(page() + 1)"
           >
@@ -281,7 +281,7 @@
   </article>
 
   @if (selectedDepartment(); as department) {
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <header class="panel-heading">
         <div>
           <p class="eyebrow">Department details</p>
@@ -290,7 +290,7 @@
 
         <button
           type="button"
-          class="button secondary"
+          class="button secondary hr-button hr-workflow-button hr-button--secondary"
           [disabled]="saving()"
           (click)="closeDepartment()"
         >
@@ -347,10 +347,10 @@
       </p>
 
       @if (canModify(department) && !action()) {
-        <div class="actions form-actions">
+        <div class="actions form-actions hr-feature-actions">
           <button
             type="button"
-            class="button secondary"
+            class="button secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="saving() || refreshRequired()"
             (click)="beginEdit()"
           >
@@ -359,7 +359,7 @@
 
           <button
             type="button"
-            class="button danger"
+            class="button danger hr-button hr-workflow-button hr-button--danger"
             [disabled]="saving() || refreshRequired()"
             (click)="beginArchive()"
           >
@@ -380,7 +380,7 @@
             </p>
 
             <label for="archive-reason">Archive reason *</label>
-            <textarea
+            <textarea class="hr-input hr-workflow-input"
               id="archive-reason"
               name="archiveReason"
               [(ngModel)]="reason"
@@ -390,10 +390,10 @@
               required
             ></textarea>
 
-            <div class="actions form-actions">
+            <div class="actions form-actions hr-feature-actions">
               <button
                 type="button"
-                class="button secondary"
+                class="button secondary hr-button hr-workflow-button hr-button--secondary"
                 (click)="cancelAction()"
               >
                 Cancel
@@ -401,7 +401,7 @@
 
               <button
                 type="submit"
-                class="button danger"
+                class="button danger hr-button hr-workflow-button hr-button--danger"
                 [disabled]="saving() || refreshRequired()"
               >
                 {{ saving() ? 'Archiving...' : 'Confirm archive' }}

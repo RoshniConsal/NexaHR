@@ -1,5 +1,5 @@
 @if (hasSession()) {
-  <header>
+  <header class="hr-toolbar hr-feature-toolbar">
     <nav class="actions" aria-label="AI analysis navigation">
       <a [routerLink]="['/workspace/recruitment/applications', applicationId()]"
         >Application details</a
@@ -13,12 +13,12 @@
     </nav>
     <div class="row">
       <div>
-        <h1>AI analysis</h1>
+        <h1 class="hr-page-heading hr-feature-heading hr-feature-heading--icon"><svg class="hr-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6zm-4 10 3 3 5-6" /></svg>AI analysis</h1>
         @if (context(); as item) {
           <p>{{ item.jobTitle }} · {{ stageLabel(item.stage) }}</p>
         }
       </div>
-      <button type="button" [disabled]="starting() || !!loading()" (click)="refresh()">
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="starting() || !!loading()" (click)="refresh()">
         Refresh workspace
       </button>
     </div>
@@ -43,18 +43,18 @@
     track source
   ) {
     @if (errors()[source]; as error) {
-      <p class="error" role="alert">
+      <p class="error hr-validation hr-workflow-validation" role="alert">
         <strong>{{ source }}</strong> · {{ error }}
       </p>
     }
   }
 
   <div class="grid">
-    <section class="panel" aria-labelledby="readiness-heading">
+    <section class="panel hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="readiness-heading">
       <h2 id="readiness-heading">Configuration and readiness</h2>
       @if (configuration(); as config) {
         <p>
-          <span class="status">{{
+          <span class="status hr-workflow-badge">{{
             config.ready ? 'Ready' : config.enabled ? 'Unavailable' : 'Disabled'
           }}</span>
           {{ readinessMessage() }}
@@ -119,7 +119,7 @@
       }
     </section>
 
-    <section class="panel" aria-labelledby="request-heading">
+    <section class="panel hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="request-heading">
       <h2 id="request-heading">Request analysis</h2>
       <p>
         Requires a confirmed CV review, a current deterministic match, an eligible application,
@@ -129,7 +129,7 @@
         <p>{{ authorizationMessage() }}</p>
       }
       @if (input()?.canStartAnalysis && !currentInput()) {
-        <p class="warning">
+        <p class="warning hr-ai-notice">
           Refresh to verify that the prepared input matches the current application and AI
           configuration.
         </p>
@@ -143,13 +143,13 @@
       @if (statusMessage()) {
         <p role="status">{{ statusMessage() }}</p>
       }
-      <button class="primary" type="button" [disabled]="!canStart()" (click)="requestAnalysis()">
+      <button class="primary hr-button hr-workflow-button hr-button--primary" type="button" [disabled]="!canStart()" (click)="requestAnalysis()">
         {{ starting() ? 'Requesting…' : 'Request AI analysis' }}
       </button>
     </section>
   </div>
 
-  <section class="panel" aria-labelledby="input-heading">
+  <section class="panel hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="input-heading">
     <h2 id="input-heading">Prepared input</h2>
     @if (currentInput(); as prepared) {
       <p class="muted">This is the minimized input prepared by the backend for analysis.</p>
@@ -159,7 +159,7 @@
       />
       <details>
         <summary>Prepared input source references</summary>
-        <dl class="metadata">
+        <dl class="metadata hr-evidence-records">
           <div>
             <dt>Document</dt>
             <dd>{{ prepared.documentId }}</dd>
@@ -215,20 +215,20 @@
     }
   </section>
 
-  <section class="panel" aria-labelledby="history-heading">
+  <section class="panel hr-surface hr-feature-panel" aria-labelledby="history-heading">
     <h2 id="history-heading">Analysis history</h2>
     @if (history(); as runs) {
-      <ul class="records">
+      <ul class="records hr-evidence-records">
         @for (run of runs; track run.id) {
           <li class="row">
             <span
               >Version {{ run.version }} · {{ run.status }} ·
               {{ run.createdAtUtc | date: 'medium' }}
               @if (run.isStale) {
-                <span class="warning"> · Stale</span>
+                <span class="warning hr-ai-notice"> · Stale</span>
               }
             </span>
-            <button
+            <button class="hr-button hr-workflow-button hr-button--secondary"
               type="button"
               [disabled]="starting() || refreshRequired()"
               [attr.aria-label]="'Inspect analysis version ' + run.version"
@@ -251,25 +251,25 @@
     <p role="status">Loading analysis details…</p>
   }
   @if (selected(); as run) {
-    <section class="panel" aria-labelledby="analysis-heading">
+    <section class="panel hr-surface hr-feature-panel" aria-labelledby="analysis-heading">
       <div class="row">
         <h2 id="analysis-heading">Analysis version {{ run.version }}</h2>
-        <div class="actions">
-          <span class="status">{{ run.status }}</span>
+        <div class="actions hr-feature-actions">
+          <span class="status hr-workflow-badge">{{ run.status }}</span>
           @if (selectedStaleReasons().length) {
-            <span class="status warning">Stale · historical only</span>
+            <span class="status warning hr-workflow-badge">Stale · historical only</span>
           } @else if (history()?.[0]?.id !== run.id) {
-            <span class="status">Historical run</span>
+            <span class="status hr-workflow-badge">Historical run</span>
           } @else if (currentInput()) {
-            <span class="status">Latest run</span>
+            <span class="status hr-workflow-badge">Latest run</span>
           } @else {
-            <span class="status">Latest recorded run · current sources unverified</span>
+            <span class="status hr-workflow-badge">Latest recorded run · current sources unverified</span>
           }
         </div>
       </div>
       <p>{{ run.provider }} · {{ run.model }}</p>
       @if (selectedStaleReasons().length) {
-        <p class="warning">This analysis must not be used as current evidence.</p>
+        <p class="warning hr-ai-notice">This analysis must not be used as current evidence.</p>
         <ul>
           @for (code of selectedStaleReasons(); track $index) {
             <li>{{ reason(code) }}</li>
@@ -277,7 +277,7 @@
         </ul>
       }
       @if (run.failureCode; as code) {
-        <p role="alert" class="error">{{ failure(code) }}</p>
+        <p role="alert" class="error hr-validation hr-workflow-validation">{{ failure(code) }}</p>
       }
 
       @if (run.result; as output) {
@@ -339,7 +339,7 @@
       }
       <details>
         <summary>Analysis audit metadata</summary>
-        <dl class="metadata">
+        <dl class="metadata hr-evidence-records">
           <div>
             <dt>Analysis ID</dt>
             <dd>{{ run.id }}</dd>
@@ -412,7 +412,7 @@
     </section>
   }
 } @else {
-  <p class="panel error" role="alert">
+  <p class="panel error hr-surface hr-feature-panel hr-validation hr-workflow-validation hr-feedback hr-feedback--error" role="alert">
     {{ accessError() || 'Your HRManager session is no longer available.' }}
   </p>
 }

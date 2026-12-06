@@ -1,14 +1,14 @@
 <section class="policy-page">
-  <header class="heading">
+  <header class="heading hr-feature-toolbar">
     <div>
       <p class="eyebrow">Privacy governance</p>
-      <h1>Processing policy</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Processing policy</h1>
       <p class="muted">
         Review data protection, retention rules and approval evidence.
       </p>
     </div>
 
-    <button type="button" class="secondary"
+    <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
       [disabled]="loading() || saving()"
       (click)="load()">
       Refresh policy
@@ -22,22 +22,22 @@
   </div>
 
   @if (error()) {
-    <div class="notice error" role="alert">{{ error() }}</div>
+    <div class="notice error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
   }
 
   @if (success()) {
-    <div class="notice success" role="status">{{ success() }}</div>
+    <div class="notice success hr-feedback hr-feedback--success" role="status">{{ success() }}</div>
   }
 
   @if (loading()) {
-    <article class="panel" role="status">
+    <article class="panel hr-surface hr-feature-panel" role="status">
       Loading processing policy...
     </article>
   } @else if (visiblePolicy(); as policy) {
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <div class="heading">
         <h2>Policy overview</h2>
-        <span class="status">
+        <span class="status hr-workflow-badge">
           {{ policy.isConfigured ? 'Configured' : 'Not configured' }}
         </span>
       </div>
@@ -59,7 +59,7 @@
     </article>
 
     @if (policy.isRestricted) {
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <h2>Restricted policy access</h2>
         <p class="muted">
           Detailed governance information is available only
@@ -92,7 +92,7 @@
       }
 
       @if (policy.isConfigured) {
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>Retention configuration</h2>
           <dl class="details">
             <div>
@@ -113,7 +113,7 @@
           </dl>
         </article>
 
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>Processing and provider information</h2>
           <dl class="details">
             @for (field of textFields; track field.key) {
@@ -134,7 +134,7 @@
           </dl>
         </article>
 
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>Approval evidence</h2>
           <dl class="details">
             <div>
@@ -158,15 +158,15 @@
       }
 
       @if (canEdit()) {
-        <div class="actions">
-          <button type="button" class="primary"
+        <div class="actions hr-feature-actions">
+          <button type="button" class="primary hr-button hr-workflow-button hr-button--primary"
             (click)="beginEdit()">
             {{ policy.isConfigured ? 'Create new policy version' : 'Configure policy' }}
           </button>
         </div>
       }
     } @else if (canEdit()) {
-      <form class="panel" (ngSubmit)="submit()" novalidate>
+      <form class="panel hr-surface hr-feature-panel" (ngSubmit)="submit()" novalidate>
         <h2>Configure processing policy</h2>
         <p class="muted">
           Provide current retention rules and explicit approval evidence.
@@ -178,14 +178,14 @@
           <div class="form-grid">
             <label>
               Candidate retention days *
-              <input type="number" name="candidateDays"
+              <input class="hr-input hr-workflow-input" type="number" name="candidateDays"
                 min="1" max="36500" step="1" required
                 [(ngModel)]="draft.candidateRetentionDays">
             </label>
 
             <label>
               Candidate retention action *
-              <select name="candidateAction"
+              <select class="hr-input hr-workflow-input" name="candidateAction"
                 [(ngModel)]="draft.candidateRetentionAction" required>
                 <option value="">Select action</option>
                 <option value="Delete">Delete</option>
@@ -195,14 +195,14 @@
 
             <label>
               Employment retention days *
-              <input type="number" name="employmentDays"
+              <input class="hr-input hr-workflow-input" type="number" name="employmentDays"
                 min="1" max="36500" step="1" required
                 [(ngModel)]="draft.employmentRetentionDays">
             </label>
 
             <label>
               Employment retention action *
-              <select name="employmentAction"
+              <select class="hr-input hr-workflow-input" name="employmentAction"
                 [(ngModel)]="draft.employmentRetentionAction" required>
                 <option value="">Select action</option>
                 <option value="Delete">Delete</option>
@@ -212,14 +212,14 @@
 
             <label>
               Audit retention days *
-              <input type="number" name="auditDays"
+              <input class="hr-input hr-workflow-input" type="number" name="auditDays"
                 min="1" max="36500" step="1" required
                 [(ngModel)]="draft.auditRetentionDays">
             </label>
 
             <label>
               Audit retention action *
-              <select name="auditAction"
+              <select class="hr-input hr-workflow-input" name="auditAction"
                 [(ngModel)]="draft.auditRetentionAction" required>
                 <option value="">Select action</option>
                 <option value="Delete">Delete</option>
@@ -234,7 +234,7 @@
             @for (field of textFields; track field.key) {
               <label>
                 {{ field.label }} *
-                <textarea
+                <textarea class="hr-input hr-workflow-input"
                   [name]="field.key"
                   [maxlength]="field.max"
                   [(ngModel)]="draft[field.key]"
@@ -245,7 +245,7 @@
 
             <label>
               Provider training allowed *
-              <select name="training"
+              <select class="hr-input hr-workflow-input" name="training"
                 [(ngModel)]="draft.providerTrainingAllowed">
                 <option [ngValue]="null">Select an option</option>
                 <option [ngValue]="false">No</option>
@@ -259,14 +259,14 @@
           <div class="form-grid">
             <label>
               Approving user ID *
-              <input name="approver" type="text"
+              <input class="hr-input hr-workflow-input" name="approver" type="text"
                 maxlength="36" required
                 [(ngModel)]="draft.approvedByUserId">
             </label>
 
             <label>
               Approval date and time (UTC) *
-              <input name="approvedAt" type="datetime-local"
+              <input class="hr-input hr-workflow-input" name="approvedAt" type="datetime-local"
                 required [(ngModel)]="draft.approvedAtUtc">
               <small>Enter UTC time, not local time.</small>
             </label>
@@ -279,9 +279,9 @@
           </label>
 
           <footer class="actions">
-            <button type="button" class="secondary"
+            <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
               (click)="cancel()">Cancel</button>
-            <button type="submit" class="primary"
+            <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary"
               [disabled]="saving() || !confirmed">
               {{ saving() ? 'Saving...' : 'Save policy version' }}
             </button>
@@ -290,10 +290,10 @@
       </form>
     }
   } @else {
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <h2>Policy unavailable</h2>
       <p class="muted">Reload to retrieve the latest authorized policy.</p>
-      <button type="button" class="secondary"
+      <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
         (click)="load()">Try again</button>
     </article>
   }

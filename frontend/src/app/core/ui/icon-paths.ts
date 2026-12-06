@@ -1,0 +1,21 @@
+// Stroked, 24-unit paths. Labels remain in the surrounding controls.
+export const icons = {
+  dashboard: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  overview: 'M4 19V5m0 14h16M8 15v-4m4 4V7m4 8v-6',
+  people: 'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2m19 0v-2a4 4 0 0 0-3-4M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm3-4a4 4 0 0 1 0 8',
+  briefcase: 'M3 7h18v13H3zM8 7V4h8v3M3 12h18m-11 0v2h4v-2',
+  document: 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6',
+  check: 'M9 5H5v16h14V5h-4M9 3h6v4H9zm0 11 2 2 4-4',
+  user: 'M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0',
+  building: 'M3 21h18M5 21V7l7-4 7 4v14M9 10h1m4 0h1m-6 4h1m4 0h1m-4 7v-3h2v3',
+  calendar: 'M4 6h16v15H4zM8 3v6m8-6v6M4 11h16m-12 4h3m2 0h3',
+  clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-10-5v5l4 2',
+  link: 'm10 13 4-4m-6 7-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 10a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1',
+  help: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01',
+  arrow: 'M4 12h15m-6-6 6 6-6 6',
+  shield: 'm12 2 8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6zm-4 10 3 3 5-6',
+  close: 'm6 6 12 12M18 6 6 18',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  exit: 'M10 4H4v16h6m0-8h10m-4-4 4 4-4 4',
+} as const;

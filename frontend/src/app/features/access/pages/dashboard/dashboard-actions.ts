@@ -11,6 +11,7 @@ export interface PendingActionDefinition {
   readonly key: string;
   readonly label: string;
   readonly description: string;
+  readonly destination: string;
 }
 
 export const ROLE_ACTIONS:
@@ -18,16 +19,19 @@ export const ROLE_ACTIONS:
   CEO: [
     {
       key: 'vacancy_approvals',
+      destination: '/workspace/recruitment/vacancies',
       label: 'Vacancies awaiting approval',
       description: 'Vacancies requiring executive approval',
     },
     {
       key: 'leave_approvals',
+      destination: '/workspace/time-leave/leave-approvals',
       label: 'HR leave and cancellation approvals',
       description: 'HR requests requiring independent approval',
     },
     {
       key: 'attendance_corrections',
+      destination: '/workspace/time-leave/attendance-corrections',
       label: 'HR attendance corrections',
       description: 'HR corrections requiring independent review',
     },
@@ -36,36 +40,43 @@ export const ROLE_ACTIONS:
   HRManager: [
     {
       key: 'application_reviews',
+      destination: '/workspace/recruitment/applications',
       label: 'Applications awaiting review',
       description: 'Candidate applications requiring review',
     },
     {
       key: 'employee_activations',
+      destination: '/workspace/people/offers',
       label: 'Accepted offers awaiting activation',
       description: 'Accepted offers requiring employee activation',
     },
     {
       key: 'onboarding_tasks',
+      destination: '/workspace/people/onboarding',
       label: 'Pending HR onboarding tasks',
       description: 'Onboarding tasks requiring HR action',
     },
     {
       key: 'missing_clock_outs',
+      destination: '/workspace/time-leave/attendance',
       label: 'My missing clock-outs',
       description: 'Your previous incomplete attendance sessions',
     },
     {
       key: 'interview_actions',
+      destination: '/workspace/people/interviews',
       label: 'Pending interview actions',
       description: 'Interviews requiring HR action',
     },
     {
       key: 'leave_approvals',
+      destination: '/workspace/time-leave/leave-approvals',
       label: 'Leave and cancellation approvals',
       description: 'Requests awaiting your approval',
     },
     {
       key: 'attendance_corrections',
+      destination: '/workspace/time-leave/attendance-corrections',
       label: 'Attendance corrections',
       description: 'Corrections awaiting your review',
     },
@@ -74,11 +85,13 @@ export const ROLE_ACTIONS:
   Employee: [
     {
       key: 'onboarding_tasks',
+      destination: '/workspace/people/onboarding',
       label: 'My pending onboarding tasks',
       description: 'Your assigned onboarding tasks',
     },
     {
       key: 'missing_clock_outs',
+      destination: '/workspace/time-leave/attendance',
       label: 'My missing clock-outs',
       description: 'Your previous incomplete attendance sessions',
     },
@@ -87,6 +100,7 @@ export const ROLE_ACTIONS:
   Candidate: [
     {
       key: 'offer_responses',
+      destination: '/workspace/people/offers',
       label: 'Offers awaiting my response',
       description: 'Offers requiring your decision',
     },

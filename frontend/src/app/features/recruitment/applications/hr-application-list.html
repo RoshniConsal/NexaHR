@@ -1,21 +1,21 @@
 @if (hasSession()) {
   <section class="application-page">
-    <header class="page-heading">
+    <header class="page-heading hr-toolbar hr-feature-toolbar">
       <div>
         <p class="eyebrow">Recruitment</p>
-        <h1>Applications</h1>
+        <h1 class="hr-page-heading hr-feature-heading hr-feature-heading--icon"><svg class="hr-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" /></svg>Applications</h1>
         <p class="muted">Review submitted applications and monitor recruitment progress.</p>
       </div>
 
-      <button type="button" class="secondary" (click)="refresh()" [disabled]="loading()">
+      <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="refresh()" [disabled]="loading()">
         Refresh
       </button>
     </header>
 
-    <form class="filters" (ngSubmit)="applyFilters()">
+    <form class="filters hr-feature-filters" (ngSubmit)="applyFilters()">
       <label>
         Search applications
-        <input
+        <input class="hr-input hr-workflow-input"
           type="search"
           name="search"
           maxlength="200"
@@ -27,7 +27,7 @@
 
       <label>
         Application stage
-        <select name="stage" [ngModel]="stage()" (ngModelChange)="stage.set($event)">
+        <select class="hr-input hr-workflow-input" name="stage" [ngModel]="stage()" (ngModelChange)="stage.set($event)">
           <option value="">All stages</option>
 
           @for (value of stages; track value) {
@@ -39,9 +39,9 @@
       </label>
 
       <div class="filter-actions">
-        <button type="submit" class="primary">Search</button>
+        <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary">Search</button>
 
-        <button type="button" class="secondary" (click)="clearFilters()">Clear</button>
+        <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="clearFilters()">Clear</button>
       </div>
     </form>
 
@@ -50,7 +50,7 @@
     } @else if (error()) {
       <div class="state error" role="alert">
         <p>{{ error() }}</p>
-        <button type="button" class="secondary" (click)="refresh()">Retry</button>
+        <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="refresh()">Retry</button>
       </div>
     } @else {
       <div class="results-heading" aria-live="polite">
@@ -89,7 +89,7 @@
 
               <div>
                 <span class="field-label">Current stage</span>
-                <span class="stage" [attr.data-tone]="stageTone(item.stage)">
+                <span class="stage hr-workflow-badge" [attr.data-tone]="stageTone(item.stage)">
                   {{ stageLabel(item.stage) }}
                 </span>
               </div>
@@ -98,7 +98,7 @@
         </div>
 
         <nav class="pagination" aria-label="Application pages">
-          <button type="button" class="secondary" (click)="previous()" [disabled]="page() <= 1">
+          <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="previous()" [disabled]="page() <= 1">
             Previous
           </button>
 
@@ -106,7 +106,7 @@
 
           <button
             type="button"
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             (click)="next()"
             [disabled]="page() >= totalPages()"
           >

@@ -1,9 +1,9 @@
 @if (hasSession()) {
-  <header>
+  <header class="hr-toolbar hr-feature-toolbar">
     <a routerLink="/workspace/recruitment/applications">HR applications</a>
     <div class="row">
-      <h1>Skill catalogue</h1>
-      <button type="button" [disabled]="loading() || publishing()" (click)="refresh()">
+      <h1 class="hr-page-heading hr-feature-heading">Skill catalogue</h1>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="loading() || publishing()" (click)="refresh()">
         Refresh catalogue
       </button>
     </div>
@@ -12,14 +12,14 @@
     <p role="status">Loading skill catalogue…</p>
   }
   @if (error()) {
-    <p class="panel error" role="alert">{{ error() }}</p>
+    <p class="panel error hr-surface hr-feature-panel hr-validation hr-workflow-validation hr-feedback hr-feedback--error" role="alert">{{ error() }}</p>
   }
   @if (notice()) {
-    <p class="panel" role="status">{{ notice() }}</p>
+    <p class="panel hr-surface hr-feature-panel" role="status">{{ notice() }}</p>
   }
 
   @if (catalogue(); as current) {
-    <section class="panel" aria-labelledby="published-heading">
+    <section class="panel hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="published-heading">
       <h2 id="published-heading">Published catalogue</h2>
       @if (!current.version) {
         <p>No catalogue has been published yet.</p>
@@ -27,14 +27,14 @@
         <p>Version {{ current.version }} · {{ current.publishedAtUtc | date: 'medium' }}</p>
         <p>{{ current.reviewReason }}</p>
         <label for="skills-search">Search skills and synonyms</label>
-        <input
+        <input class="hr-input hr-workflow-input"
           #search
           id="skills-search"
           type="search"
           [value]="query()"
           (input)="query.set(search.value)"
         />
-        <ul class="records">
+        <ul class="records hr-evidence-records">
           @for (entry of filtered(); track entry.canonicalName) {
             <li>
               <strong>{{ entry.canonicalName }}</strong>
@@ -55,7 +55,7 @@
         }}
       </p>
       @if (current.canPublish && draft() === null) {
-        <button type="button" [disabled]="!canEdit() || refreshRequired()" (click)="startDraft()">
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="!canEdit() || refreshRequired()" (click)="startDraft()">
           Edit catalogue draft
         </button>
       }
@@ -63,7 +63,7 @@
 
     @if (current.canPublish) {
       @if (draft(); as entries) {
-        <section class="panel" aria-labelledby="edit-heading">
+        <section class="panel hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="edit-heading">
           <h2 id="edit-heading">Catalogue draft</h2>
           <p class="muted">
             Publishing creates a new version and may make existing matching runs stale.
@@ -73,15 +73,15 @@
               The current catalogue is version {{ current.version }}. Review it before deciding how
               to reconcile your unpublished edits.
             </p>
-            <div class="actions">
-              <button
+            <div class="actions hr-feature-actions">
+              <button class="hr-button hr-workflow-button hr-button--secondary"
                 type="button"
                 [disabled]="!canEdit() || refreshRequired()"
                 (click)="reconcile(true)"
               >
                 Keep my draft against version {{ current.version }}
               </button>
-              <button
+              <button class="hr-button hr-workflow-button hr-button--secondary"
                 type="button"
                 [disabled]="!canEdit() || refreshRequired()"
                 (click)="reconcile(false)"
@@ -98,7 +98,7 @@
                   <legend>Skill {{ index + 1 }}</legend>
                   <label
                     >Canonical name
-                    <input
+                    <input class="hr-input hr-workflow-input"
                       #name
                       type="text"
                       [value]="entry.canonicalName"
@@ -110,28 +110,28 @@
                       <div>
                         <label
                           >Synonym {{ aliasIndex + 1 }}
-                          <input
+                          <input class="hr-input hr-workflow-input"
                             #synonym
                             type="text"
                             [value]="alias"
                             (input)="editSynonym(index, aliasIndex, synonym.value)"
                           />
                         </label>
-                        <button type="button" (click)="removeSynonym(index, aliasIndex)">
+                        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="removeSynonym(index, aliasIndex)">
                           Remove synonym {{ aliasIndex + 1 }}
                         </button>
                       </div>
                     }
                   </div>
-                  <div class="actions">
-                    <button
+                  <div class="actions hr-feature-actions">
+                    <button class="hr-button hr-workflow-button hr-button--secondary"
                       type="button"
                       [disabled]="entry.synonyms.length >= 50"
                       (click)="addSynonym(index)"
                     >
                       Add synonym
                     </button>
-                    <button type="button" (click)="removeSkill(index)">
+                    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="removeSkill(index)">
                       Remove skill {{ index + 1 }}
                     </button>
                   </div>
@@ -139,11 +139,11 @@
               } @empty {
                 <p>Add at least one canonical skill to publish.</p>
               }
-              <button type="button" [disabled]="entries.length >= 500" (click)="addSkill()">
+              <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="entries.length >= 500" (click)="addSkill()">
                 Add canonical skill
               </button>
               <label for="review-reason">Publication review reason</label>
-              <input
+              <input class="hr-input hr-workflow-input"
                 #reviewReason
                 id="review-reason"
                 type="text"
@@ -160,7 +160,7 @@
                 }
               </ul>
             }
-            <button type="submit" class="primary" [disabled]="!canPublish()">
+            <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary" [disabled]="!canPublish()">
               {{ publishing() ? 'Publishing…' : 'Publish skill catalogue' }}
             </button>
           </form>
@@ -168,7 +168,7 @@
       }
     }
 
-    <section class="panel" aria-labelledby="catalogue-history">
+    <section class="panel hr-surface hr-feature-panel" aria-labelledby="catalogue-history">
       <h2 id="catalogue-history">Publication history</h2>
       @for (version of current.versionIndex; track version.id) {
         <details>
@@ -200,7 +200,7 @@
     </section>
   }
 } @else {
-  <p class="panel error" role="alert">
+  <p class="panel error hr-surface hr-feature-panel hr-validation hr-workflow-validation hr-feedback hr-feedback--error" role="alert">
     {{ accessError() || 'Your HRManager session is no longer available.' }}
   </p>
 }

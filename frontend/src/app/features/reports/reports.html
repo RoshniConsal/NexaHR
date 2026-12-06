@@ -1,24 +1,24 @@
-<header class="page-header">
-  <h1>Reports &amp; Analytics</h1>
+<header class="page-header hr-feature-toolbar">
+  <h1 class="hr-page-heading hr-feature-heading">Reports &amp; Analytics</h1>
   <p class="muted">Review hiring, workforce, attendance and leave activity across HR360.</p>
 </header>
-<nav class="report-nav" aria-label="Report type">
+<nav class="report-nav hr-feature-actions hr-feature-tabs" aria-label="Report type">
   @for (type of selections; track type.key) {
-    <button type="button" [attr.aria-pressed]="selected() === type.key" (click)="select(type.key)">{{ type.title }}</button>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [attr.aria-pressed]="selected() === type.key" (click)="select(type.key)">{{ type.title }}</button>
   }
 </nav>
 
-<form class="panel filters" [formGroup]="form" (ngSubmit)="apply()" novalidate aria-labelledby="report-filters">
+<form class="panel filters hr-surface hr-feature-panel hr-feature-filters" [formGroup]="form" (ngSubmit)="apply()" novalidate aria-labelledby="report-filters">
   <h2 id="report-filters">{{ reportInfo()?.title }} filters</h2>
   <p class="muted">{{ reportInfo()?.description }}</p>
   <div class="filter-grid">
     @if (selected() !== 'workforce') {
-      <label>From date <input type="date" formControlName="fromDate" [attr.aria-describedby]="validation() ? 'report-validation' : null" /></label>
-      <label>To date <input type="date" formControlName="toDate" [attr.aria-describedby]="validation() ? 'report-validation' : null" /></label>
+      <label>From date <input class="hr-input hr-workflow-input" type="date" formControlName="fromDate" [attr.aria-describedby]="validation() ? 'report-validation' : null" /></label>
+      <label>To date <input class="hr-input hr-workflow-input" type="date" formControlName="toDate" [attr.aria-describedby]="validation() ? 'report-validation' : null" /></label>
     }
     @if (hr()) {
       <label>Department
-        <select formControlName="departmentId">
+        <select class="hr-input hr-workflow-input" formControlName="departmentId">
           <option value="">All departments</option>
           @if (departments(); as lookup) {
             @if (lookup.state === 'ready') {
@@ -32,7 +32,7 @@
     }
     @if (selected() === 'hiring') {
       <label>Vacancy
-        <select formControlName="vacancyId">
+        <select class="hr-input hr-workflow-input" formControlName="vacancyId">
           <option value="">All vacancies</option>
           @if (vacancies(); as lookup) {
             @if (lookup.state === 'ready') {
@@ -44,14 +44,14 @@
         </select>
       </label>
       <label>Application stage
-        <select formControlName="stage">
+        <select class="hr-input hr-workflow-input" formControlName="stage">
           <option value="">All stages</option>
           @for (stage of stages; track stage) { <option [value]="stage">{{ optionLabel(stage) }}</option> }
         </select>
       </label>
     } @else {
       <label>Status
-        <select formControlName="status">
+        <select class="hr-input hr-workflow-input" formControlName="status">
           <option value="">{{ selected() === 'workforce' ? 'Default (active)' : 'All statuses' }}</option>
           @for (status of statuses(selected()); track status) { <option [value]="status">{{ optionLabel(status) }}</option> }
         </select>
@@ -63,32 +63,32 @@
     <p class="muted">Select today for both dates to include employee-day statuses such as not clocked in and approved leave.</p>
   }
   @if ((hr() && departments()?.state === 'loading') || (selected() === 'hiring' && vacancies()?.state === 'loading')) {
-    <p class="muted" role="status">Loading filter options…</p>
+    <p class="muted hr-feedback hr-feedback--loading" role="status">Loading filter options…</p>
   }
   @if ((hr() && departments()?.state === 'error') || (selected() === 'hiring' && vacancies()?.state === 'error')) {
-    <div class="actions"><p class="error" role="alert">Some filter options are unavailable.</p>
-      <button type="button" (click)="retryLookups()">Retry options</button></div>
+    <div class="actions hr-feature-actions"><p class="error hr-feedback hr-feedback--error" role="alert">Some filter options are unavailable.</p>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="retryLookups()">Retry options</button></div>
   }
-  @if (validation()) { <p id="report-validation" class="error" role="alert">{{ validation() }}</p> }
-  <div class="actions">
-    <button type="submit" class="primary">Apply filters</button>
-    <button type="button" (click)="reset()">Reset filters</button>
-    @if (selected() === 'attendance') { <button type="button" (click)="setToday()">Use today in Colombo</button> }
+  @if (validation()) { <p id="report-validation" class="error hr-feedback hr-feedback--error" role="alert">{{ validation() }}</p> }
+  <div class="actions hr-feature-actions">
+    <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary">Apply filters</button>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reset()">Reset filters</button>
+    @if (selected() === 'attendance') { <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="setToday()">Use today in Colombo</button> }
   </div>
 </form>
 
 @let result = view();
 <section aria-label="Report results" [attr.aria-busy]="!result || result.state === 'loading'">
   @if (!result || result.state === 'loading') {
-    <p class="panel" role="status">Loading {{ reportInfo()?.title }} report…</p>
+    <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading {{ reportInfo()?.title }} report…</p>
   } @else if (result.state === 'error') {
-    <div class="panel"><p class="error" role="alert">{{ result.message }}</p>
-      <button type="button" (click)="retry()">Try again</button></div>
+    <div class="panel hr-surface hr-feature-panel"><p class="error hr-feedback hr-feedback--error" role="alert">{{ result.message }}</p>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="retry()">Try again</button></div>
   } @else {
     @let report = result.data;
     <div class="results-heading overview-heading">
       <h2>{{ reportInfo()?.title }} overview</h2>
-      <button type="button" class="primary" [disabled]="!canExport() || exportFeedback()?.state === 'busy'"
+      <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" [disabled]="!canExport() || exportFeedback()?.state === 'busy'"
         aria-describedby="csv-scope" (click)="downloadCsv()">
         {{ exportFeedback()?.state === 'busy' ? 'Preparing CSV…' : 'Export CSV' }}
       </button>
@@ -100,8 +100,8 @@
       @if (exportResult?.state === 'done') { CSV download started. }
     </p>
     @if (exportResult?.state === 'error') {
-      <div class="actions"><p class="error" role="alert">{{ exportResult.message }}</p>
-        <button type="button" (click)="downloadCsv()">Retry CSV export</button>
+      <div class="actions hr-feature-actions"><p class="error hr-feedback hr-feedback--error" role="alert">{{ exportResult.message }}</p>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="downloadCsv()">Retry CSV export</button>
       </div>
     }
     @if (!canExport()) {
@@ -127,7 +127,7 @@
     @if (report.metrics.length) {
       <dl class="metrics" aria-label="Summary metrics">
         @for (metric of report.metrics; track metric.key) {
-          <div class="panel metric"><dt>{{ metric.label }}</dt>
+          <div class="panel metric hr-surface hr-feature-panel"><dt>{{ metric.label }}</dt>
             <dd><strong>{{ metric.status === 'available' && metric.value !== null ? cell(metric.value, 'number') : 'Unavailable' }}</strong>
               <p class="muted">{{ metric.definition }}</p></dd></div>
         }
@@ -145,7 +145,7 @@
       <p class="muted" role="status">{{ report.totalCount }} {{ report.totalCount === 1 ? 'result' : 'results' }}</p>
     </div>
     @if (report.rows.length && report.columns.length) {
-      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="results-table">
+      <div class="table-scroll hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-labelledby="results-table">
         <table aria-labelledby="results-table">
           <thead><tr>
             @for (column of report.columns; track column.key) { <th scope="col">{{ column.dataType === 'datetime' ? column.label.replace(' UTC', ' (Colombo)') : column.label }}</th> }
@@ -160,12 +160,12 @@
         </table>
       </div>
     } @else {
-      <p class="panel" role="status">No rows match this selection.</p>
+      <p class="panel hr-surface hr-feature-panel" role="status">No rows match this selection.</p>
     }
-    <nav class="actions pagination" aria-label="Report pages">
-      <button type="button" [disabled]="report.page <= 1" (click)="goToPage(report.page - 1, report)">Previous</button>
+    <nav class="actions pagination hr-feature-actions" aria-label="Report pages">
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="report.page <= 1" (click)="goToPage(report.page - 1, report)">Previous</button>
       <span>Page {{ report.page }}</span>
-      <button type="button" [disabled]="report.page * report.pageSize >= report.totalCount" (click)="goToPage(report.page + 1, report)">Next</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="report.page * report.pageSize >= report.totalCount" (click)="goToPage(report.page + 1, report)">Next</button>
     </nav>
   }
 </section>

@@ -1,5 +1,5 @@
 @if (hasSession()) {
-  <header>
+  <header class="hr-toolbar hr-feature-toolbar">
     <nav class="actions" aria-label="Matching navigation">
       <a [routerLink]="['/workspace/recruitment/applications', applicationId()]"
         >Application details</a
@@ -13,8 +13,8 @@
       <a routerLink="/workspace/recruitment/skill-catalogue">Skill catalogue</a>
     </nav>
     <div class="row">
-      <h1>Deterministic matching</h1>
-      <button type="button" (click)="refresh()" [disabled]="!!loading() || generating()">
+      <h1 class="hr-page-heading hr-feature-heading hr-feature-heading--icon"><svg class="hr-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8v-6" /></svg>Deterministic matching</h1>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="refresh()" [disabled]="!!loading() || generating()">
         Refresh workspace
       </button>
     </div>
@@ -35,13 +35,13 @@
     track source
   ) {
     @if (errors()[source]; as error) {
-      <p class="error" role="alert">
+      <p class="error hr-validation hr-workflow-validation" role="alert">
         <strong>{{ source }}</strong> · {{ error }}
       </p>
     }
   }
 
-  <section class="panel" aria-labelledby="prerequisites">
+  <section class="panel hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="prerequisites">
     <h2 id="prerequisites">Matching prerequisites</h2>
     @if (application(); as item) {
       <h3>{{ item.jobTitle }}</h3>
@@ -87,7 +87,7 @@
     @if (prerequisites(); as issue) {
       <p class="muted">{{ issue }}</p>
     }
-    <button type="button" class="primary" [disabled]="!canGenerate()" (click)="generate()">
+    <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" [disabled]="!canGenerate()" (click)="generate()">
       {{ generating() ? 'Generating…' : 'Generate Match' }}
     </button>
     @if (notice()) {
@@ -96,20 +96,20 @@
   </section>
 
   @if (resultLoading()) {
-    <p class="panel" role="status">Loading matching result…</p>
+    <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading matching result…</p>
   }
   @if (selected(); as result) {
-    <section class="panel" aria-labelledby="match-score">
+    <section class="panel hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="match-score">
       <div class="row">
         <h2 id="match-score">Matching run {{ result.version }}</h2>
         @if (staleReasons().length) {
-          <span class="status warning">Stale result</span>
+          <span class="status warning hr-workflow-badge">Stale result</span>
         } @else if (prerequisites()) {
-          <span class="status">Current sources unverified</span>
+          <span class="status hr-workflow-badge">Current sources unverified</span>
         } @else if (history()?.[0]?.id === result.id) {
-          <span class="status">Latest run</span>
+          <span class="status hr-workflow-badge">Latest run</span>
         } @else {
-          <span class="status">Historical run</span>
+          <span class="status hr-workflow-badge">Historical run</span>
         }
       </div>
       @if (staleReasons().length) {
@@ -129,7 +129,7 @@
       <h3>Skill evidence</h3>
       <p class="muted">Not Evidenced means the reviewed CV did not supply supporting evidence.</p>
       @if (result.evidence.length) {
-        <div class="table-region" tabindex="0" role="region" aria-label="Skill evidence table">
+        <div class="table-region hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Skill evidence table">
           <table>
             <thead>
               <tr>
@@ -160,7 +160,7 @@
       <h3>Experience assessment</h3>
       @let experience = result.experienceAssessment.assessment;
       <p>
-        <span class="status">{{ experienceLabels[experience.status] }}</span>
+        <span class="status hr-workflow-badge">{{ experienceLabels[experience.status] }}</span>
       </p>
       <dl class="grid">
         <div>
@@ -247,10 +247,10 @@
     </section>
   }
 
-  <section class="panel" aria-labelledby="matching-history">
+  <section class="panel hr-surface hr-feature-panel" aria-labelledby="matching-history">
     <h2 id="matching-history">Matching history</h2>
     @if (history(); as runs) {
-      <ul class="records">
+      <ul class="records hr-evidence-records">
         @for (run of runs; track run.id) {
           <li class="row">
             <span
@@ -261,7 +261,7 @@
                 <span class="warning"> · Stale</span>
               }
             </span>
-            <button
+            <button class="hr-button hr-workflow-button hr-button--secondary"
               type="button"
               [disabled]="generating()"
               [attr.aria-label]="'Inspect matching run ' + run.version"
@@ -280,7 +280,7 @@
     }
   </section>
 } @else {
-  <p class="panel error" role="alert">
+  <p class="panel error hr-surface hr-feature-panel hr-validation hr-workflow-validation hr-feedback hr-feedback--error" role="alert">
     {{ accessError() || 'Your HRManager session is no longer available.' }}
   </p>
 }

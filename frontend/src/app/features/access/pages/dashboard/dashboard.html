@@ -1,13 +1,13 @@
 <section class="dashboard" aria-labelledby="dashboard-title">
-  <header class="dashboard-header">
+  <header class="dashboard-header hr-toolbar">
     <div>
-      <span class="eyebrow">HR360 / Workspace</span>
-      <h1 id="dashboard-title">{{ title() }}</h1>
+      <h1 id="dashboard-title" class="hr-page-heading">{{ title() }}</h1>
       <p>{{ description() }}</p>
     </div>
 
     @if (profile()) {
       <button
+        class="hr-button hr-button--secondary"
         type="button"
         (click)="refreshAll()"
         [disabled]="loading() && pendingLoading()"
@@ -30,24 +30,26 @@
   </header>
 
   @if (!profile()) {
-    <div class="state-panel" role="alert">
+    <div class="hr-feedback hr-feedback--error" role="alert">
       Dashboard access is unavailable.
     </div>
   } @else if (loading()) {
-    <div class="state-panel" role="status">
+    <div class="hr-feedback hr-feedback--loading" role="status">
       Loading your dashboard...
     </div>
   } @else if (error()) {
-    <div class="state-panel error-panel" role="alert">
+    <div class="hr-feedback hr-feedback--error error-panel" role="alert">
       <p>{{ error() }}</p>
-      <button type="button" (click)="load()">Retry</button>
+      <button class="hr-button hr-button--secondary" type="button" (click)="load()">Retry</button>
     </div>
   } @else if (data(); as dashboard) {
     <div class="welcome-panel">
       <div>
-        <span class="welcome-label">Your workspace</span>
+        @if (profile(); as user) {
+          <span class="welcome-label">{{ roleLabel(user.role) }}</span>
+        }
         <h2>Welcome, {{ profile()?.fullName }}</h2>
-        <p>Here is your latest dashboard overview.</p>
+
       </div>
       <div class="timestamp">
         <span>Last updated</span>
@@ -58,7 +60,7 @@
     </div>
 
     @if (dashboard.isPartial) {
-      <div class="integration-notice" role="status">
+      <div class="integration-notice hr-feedback hr-feedback--notice" role="status">
         <strong>Partial dashboard data</strong>
         <p>
           Some information may be unavailable or delayed.
@@ -73,19 +75,18 @@
       </div>
     }
 
-    <div class="section-heading">
+    <div class="section-heading hr-toolbar">
       <h2>Overview</h2>
-      <span>Latest available data</span>
     </div>
 
     @if (metrics().length === 0) {
-      <div class="state-panel">
+      <div class="hr-feedback hr-feedback--empty">
         No dashboard metrics are available.
       </div>
     } @else {
-      <div class="metric-grid">
+      <div class="metric-grid" [class.metric-grid--hr]="profile()?.role === 'HRManager'">
         @for (metric of metrics(); track metric.key) {
-          <article class="metric">
+          <article class="metric hr-card">
             <div class="metric-heading">
               <div class="metric-icon" aria-hidden="true">
                 <svg
@@ -96,15 +97,14 @@
                   stroke="currentColor"
                   stroke-width="1.7"
                 >
-                  <path d="M4 19V5M4 19h16"/>
-                  <path d="M8 15v-4m4 4V7m4 8v-6"/>
+                  <path [attr.d]="icons[metric.icon]" />
                 </svg>
               </div>
 
               @if (metric.status === 'stale') {
-                <span class="status stale">Cached</span>
+                <span class="hr-status hr-status--warning">Cached</span>
               } @else if (metric.status === 'unavailable') {
-                <span class="status unavailable">Unavailable</span>
+                <span class="hr-status hr-status--muted">Unavailable</span>
               }
             </div>
 
@@ -130,17 +130,17 @@
       </div>
     }
   } @else {
-    <div class="state-panel" role="status">
+    <div class="hr-feedback hr-feedback--loading" role="status">
       Preparing your dashboard...
     </div>
   }
 
   @if (profile()) {
     <section
-      class="pending-panel"
+      class="pending-panel hr-card"
       aria-labelledby="pending-actions-title"
     >
-      <div class="section-heading">
+      <div class="section-heading hr-toolbar">
         <div>
           <h2 id="pending-actions-title">
             Pending actions
@@ -152,7 +152,7 @@
 
         <button
           type="button"
-          class="pending-refresh"
+          class="hr-button hr-button--secondary"
           (click)="loadPendingActions()"
           [disabled]="pendingLoading()"
         >
@@ -161,13 +161,14 @@
       </div>
 
       @if (pendingLoading()) {
-        <div class="state-panel" role="status">
+        <div class="hr-feedback hr-feedback--loading" role="status">
           Loading pending actions...
         </div>
       } @else if (pendingError()) {
-        <div class="state-panel error-panel" role="alert">
+        <div class="hr-feedback hr-feedback--error error-panel" role="alert">
           <p>{{ pendingError() }}</p>
           <button
+            class="hr-button hr-button--secondary"
             type="button"
             (click)="loadPendingActions()"
           >
@@ -196,7 +197,7 @@
         </div>
 
         @if (pending.isPartial) {
-          <div class="integration-notice" role="status">
+          <div class="integration-notice hr-feedback hr-feedback--notice" role="status">
             <strong>Partial pending action data</strong>
             <p>Some action counts may be unavailable.</p>
 
@@ -210,13 +211,13 @@
         }
 
         @if (pendingActions().length === 0) {
-          <div class="state-panel">
+          <div class="hr-feedback hr-feedback--empty">
             No pending action information is available.
           </div>
         } @else {
           <div class="pending-list">
             @for (action of pendingActions(); track action.key) {
-              <article class="pending-item">
+              <article class="pending-item" [class.action-link]="action.destination">
                 <div class="pending-icon" aria-hidden="true">
                   <svg
                     width="20"
@@ -238,7 +239,13 @@
                 </div>
 
                 <div class="pending-content">
-                  <h3>{{ action.label }}</h3>
+                  <h3>
+                    @if (action.destination; as destination) {
+                      <a [routerLink]="destination">{{ action.label }}</a>
+                    } @else {
+                      {{ action.label }}
+                    }
+                  </h3>
                   <p>{{ action.description }}</p>
 
                   @if (action.status === 'stale') {
@@ -258,12 +265,17 @@
                     ? 'Unavailable'
                     : action.count }}
                 </strong>
+                @if (action.destination) {
+                  <svg class="action-arrow hr-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.arrow" />
+                  </svg>
+                }
               </article>
             }
           </div>
         }
       } @else {
-        <div class="state-panel" role="status">
+        <div class="hr-feedback hr-feedback--loading" role="status">
           Preparing pending actions...
         </div>
       }

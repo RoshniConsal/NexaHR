@@ -1,14 +1,14 @@
 <section class="retention-page">
-  <header class="heading">
+  <header class="heading hr-feature-toolbar">
     <div>
       <p class="eyebrow">Privacy governance</p>
-      <h1>Legal hold management</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Legal hold management</h1>
       <p class="muted">
         Manage retention protection for a specific data subject.
       </p>
     </div>
 
-    <button type="button" class="secondary"
+    <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
       [disabled]="busy()" (click)="load()">
       Refresh access
     </button>
@@ -22,7 +22,7 @@
   </div>
 
   @if (error()) {
-    <div class="notice error" role="alert">{{ error() }}</div>
+    <div class="notice error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
   }
 
   @if (message()) {
@@ -30,12 +30,12 @@
   }
 
   @if (busy()) {
-    <p class="muted" role="status">Processing request...</p>
+    <p class="muted hr-feedback hr-feedback--loading" role="status">Processing request...</p>
   }
 
   @if (authorized()) {
     @if (!hold() || hold()?.isActive) {
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <h2>
           {{ hold() ? 'Update legal hold' : 'Place legal hold' }}
         </h2>
@@ -51,7 +51,7 @@
             <div class="form-grid">
               <label>
                 Subject ID *
-                <input type="text" name="subjectId"
+                <input class="hr-input hr-workflow-input" type="text" name="subjectId"
                   maxlength="36" required
                   [readonly]="hold() !== null"
                   [(ngModel)]="subjectId"
@@ -61,7 +61,7 @@
 
               <label>
                 Protection scope *
-                <select name="scope" required
+                <select class="hr-input hr-workflow-input" name="scope" required
                   [(ngModel)]="scope"
                   (ngModelChange)="resetConfirmation()">
                   <option value="">Select scope</option>
@@ -74,7 +74,7 @@
 
             <label>
               Authorization reason *
-              <textarea name="reason" rows="4"
+              <textarea class="hr-input hr-workflow-input" name="reason" rows="4"
                 maxlength="1000" required
                 [(ngModel)]="reason"
                 (ngModelChange)="resetConfirmation()"></textarea>
@@ -88,7 +88,7 @@
               for the specified subject and scope.
             </label>
 
-            <button type="submit" class="primary"
+            <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary"
               [disabled]="!confirmed || busy()">
               {{ hold() ? 'Update legal hold' : 'Place legal hold' }}
             </button>
@@ -98,10 +98,10 @@
     }
 
     @if (hold(); as evidence) {
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <div class="heading">
           <h2>Verified legal hold evidence</h2>
-          <span class="status">
+          <span class="status hr-workflow-badge">
             {{ evidence.isActive ? 'Active' : 'Released' }}
           </span>
         </div>
@@ -143,7 +143,7 @@
       </article>
 
       @if (evidence.isActive) {
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>Release legal hold</h2>
 
           <div class="notice warning">
@@ -155,7 +155,7 @@
             <fieldset [disabled]="busy()">
               <label>
                 Release reason *
-                <textarea name="releaseReason" rows="4"
+                <textarea class="hr-input hr-workflow-input" name="releaseReason" rows="4"
                   maxlength="1000" required
                   [(ngModel)]="releaseReason"
                   (ngModelChange)="releaseConfirmed = false"></textarea>
@@ -169,7 +169,7 @@
                 is authorized.
               </label>
 
-              <button type="submit" class="danger"
+              <button type="submit" class="danger hr-button hr-workflow-button hr-button--danger"
                 [disabled]="!releaseConfirmed || busy()">
                 Release legal hold
               </button>
@@ -178,14 +178,14 @@
         </article>
       }
 
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <p class="muted">
           Starting another request clears the current hold evidence.
           It does not release or modify the existing hold.
         </p>
 
-        <div class="actions">
-          <button type="button" class="secondary"
+        <div class="actions hr-feature-actions">
+          <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="busy()" (click)="startNew()">
             Start another request
           </button>
@@ -193,7 +193,7 @@
       </article>
     }
   } @else if (!busy()) {
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <h2>Governance access unavailable</h2>
       <p class="muted">
         Legal hold management requires an authorized HR Manager.

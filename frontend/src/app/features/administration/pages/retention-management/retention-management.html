@@ -1,14 +1,14 @@
 <section class="retention-page">
-  <header class="heading">
+  <header class="heading hr-feature-toolbar">
     <div>
       <p class="eyebrow">Privacy governance</p>
-      <h1>Retention management</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Retention management</h1>
       <p class="muted">
         Review retention rules and blocked authorization evidence.
       </p>
     </div>
 
-    <button type="button" class="secondary"
+    <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
       [disabled]="busy()" (click)="load()">
       Refresh policy
     </button>
@@ -21,7 +21,7 @@
   </div>
 
   @if (error()) {
-    <div class="notice error" role="alert">{{ error() }}</div>
+    <div class="notice error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
   }
 
   @if (message()) {
@@ -29,11 +29,11 @@
   }
 
   @if (busy()) {
-    <p class="muted" role="status">Processing request...</p>
+    <p class="muted hr-feedback hr-feedback--loading" role="status">Processing request...</p>
   }
 
   @if (authorized()) {
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <h2>Current policy</h2>
 
       <dl class="details">
@@ -49,7 +49,7 @@
     </article>
 
     @if (canPreview()) {
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <h2>Retention preview</h2>
         <p class="muted">
           Review the current retention configuration.
@@ -61,7 +61,7 @@
             <div class="form-grid">
               <label>
                 Data category *
-                <select name="category"
+                <select class="hr-input hr-workflow-input" name="category"
                   [(ngModel)]="category"
                   (ngModelChange)="changePreviewInputs()">
                   <option value="">Select category</option>
@@ -73,7 +73,7 @@
 
               <label>
                 Maximum records *
-                <input type="number" name="maxRecords"
+                <input class="hr-input hr-workflow-input" type="number" name="maxRecords"
                   min="1" max="1000" step="1"
                   [(ngModel)]="maxRecords"
                   (ngModelChange)="changePreviewInputs()">
@@ -81,7 +81,7 @@
               </label>
             </div>
 
-            <button type="submit" class="primary">
+            <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary">
               Generate preview
             </button>
           </fieldset>
@@ -89,10 +89,10 @@
       </article>
 
       @if (preview(); as result) {
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <div class="heading">
             <h2>Preview result</h2>
-            <span class="status">Blocked</span>
+            <span class="status hr-workflow-badge">Blocked</span>
           </div>
 
           <dl class="details">
@@ -135,7 +135,7 @@
           </div>
         </article>
 
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>Record blocked authorization evidence</h2>
           <p class="muted">
             This records an authorization request and its blocked
@@ -146,7 +146,7 @@
             <fieldset [disabled]="busy()">
               <label>
                 Authorization reason *
-                <textarea name="reason" rows="4"
+                <textarea class="hr-input hr-workflow-input" name="reason" rows="4"
                   maxlength="1000" required
                   [(ngModel)]="reason"></textarea>
                 <small>{{ reason.length }} / 1000</small>
@@ -159,7 +159,7 @@
                 that execution remains blocked.
               </label>
 
-              <button type="submit" class="primary"
+              <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary"
                 [disabled]="!confirmed || busy()">
                 Record authorization evidence
               </button>
@@ -168,7 +168,7 @@
         </article>
       }
     } @else {
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <h2>Policy configuration required</h2>
         <p class="muted">
           Configure an approved processing policy before
@@ -177,7 +177,7 @@
       </article>
     }
 
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <h2>Retention run lookup</h2>
       <p class="muted">
         Retrieve existing blocked evidence using its exact run ID.
@@ -187,14 +187,14 @@
         <fieldset [disabled]="busy()">
           <label>
             Retention run ID *
-            <input type="text" name="lookupId"
+            <input class="hr-input hr-workflow-input" type="text" name="lookupId"
               maxlength="36"
               [(ngModel)]="lookupId"
               (ngModelChange)="run.set(null)">
           </label>
 
-          <div class="actions">
-            <button type="submit" class="secondary">
+          <div class="actions hr-feature-actions">
+            <button type="submit" class="secondary hr-button hr-workflow-button hr-button--secondary">
               Find retention run
             </button>
           </div>
@@ -203,10 +203,10 @@
     </article>
 
     @if (run(); as evidence) {
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <div class="heading">
           <h2>Retention run evidence</h2>
-          <span class="status">Blocked</span>
+          <span class="status hr-workflow-badge">Blocked</span>
         </div>
 
         <dl class="details">
@@ -267,7 +267,7 @@
       </article>
     }
   } @else if (!busy()) {
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <h2>Governance access unavailable</h2>
       <p class="muted">
         Retention management requires an authorized HR Manager.

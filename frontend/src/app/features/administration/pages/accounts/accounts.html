@@ -1,8 +1,8 @@
 <section class="accounts-page">
-  <header class="page-heading">
+  <header class="page-heading hr-feature-toolbar">
     <div>
       <span class="eyebrow">Administration</span>
-      <h1>Accounts</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Accounts</h1>
       <p>View and manage user access across HR360.</p>
     </div>
   </header>
@@ -19,16 +19,16 @@
     <small>Based on your access and selected filters</small>
   </section>
 
-  <section class="panel">
+  <section class="panel hr-surface hr-feature-panel">
     <div class="panel-heading">
       <h2>User accounts</h2>
       <p>Search and filter registered accounts.</p>
     </div>
 
-    <form class="filters" (ngSubmit)="load()">
+    <form class="filters hr-feature-filters" (ngSubmit)="load()">
       <label>
         Search
-        <input
+        <input class="hr-input hr-workflow-input"
           name="search"
           [(ngModel)]="search"
           maxlength="200"
@@ -39,7 +39,7 @@
 
       <label>
         Role
-        <select
+        <select class="hr-input hr-workflow-input"
           name="role"
           [(ngModel)]="role"
           [disabled]="loading() || saving()"
@@ -54,7 +54,7 @@
 
       <label>
         Status
-        <select
+        <select class="hr-input hr-workflow-input"
           name="status"
           [(ngModel)]="status"
           [disabled]="loading() || saving()"
@@ -67,13 +67,13 @@
 
       <div class="filter-actions">
         <button
-          class="primary"
+          class="primary hr-button hr-workflow-button hr-button--primary"
           type="submit"
           [disabled]="loading() || saving()"
         >Search</button>
 
         <button
-          class="secondary"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
           type="button"
           [disabled]="loading() || saving()"
           (click)="clearFilters()"
@@ -82,14 +82,14 @@
     </form>
 
     @if (loading()) {
-      <div class="state" role="status">
+      <div class="state hr-feedback hr-feedback--loading" role="status">
         Loading accounts…
       </div>
     } @else if (error()) {
-      <div class="state error" role="alert">
+      <div class="state error hr-feedback hr-feedback--error" role="alert">
         <p>{{ error() }}</p>
         <button
-          class="secondary"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
           (click)="load(page())"
         >Retry</button>
       </div>
@@ -100,7 +100,7 @@
       </div>
     } @else {
       <div
-        class="table-wrap"
+        class="table-wrap hr-table-wrapper hr-feature-table"
         tabindex="0"
         role="region"
         aria-label="User accounts table"
@@ -136,7 +136,7 @@
 
                 <td>
                   <span
-                    class="status"
+                    class="status hr-workflow-badge"
                     [class.inactive]="!account.isActive"
                   >
                     {{ account.isActive ? 'Active' : 'Inactive' }}
@@ -154,7 +154,7 @@
                 <td>
                   <button
                     type="button"
-                    class="secondary"
+                    class="secondary hr-button hr-workflow-button hr-button--secondary"
                     [disabled]="detailLoading() || saving()"
                     (click)="openAccount(account.accountId)"
                     [attr.aria-label]="'View account ' + account.fullName"
@@ -173,13 +173,13 @@
 
         <div>
           <button
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="saving() || page() <= 1"
             (click)="load(page() - 1)"
           >Previous</button>
 
           <button
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="saving() || page() >= totalPages()"
             (click)="load(page() + 1)"
           >Next</button>
@@ -189,24 +189,24 @@
   </section>
 
   @if (detailLoading()) {
-    <section class="panel detail-panel" role="status">
+    <section class="panel detail-panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">
       Loading account details…
     </section>
   }
 
   @if (detailError()) {
-    <section class="panel detail-panel error" role="alert">
+    <section class="panel detail-panel error hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
       <p>{{ detailError() }}</p>
       <button
         type="button"
-        class="secondary"
+        class="secondary hr-button hr-workflow-button hr-button--secondary"
         (click)="closeAccount()"
       >Dismiss</button>
     </section>
   }
 
   @if (selectedAccount(); as account) {
-    <section class="panel detail-panel" aria-labelledby="account-details">
+    <section class="panel detail-panel hr-surface hr-feature-panel" aria-labelledby="account-details">
       <div class="detail-heading">
         <div>
           <h2 id="account-details">Account details</h2>
@@ -214,7 +214,7 @@
         </div>
         <button
           type="button"
-          class="secondary"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
           [disabled]="saving()"
           (click)="closeAccount()"
         >Close</button>
@@ -272,11 +272,11 @@
           <div class="detail-actions">
             <button
               type="button"
-              class="secondary"
+              class="secondary hr-button hr-workflow-button hr-button--secondary"
               [disabled]="saving()"
               (click)="openAccount(account.accountId)"
             >Refresh details</button>
-            <button
+            <button class="hr-button hr-workflow-button hr-button--secondary"
               type="button"
               [class.danger]="account.isActive"
               [class.primary]="!account.isActive"
@@ -306,7 +306,7 @@
 
             <label>
               Reason (required)
-              <textarea
+              <textarea class="hr-input hr-workflow-input"
                 name="reason"
                 [(ngModel)]="reason"
                 required
@@ -322,12 +322,12 @@
             <div class="detail-actions">
               <button
                 type="button"
-                class="secondary"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
                 [disabled]="saving()"
                 (click)="cancelStatusChange()"
               >Cancel</button>
 
-              <button
+              <button class="hr-button hr-workflow-button hr-button--primary"
                 type="submit"
                 [class.danger]="account.isActive"
                 [class.primary]="!account.isActive"

@@ -86,9 +86,13 @@ describe('People entry routes', () => {
 
       expect(page.querySelector('h1')?.textContent).toBe('People');
       expect(Array.from(page.querySelectorAll('h2'), (el) => el.textContent?.trim())).toEqual(titles);
-      expect(Array.from(page.querySelectorAll('.availability'), (el) => el.textContent)).toEqual(
-        titles.filter((title) => !['Interviews', 'Offers', 'Employees', 'Onboarding', 'HR policies'].includes(title)).map(() => 'Unavailable'),
-      );
+      const activationGuidance = page.querySelector('.activation-guidance');
+      if (role === 'HRManager') {
+        expect(activationGuidance?.textContent).toContain('eligible accepted offer');
+        expect(activationGuidance?.querySelector('a, button')).toBeNull();
+      } else {
+        expect(activationGuidance).toBeNull();
+      }
       expect(Array.from(page.querySelectorAll('a, button, [tabindex]'), (el) => el.getAttribute('href')))
         .toEqual([
           ...(hiringLinks ? ['/workspace/people/interviews', '/workspace/people/offers'] : []),

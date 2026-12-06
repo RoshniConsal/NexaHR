@@ -1,5 +1,5 @@
 <div class="invitation-page">
-  <header class="invitation-header">
+  <header class="invitation-header hr-public-bar">
     <a routerLink="/login" class="brand">
       HR<span>360</span>
     </a>
@@ -9,7 +9,7 @@
 
   <main class="invitation-main">
     <section
-      class="invitation-card"
+      class="invitation-card hr-card hr-public-card"
       aria-labelledby="invitation-title"
     >
       <div class="invitation-icon" aria-hidden="true">
@@ -26,7 +26,7 @@
 
       <p class="eyebrow">SECURE ACCOUNT INVITATION</p>
 
-      <h1 id="invitation-title">
+      <h1 class="hr-page-heading hr-feature-heading" id="invitation-title">
         You're invited to HR360
       </h1>
 
@@ -78,7 +78,7 @@
           </p>
         </div>
       } @else if (loading()) {
-        <div class="neutral-notice" role="status">
+        <div class="neutral-notice hr-feedback hr-feedback--loading" role="status">
           Checking your invitation...
         </div>
       } @else if (preview(); as invitation) {
@@ -118,7 +118,7 @@
           </div>
 
           @if (profile.role !== invitation.role) {
-            <p class="field-error">
+            <p class="field-error hr-validation hr-workflow-validation">
               This account does not have the invited role.
               Use the correct account.
             </p>
@@ -126,7 +126,7 @@
 
           <button
             type="button"
-            class="primary-action"
+            class="primary-action hr-button hr-workflow-button hr-button--secondary"
             (click)="submitExistingAccount()"
             [disabled]="
               saving() ||
@@ -142,7 +142,7 @@
 
           <button
             type="button"
-            class="secondary-action"
+            class="secondary-action hr-button hr-workflow-button hr-button--secondary"
             (click)="signOutForInvitation()"
             [disabled]="saving() || signingIn() || signingOut()"
           >
@@ -164,7 +164,7 @@
             <fieldset [disabled]="signingIn() || signingOut()">
               <label for="existing-email">Email address</label>
 
-              <input
+              <input class="hr-input hr-workflow-input"
                 id="existing-email"
                 type="email"
                 formControlName="email"
@@ -175,7 +175,7 @@
 
               <label for="existing-password">Password</label>
 
-              <input
+              <input class="hr-input hr-workflow-input"
                 id="existing-password"
                 type="password"
                 formControlName="password"
@@ -185,7 +185,7 @@
               />
 
               <button
-                class="primary-action"
+                class="primary-action hr-button hr-workflow-button hr-button--primary"
                 type="submit"
                 [disabled]="signingIn() || signingOut()"
               >
@@ -196,7 +196,7 @@
 
           @if (!signInRequired()) {
             <button
-              class="secondary-action"
+              class="secondary-action hr-button hr-workflow-button hr-button--secondary"
               type="button"
               (click)="chooseNewAccount()"
               [disabled]="signingIn() || signingOut()"
@@ -218,7 +218,7 @@
                 Full name
               </label>
 
-              <input
+              <input class="hr-input hr-workflow-input"
                 id="invitation-name"
                 formControlName="fullName"
                 autocomplete="name"
@@ -230,7 +230,7 @@
                 form.controls.fullName.touched &&
                 form.controls.fullName.invalid
               ) {
-                <p class="field-error">
+                <p class="field-error hr-validation hr-workflow-validation">
                   Enter a valid name of 2 to 200 characters.
                 </p>
               }
@@ -240,7 +240,7 @@
               </label>
 
               <div class="password-field">
-                <input
+                <input class="hr-input hr-workflow-input"
                   id="invitation-password"
                   [type]="showPassword() ? 'text' : 'password'"
                   formControlName="password"
@@ -251,7 +251,7 @@
 
                 <button
                   type="button"
-                  class="password-toggle"
+                  class="password-toggle hr-button hr-workflow-button hr-button--secondary"
                   (click)="showPassword.set(!showPassword())"
                   [attr.aria-pressed]="showPassword()"
                 >
@@ -268,7 +268,7 @@
                 form.controls.password.touched &&
                 form.controls.password.invalid
               ) {
-                <p class="field-error">
+                <p class="field-error hr-validation hr-workflow-validation">
                   Password requirements are not satisfied.
                 </p>
               }
@@ -278,7 +278,7 @@
               </label>
 
               <div class="password-field">
-                <input
+                <input class="hr-input hr-workflow-input"
                   id="invitation-confirm-password"
                   [type]="showConfirmation() ? 'text' : 'password'"
                   formControlName="confirmPassword"
@@ -289,7 +289,7 @@
 
                 <button
                   type="button"
-                  class="password-toggle"
+                  class="password-toggle hr-button hr-workflow-button hr-button--secondary"
                   (click)="showConfirmation.set(!showConfirmation())"
                   [attr.aria-pressed]="showConfirmation()"
                 >
@@ -304,14 +304,14 @@
                   form.hasError('passwordMismatch')
                 )
               ) {
-                <p class="field-error">
+                <p class="field-error hr-validation hr-workflow-validation">
                   Enter the same password again.
                 </p>
               }
 
               <button
                 type="submit"
-                class="primary-action"
+                class="primary-action hr-button hr-workflow-button hr-button--primary"
                 [disabled]="saving()"
               >
                 {{
@@ -325,7 +325,7 @@
 
           <button
             type="button"
-            class="secondary-action"
+            class="secondary-action hr-button hr-workflow-button hr-button--secondary"
             (click)="chooseExistingAccount()"
             [disabled]="saving()"
           >
@@ -334,7 +334,7 @@
         }
       } @else {
         <button
-          class="primary-action"
+          class="primary-action hr-button hr-workflow-button hr-button--secondary"
           type="button"
           (click)="loadPreview()"
           [disabled]="loading()"
