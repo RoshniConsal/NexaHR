@@ -1,0 +1,38 @@
+<div class="page-controls" aria-label="PDF page navigation" role="group">
+  <button
+    type="button"
+    [disabled]="state() !== 'ready' || pageNumber() === 1"
+    (click)="changePage(-1)"
+  >
+    Previous page
+  </button>
+  @if (pageCount()) {
+    <span aria-live="polite">Page {{ pageNumber() }} of {{ pageCount() }}</span>
+  }
+  <button
+    type="button"
+    [disabled]="state() !== 'ready' || pageNumber() >= pageCount()"
+    (click)="changePage(1)"
+  >
+    Next page
+  </button>
+</div>
+
+@if (state() === 'loading') {
+  <p role="status">Loading PDF…</p>
+} @else if (state() === 'rendering') {
+  <p role="status">Rendering page…</p>
+} @else if (state() === 'error') {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+<div #pageContainer class="page-container">
+  <canvas
+    #pageCanvas
+    [hidden]="state() !== 'ready'"
+    role="img"
+    [attr.aria-label]="'PDF page ' + pageNumber() + ' of ' + pageCount()"
+    width="0"
+    height="0"
+  ></canvas>
+</div>

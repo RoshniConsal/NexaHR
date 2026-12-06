@@ -299,7 +299,7 @@
           <p class="notice success" role="status">{{ contentMessage() }}</p>
         }
 
-        @if (previewUrl(); as url) {
+        @if (previewPdf(); as pdf) {
           <section class="preview-panel" aria-labelledby="preview-heading">
             <header class="section-heading">
               <h3 id="preview-heading">Private PDF preview</h3>
@@ -309,15 +309,9 @@
               </button>
             </header>
 
-            <iframe
-              class="cv-preview-frame"
-              title="Private CV PDF preview"
-              sandbox
-              referrerpolicy="no-referrer"
-              [src]="url"
-            ></iframe>
+            <app-pdf-preview [pdf]="pdf" />
 
-            <p class="muted">If your browser cannot display the PDF preview, use Download CV.</p>
+            <p class="muted">Use Download CV to open a copy outside the preview.</p>
           </section>
         }
 

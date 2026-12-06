@@ -15,7 +15,7 @@ import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { PdfPreview } from '../../../shared/components/pdf-preview/pdf-preview';
 import { finalize, Subscription } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
@@ -25,13 +25,14 @@ import {
   canAccessCv,
   canPreviewCv,
   CvDisposition,
+  MAX_CV_FILE_SIZE,
   CvDocument,
   validateCvFile,
 } from './cv-document.models';
 
 @Component({
   selector: 'app-my-cv',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink, PdfPreview],
   templateUrl: './my-cv.html',
   styleUrl: './my-cv.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,7 +46,6 @@ export class MyCv {
   private contentRequest?: Subscription;
   private uploadRequest?: Subscription;
 
-  private readonly sanitizer = inject(DomSanitizer);
   private readonly auth = inject(AuthService);
   private readonly initialUserId = this.auth.profile()?.userId;
 
@@ -62,13 +62,12 @@ export class MyCv {
     );
   }
 
-  private previewObjectUrl: string | null = null;
   private readonly downloadUrls = new Map<string, number>();
 
   readonly contentLoading = signal(false);
   readonly contentError = signal('');
   readonly contentMessage = signal('');
-  readonly previewUrl = signal<SafeResourceUrl | null>(null);
+  readonly previewPdf = signal<Blob | null>(null);
 
   readonly canPreviewCv = canPreviewCv;
 
@@ -145,6 +144,7 @@ export class MyCv {
   load(page = this.page()): void {
     if (!this.hasCandidateSession()) return;
 
+    this.resetContent();
     this.listRequest?.unsubscribe();
 
     this.loading.set(true);
@@ -368,12 +368,7 @@ export class MyCv {
   }
 
   closePreview(): void {
-    this.previewUrl.set(null);
-
-    if (this.previewObjectUrl) {
-      URL.revokeObjectURL(this.previewObjectUrl);
-      this.previewObjectUrl = null;
-    }
+    this.previewPdf.set(null);
   }
 
   private releaseDownloads(): void {
@@ -450,8 +445,17 @@ export class MyCv {
             .trim()
             .toLowerCase();
 
+          const actualDisposition = response.headers
+            .get('Content-Disposition')
+            ?.split(';')[0]
+            .trim()
+            .toLowerCase();
+
           if (
+            response.status !== 200 ||
+            (disposition === 'inline' && actualDisposition !== 'inline') ||
             !blob ||
+            blob.size > MAX_CV_FILE_SIZE ||
             blob.size === 0 ||
             blob.size !== document.sizeBytes ||
             contentType !== document.contentType ||
@@ -463,11 +467,7 @@ export class MyCv {
 
           try {
             if (disposition === 'inline') {
-              this.previewObjectUrl = URL.createObjectURL(blob);
-
-              this.previewUrl.set(
-                this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl),
-              );
+              this.previewPdf.set(blob);
             } else {
               this.saveDownload(blob, document);
 

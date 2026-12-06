@@ -287,15 +287,6 @@ input::file-selector-button {
   min-width: 0;
 }
 
-.cv-preview-frame {
-  display: block;
-  width: 100%;
-  height: clamp(320px, 65vh, 760px);
-  border: 1px solid var(--hr-border);
-  border-radius: 8px;
-  background: var(--hr-background);
-}
-
 @media (max-width: 760px) {
   .content-actions .button {
     flex: 1 1 140px;
