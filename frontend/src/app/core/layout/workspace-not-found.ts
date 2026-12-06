@@ -5,33 +5,26 @@ import { RouterLink } from '@angular/router';
   selector: 'app-workspace-not-found',
   imports: [RouterLink],
   template: `
-    <section aria-labelledby="missing-heading">
-      <h1 id="missing-heading">Page not found</h1>
+    <section class="feedback-page hr-card" aria-labelledby="missing-heading">
+      <h1 id="missing-heading" class="hr-page-heading">Page not found</h1>
 
       <p>This workspace page does not exist or is no longer available.</p>
 
-      <a routerLink="/workspace/overview"> Return to workspace </a>
+      <a class="hr-button" routerLink="/workspace/overview">Return to workspace</a>
     </section>
   `,
   styles: `
-    section {
-      max-width: 620px;
-      padding: 32px;
-      background: var(--hr-surface);
-      border: 1px solid var(--hr-border);
-      border-radius: var(--hr-radius);
-    }
-
-    h1 {
-      margin-top: 0;
+    .feedback-page {
+      display: grid;
+      justify-items: start;
+      gap: var(--hr-space-4);
+      max-inline-size: 38rem;
+      padding: clamp(1.2rem, 4vw, 2rem);
     }
 
     p {
+      margin: 0;
       color: var(--hr-muted);
-    }
-
-    a {
-      font-weight: 600;
     }
   `,
 })

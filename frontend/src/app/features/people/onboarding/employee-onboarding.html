@@ -1,17 +1,17 @@
 <a routerLink="/workspace/people/onboarding">Back to onboarding</a>
-<h1>Employee onboarding</h1>
+<h1 class="hr-page-heading hr-feature-heading">Employee onboarding</h1>
 <p #completionStatus tabindex="-1" role="status" [class.section]="completionMessage()">{{ completionMessage() }}</p>
 @let result = view();
 <section class="section" aria-label="Employee checklist" [attr.aria-busy]="result.state === 'loading'">
   @switch (result.state) {
-    @case ('loading') { <p class="panel" role="status">Loading employee onboarding…</p> }
+    @case ('loading') { <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading employee onboarding…</p> }
     @case ('error') {
-      <div class="panel"><p class="error" role="alert">{{ result.message }}</p>
-        <button type="button" (click)="reload()">Try again</button></div>
+      <div class="panel hr-surface hr-feature-panel"><p class="error hr-validation hr-workflow-validation" role="alert">{{ result.message }}</p>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button></div>
     }
     @case ('ready') {
       @if (result.data; as employee) {
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>{{ employee.fullName }}</h2>
           <dl class="facts section">
             <div><dt>Employee number</dt><dd>{{ employee.employeeNumber }}</dd></div>
@@ -23,7 +23,7 @@
         <app-onboarding-tasks [employeeChecklist]="true" [tasks]="employee.tasks" [hr]="profile()?.role === 'HRManager'" (completed)="onCompleted($event, completionStatus, employee)"
       (reloadRequested)="reload()" />
       } @else {
-        <p class="panel error" role="alert">Employee onboarding was not found.</p>
+        <p class="panel error hr-surface hr-feature-panel hr-validation hr-workflow-validation hr-feedback hr-feedback--error" role="alert">Employee onboarding was not found.</p>
       }
     }
   }

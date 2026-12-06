@@ -1,0 +1,114 @@
+// Recruitment and People opt in from their templates. Keep semantic markup and state bindings local.
+.hr-page-heading.hr-feature-heading { line-height: 1.12; letter-spacing: -.035em; }
+.hr-feature-toolbar {
+  padding-block-end: var(--hr-space-4);
+  border-block-end: 1px solid var(--hr-border);
+  min-inline-size: 0;
+  & > * { min-inline-size: 0; }
+}
+.hr-feature-panel.hr-surface {
+  max-inline-size: 100%;
+  box-shadow: var(--hr-shadow);
+}
+.hr-feature-filters {
+  min-inline-size: 0;
+  padding: var(--hr-space-4);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  background: var(--hr-surface);
+}
+.hr-feature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hr-space-2);
+  min-inline-size: 0;
+}
+.hr-feature-actions > * { max-inline-size: 100%; }
+
+.hr-button.hr-workflow-button {
+  min-height: 2.5rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.hr-button.hr-workflow-button.hr-button--primary:not(:disabled) { background: var(--hr-primary); color: white; }
+.hr-button.hr-workflow-button.hr-button--primary:hover:not(:disabled) { background: var(--hr-primary-hover); }
+.hr-button.hr-workflow-button.hr-button--secondary:hover:not(:disabled) { background: var(--hr-accent-soft); }
+.hr-button.hr-workflow-button.hr-button--danger:not(:disabled) { background: var(--hr-danger); color: white; }
+.hr-button.hr-workflow-button.hr-button--danger:hover:not(:disabled) { background: var(--hr-danger-hover); }
+
+.hr-input.hr-workflow-input {
+  border-color: var(--hr-field-border);
+  min-inline-size: 0;
+}
+.hr-input.hr-workflow-input:is([aria-invalid='true'], .ng-invalid.ng-touched) { border-color: var(--hr-danger); }
+.hr-workflow-validation { border-inline-start: 2px solid var(--hr-danger); padding-inline-start: .55rem; }
+.hr-workflow-badge { max-inline-size: 100%; overflow-wrap: anywhere; font-weight: 650; line-height: 1.35; }
+
+.hr-feature-table > table {
+  width: 100%;
+  border-spacing: 0;
+  th { text-align: start; background: var(--hr-background); }
+  th, td { vertical-align: top; }
+  tbody tr:hover { background: var(--hr-background); }
+}
+
+.hr-evidence-panel { border-block-start: 3px solid var(--hr-primary); }
+.hr-evidence-records { overflow-wrap: anywhere; }
+.hr-evidence-records > li { border-inline-start: 2px solid var(--hr-border); padding-inline-start: .7rem; }
+.hr-workflow-timeline > li { overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  .hr-feature-toolbar { gap: var(--hr-space-3); }
+  .hr-feature-filters { padding: var(--hr-space-3); }
+  .hr-button.hr-workflow-button { min-height: 2.75rem; }
+}
+
+.hr-feature-heading--icon > .hr-icon {
+  margin-inline-end: .65rem;
+  padding: .4rem;
+  width: 2rem;
+  height: 2rem;
+  vertical-align: -.12em;
+  color: var(--hr-primary);
+  background: var(--hr-accent-soft);
+  border-radius: var(--hr-radius-sm);
+}
+.hr-ai-notice {
+  border-inline-start: 3px solid var(--hr-warning);
+  padding-inline-start: .65rem;
+  overflow-wrap: anywhere;
+}
+
+.hr-public-bar { border-block-end: 1px solid var(--hr-border); }
+.hr-public-bar:focus-within { position: relative; z-index: 1; }
+
+.hr-public-card.hr-card {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.hr-feedback--success { color: var(--hr-success); border-inline-start: 3px solid var(--hr-success); }
+
+.hr-feature-table { overscroll-behavior-inline: contain; }
+.hr-feature-table:focus-visible { outline-offset: 2px; }
+.hr-feature-table th { white-space: nowrap; }
+.hr-feature-table td { overflow-wrap: anywhere; }
+
+.hr-session-panel { border-inline-start: 3px solid var(--hr-primary); }
+.hr-attendance-actions { align-items: end; }
+.hr-attendance-actions > label { flex: 1 1 12rem; }
+.hr-metric-value { font-variant-numeric: tabular-nums; }
+.hr-feature-tabs .hr-button[aria-pressed='true'] {
+  border-color: var(--hr-primary);
+  color: var(--hr-primary-hover);
+  background: var(--hr-accent-soft);
+  box-shadow: inset 0 -2px var(--hr-primary);
+}
+
+@media (max-width: 420px) {
+  .hr-attendance-actions > label { flex-basis: 100%; }
+  .hr-attendance-actions > button { flex: 1 1 7rem; }
+  .hr-feature-filters > *, .hr-feature-panel > * { min-inline-size: 0; }
+}

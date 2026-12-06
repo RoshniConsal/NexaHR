@@ -1,12 +1,12 @@
 <section class="leave-page">
-  <header class="page-header">
+  <header class="page-header hr-feature-toolbar">
     <div>
       <span class="eyebrow">TIME & LEAVE</span>
-      <h1>My leave</h1>
+      <h1 class="hr-page-heading hr-feature-heading">My leave</h1>
       <p>Apply for leave and track your requests.</p>
     </div>
 
-    <button class="secondary"
+    <button class="secondary hr-button hr-workflow-button hr-button--secondary"
       [disabled]="busy()"
       (click)="initialize()">
       Refresh
@@ -14,18 +14,18 @@
   </header>
 
   @if (!authorized() || !currentSession()) {
-    <div class="panel">Access unavailable.</div>
+    <div class="panel hr-surface hr-feature-panel">Access unavailable.</div>
   } @else {
     @if (error()) {
-      <div class="alert error" role="alert">{{ error() }}</div>
+      <div class="alert error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
     }
 
     @if (notice()) {
-      <div class="alert success" role="status">{{ notice() }}</div>
+      <div class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</div>
     }
 
     @if (busy()) {
-      <p role="status" class="muted">Processing request...</p>
+      <p role="status" class="muted hr-feedback hr-feedback--loading">Processing request...</p>
     }
 
     @if (employee(); as person) {
@@ -35,7 +35,7 @@
       </div>
 
       <div class="main-grid">
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>Apply for leave</h2>
 
           <p class="muted">
@@ -46,7 +46,7 @@
           <div class="form-grid">
             <label class="full">
               Leave type
-              <select
+              <select class="hr-input hr-workflow-input"
                 [ngModel]="draft().leaveTypeId"
                 (ngModelChange)="updateDraft('leaveTypeId', $event)"
                 [disabled]="busy()">
@@ -61,7 +61,7 @@
 
             <label>
               Start date
-              <input type="date"
+              <input class="hr-input hr-workflow-input" type="date"
                 [min]="today()"
                 [ngModel]="draft().startDate"
                 (ngModelChange)="updateDraft('startDate', $event)"
@@ -70,7 +70,7 @@
 
             <label>
               End date
-              <input type="date"
+              <input class="hr-input hr-workflow-input" type="date"
                 [min]="draft().startDate"
                 [ngModel]="draft().endDate"
                 (ngModelChange)="updateDraft('endDate', $event)"
@@ -79,14 +79,14 @@
 
             <label class="full">
               Reason (optional)
-              <textarea rows="3" maxlength="1000"
+              <textarea class="hr-input hr-workflow-input" rows="3" maxlength="1000"
                 [ngModel]="reason()"
                 (ngModelChange)="reason.set($event)"
                 [disabled]="busy()"></textarea>
             </label>
           </div>
 
-          <button class="secondary"
+          <button class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="busy()"
             (click)="calculate()">
             Check eligibility
@@ -96,7 +96,7 @@
             <div class="preview">
               <h3>Leave impact</h3>
 
-              <span class="status">
+              <span class="status hr-workflow-badge">
                 {{ result.isEligible ? 'Eligible' : 'Not eligible' }}
               </span>
 
@@ -138,7 +138,7 @@
                 Eligibility is revalidated by the server.
               </p>
 
-              <button
+              <button class="hr-button hr-workflow-button hr-button--secondary"
                 [disabled]="busy() || !canSubmit()"
                 (click)="submit()">
                 Confirm & submit request
@@ -147,7 +147,7 @@
           }
         </article>
 
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>Leave balances</h2>
 
           @if (balanceYear()) {
@@ -183,7 +183,7 @@
             <p class="muted">No balance data loaded.</p>
           }
 
-          <button class="secondary"
+          <button class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="busy()"
             (click)="refreshBalances()">
             Load balances for selected year
@@ -191,7 +191,7 @@
         </article>
       </div>
 
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <div class="section-header">
           <div>
             <h2>My requests</h2>
@@ -200,7 +200,7 @@
 
           <label>
             Status
-            <select
+            <select class="hr-input hr-workflow-input"
               [ngModel]="status()"
               (ngModelChange)="status.set($event); load(1)"
               [disabled]="busy()">
@@ -213,7 +213,7 @@
           </label>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Leave request history">
           <table>
             <thead>
               <tr>
@@ -233,7 +233,7 @@
                   <td>{{ row.startDate }} – {{ row.endDate }}</td>
                   <td>{{ row.requestedDays }}</td>
                   <td>
-                    <span class="status"
+                    <span class="status hr-workflow-badge"
                       [attr.data-status]="row.status">
                       {{ row.status }}
                     </span>
@@ -244,7 +244,7 @@
                   </td>
                   <td>{{ row.requiredApproverRole }}</td>
                   <td>
-                    <button class="secondary"
+                    <button class="secondary hr-button hr-workflow-button hr-button--secondary"
                       [disabled]="busy()"
                       (click)="openDetail(row.id)">
                       View
@@ -261,7 +261,7 @@
         </div>
 
         <div class="pagination">
-          <button class="secondary"
+          <button class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="busy() || page() <= 1"
             (click)="load(page() - 1)">
             Previous
@@ -269,7 +269,7 @@
 
           <span>Page {{ page() }}</span>
 
-          <button class="secondary"
+          <button class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="busy() || page() * pageSize >= total()"
             (click)="load(page() + 1)">
             Next
@@ -278,10 +278,10 @@
       </article>
 
       @if (detail(); as item) {
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <div class="section-header">
             <h2>Request details</h2>
-            <button class="secondary"
+            <button class="secondary hr-button hr-workflow-button hr-button--secondary"
               [disabled]="busy()"
               (click)="detail.set(null); cancellation.set(null); action.set(null)">
               Close
@@ -333,7 +333,7 @@
           @for (record of item.cancellationHistory; track record.id) {
             <div class="day-row">
               <span>{{ record.status }}</span>
-              <button class="secondary"
+              <button class="secondary hr-button hr-workflow-button hr-button--secondary"
                 [disabled]="busy()"
                 (click)="openCancellation(record.id)">
                 View cancellation
@@ -343,9 +343,9 @@
             <p class="muted">No cancellation requests.</p>
           }
 
-          <div class="actions">
+          <div class="actions hr-feature-actions">
             @if (withdrawAllowed()) {
-              <button class="danger"
+              <button class="danger hr-button hr-workflow-button hr-button--danger"
                 [disabled]="busy()"
                 (click)="chooseAction('withdraw')">
                 Withdraw pending request
@@ -353,7 +353,7 @@
             }
 
             @if (cancellationAllowed()) {
-              <button class="secondary"
+              <button class="secondary hr-button hr-workflow-button hr-button--secondary"
                 [disabled]="busy()"
                 (click)="chooseAction('cancel')">
                 Request cancellation
@@ -372,21 +372,21 @@
 
                 <label>
                   Cancellation reason
-                  <textarea rows="3" maxlength="1000"
+                  <textarea class="hr-input hr-workflow-input" rows="3" maxlength="1000"
                     [ngModel]="cancellationReason()"
                     (ngModelChange)="cancellationReason.set($event)"
                     [disabled]="busy()"></textarea>
                 </label>
               }
 
-              <div class="actions">
-                <button class="danger"
+              <div class="actions hr-feature-actions">
+                <button class="danger hr-button hr-workflow-button hr-button--danger"
                   [disabled]="busy()"
                   (click)="confirmAction()">
                   Confirm
                 </button>
 
-                <button class="secondary"
+                <button class="secondary hr-button hr-workflow-button hr-button--secondary"
                   [disabled]="busy()"
                   (click)="action.set(null)">
                   Go back
@@ -398,10 +398,10 @@
       }
 
       @if (cancellation(); as item) {
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <div class="section-header">
             <h2>Cancellation details</h2>
-            <button class="secondary"
+            <button class="secondary hr-button hr-workflow-button hr-button--secondary"
               (click)="cancellation.set(null)">
               Close
             </button>

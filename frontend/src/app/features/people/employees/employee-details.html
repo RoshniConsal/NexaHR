@@ -1,21 +1,21 @@
 <a class="back" routerLink=".." [queryParams]="listQuery()">Back to employees</a>
-<h1>Employee details</h1>
+<h1 class="hr-page-heading hr-feature-heading">Employee details</h1>
 @if (updated() && profile()?.role === 'HRManager') {
   <p class="section" role="status">Employment information updated.</p>
 }
 @let result = view();
 <section class="section" [attr.aria-busy]="result.state === 'loading'" aria-label="Employee profile">
   @switch (result.state) {
-    @case ('loading') { <p class="panel" role="status">Loading employee details…</p> }
+    @case ('loading') { <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading employee details…</p> }
     @case ('error') {
-      <div class="panel"><p class="error" role="alert">{{ result.message }}</p>
-        <button type="button" (click)="reload()">Try again</button></div>
+      <div class="panel hr-surface hr-feature-panel"><p class="error hr-validation hr-workflow-validation" role="alert">{{ result.message }}</p>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button></div>
     }
     @case ('ready') {
-      <article class="panel" aria-labelledby="employee-name">
+      <article class="panel hr-surface hr-feature-panel" aria-labelledby="employee-name">
         <div class="page-heading">
           <div><h2 id="employee-name">{{ result.data.fullName }}</h2><p class="muted">{{ result.data.designation }}</p></div>
-          <span class="badge" [class.inactive]="!result.data.isActive">{{ result.data.isActive ? 'Active' : 'Inactive' }}</span>
+          <span class="badge hr-workflow-badge" [class.inactive]="!result.data.isActive">{{ result.data.isActive ? 'Active' : 'Inactive' }}</span>
         </div>
         <dl class="facts">
           <div><dt>Department</dt><dd>{{ result.data.department }}</dd></div>
@@ -39,9 +39,9 @@
             <app-employee-mutations [employee]="context" (updated)="refreshAfterUpdate($event)" (reload)="reload()" />
           }
         }
-        <section class="panel section" aria-labelledby="history-heading">
+        <section class="panel section hr-surface hr-feature-panel" aria-labelledby="history-heading">
           <h2 id="history-heading">Employment history</h2>
-          <button class="section" type="button" [attr.aria-expanded]="historyOpen()"
+          <button class="section hr-button hr-workflow-button hr-button--secondary" type="button" [attr.aria-expanded]="historyOpen()"
             aria-controls="employment-history" (click)="historyOpen.set(!historyOpen())">
             {{ historyOpen() ? 'Hide history' : 'Show history' }}
           </button>

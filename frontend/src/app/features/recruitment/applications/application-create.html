@@ -1,8 +1,8 @@
 <section class="application-page">
-  <header class="page-heading">
+  <header class="page-heading hr-toolbar hr-feature-toolbar">
     <div>
       <p class="eyebrow">Recruitment / Candidate</p>
-      <h1>Apply for a job</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Apply for a job</h1>
       <p>Review your information and select the CV you want to submit.</p>
     </div>
     <div class="heading-links">
@@ -12,7 +12,7 @@
   </header>
 
   @if (loading()) {
-    <div class="panel" role="status">Loading application information...</div>
+    <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading application information...</div>
   }
 
   @if (error()) {
@@ -25,7 +25,7 @@
         </p>
       }
       @if (!uncertain() && !submitting() && !submitted()) {
-        <button type="button" (click)="load()">Reload information</button>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="load()">Reload information</button>
       }
       @if (uncertain()) {
         <p>Do not submit another application until the existing outcome is verified.</p>
@@ -34,7 +34,7 @@
   }
 
   @if (submitted(); as result) {
-    <div class="panel success" role="status">
+    <div class="panel success hr-surface hr-feature-panel" role="status">
       <h2>Application submitted successfully</h2>
       <p>{{ result.jobTitle }}</p>
       <p>Reference: {{ result.applicationId }}</p>
@@ -47,7 +47,7 @@
   } @else if (job(); as item) {
     <div class="application-grid">
       <form class="form-stack" (ngSubmit)="submit()">
-        <section class="panel">
+        <section class="panel hr-surface hr-feature-panel">
           <h2>1. Contact information</h2>
           @if (profile(); as p) {
             <dl>
@@ -60,13 +60,13 @@
             </dl>
           }
           @if (!profileComplete()) {
-            <p class="notice error">
+            <p class="notice error hr-validation hr-workflow-validation">
               Complete your contact information in your profile before applying.
             </p>
           }
         </section>
 
-        <section class="panel">
+        <section class="panel hr-surface hr-feature-panel">
           <h2>2. Select your CV</h2>
           <p>Only eligible, security-scanned CV versions can be submitted.</p>
 
@@ -93,7 +93,7 @@
           </fieldset>
 
           <div class="pagination">
-            <button
+            <button class="hr-button hr-workflow-button hr-button--secondary"
               type="button"
               [disabled]="page() <= 1 || submitting() || uncertain()"
               (click)="load(page() - 1)"
@@ -101,7 +101,7 @@
               Previous
             </button>
             <span>Page {{ page() }}</span>
-            <button
+            <button class="hr-button hr-workflow-button hr-button--secondary"
               type="button"
               [disabled]="page() * pageSize >= totalCount() || submitting() || uncertain()"
               (click)="load(page() + 1)"
@@ -113,7 +113,7 @@
           <a routerLink="/workspace/recruitment/my-cv">Manage my CV versions</a>
         </section>
 
-        <section class="panel">
+        <section class="panel hr-surface hr-feature-panel">
           <h2>3. Recruitment consent</h2>
           <label class="consent-option">
             <input
@@ -128,7 +128,7 @@
           <p class="muted">AI processing consent is separate and optional.</p>
         </section>
 
-        <button class="primary" type="submit" [disabled]="!canSubmit()">
+        <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit" [disabled]="!canSubmit()">
           {{ submitting() ? 'Submitting application...' : 'Submit application' }}
         </button>
       </form>

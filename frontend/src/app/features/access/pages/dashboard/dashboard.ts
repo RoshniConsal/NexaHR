@@ -1,4 +1,7 @@
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { icons } from '../../../../core/ui/icon-paths';
+import { roleLabel } from '../../../../core/layout/workspace-navigation';
 
 import {
   Component,
@@ -49,11 +52,13 @@ import {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
+  readonly icons = icons;
+  readonly roleLabel = roleLabel;
   private readonly auth = inject(AuthService);
   private readonly api = inject(DashboardApiService);
   private readonly destroyRef = inject(DestroyRef);
@@ -100,6 +105,9 @@ export class Dashboard {
       return action
         ? [{
             ...definition,
+            destination: action.deepLink === null || action.deepLink === definition.destination
+              ? definition.destination
+              : null,
             count: action.count,
             status: action.status,
           }]

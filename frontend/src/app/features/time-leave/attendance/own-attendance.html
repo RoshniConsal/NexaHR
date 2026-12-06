@@ -1,14 +1,14 @@
 <section class="attendance-page">
-  <header class="page-heading">
+  <header class="page-heading hr-feature-toolbar">
     <div>
       <p class="eyebrow">TIME & LEAVE / ATTENDANCE</p>
-      <h1>My Attendance</h1>
+      <h1 class="hr-page-heading hr-feature-heading">My Attendance</h1>
       <p class="muted">
         Manage your work sessions and review attendance history.
       </p>
     </div>
 
-    <button class="secondary"
+    <button class="secondary hr-button hr-workflow-button hr-button--secondary"
       [disabled]="loading() || saving()"
       (click)="refresh()">
       Refresh
@@ -16,15 +16,15 @@
   </header>
 
   @if (error()) {
-    <div class="alert error" role="alert">{{ error() }}</div>
+    <div class="alert error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
   }
 
   @if (notice()) {
-    <div class="alert success" role="status">{{ notice() }}</div>
+    <div class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</div>
   }
 
   @if (loading()) {
-    <p role="status" class="muted">Loading attendance information...</p>
+    <p role="status" class="muted hr-feedback hr-feedback--loading">Loading attendance information...</p>
   }
 
   @if (employee(); as person) {
@@ -34,7 +34,7 @@
     </div>
 
     @if (!eligible()) {
-      <div class="alert error" role="alert">
+      <div class="alert error hr-feedback hr-feedback--error" role="alert">
         Attendance is unavailable before your joining date
         ({{ person.joiningDate }}).
       </div>
@@ -42,13 +42,13 @@
   }
 
   <div class="summary-grid">
-    <article class="metric">
+    <article class="metric hr-surface hr-feature-panel">
       <span>Today's status</span>
       <strong>{{ statusLabel() }}</strong>
       <small>{{ today() }} · Asia/Colombo</small>
     </article>
 
-    <article class="metric">
+    <article class="metric hr-surface hr-feature-panel">
       <span>Clock-in time</span>
       <strong>
         {{ (todaySession()?.clockInAtUtc |
@@ -57,7 +57,7 @@
       <small>Server-recorded time</small>
     </article>
 
-    <article class="metric">
+    <article class="metric hr-surface hr-feature-panel">
       <span>Clock-out time</span>
       <strong>
         {{ (todaySession()?.clockOutAtUtc |
@@ -66,7 +66,7 @@
       <small>Server-recorded time</small>
     </article>
 
-    <article class="metric">
+    <article class="metric hr-surface hr-feature-panel">
       <span>Completed duration</span>
       <strong>
         {{ duration(todaySession()?.workedDurationMinutes ?? null) }}
@@ -75,17 +75,17 @@
     </article>
   </div>
 
-  <article class="panel">
+  <article class="panel hr-surface hr-feature-panel hr-session-panel">
     <h2>Today's work session</h2>
 
     <p class="muted">
       Clock-in and clock-out times are recorded by the server.
     </p>
 
-    <div class="actions">
+    <div class="actions hr-feature-actions hr-attendance-actions">
       <label class="field">
         Work location
-        <select
+        <select class="hr-input hr-workflow-input"
           [ngModel]="location()"
           (ngModelChange)="location.set($event)"
           [disabled]="!clockInAllowed()">
@@ -95,13 +95,13 @@
         </select>
       </label>
 
-      <button class="primary"
+      <button class="primary hr-button hr-workflow-button hr-button--primary"
         [disabled]="!clockInAllowed()"
         (click)="clockIn()">
         Clock In
       </button>
 
-      <button class="secondary"
+      <button class="secondary hr-button hr-workflow-button hr-button--secondary"
         [disabled]="!clockOutAllowed()"
         (click)="clockOut()">
         Clock Out
@@ -133,7 +133,7 @@
     }
   </article>
 
-  <article class="panel">
+  <article class="panel hr-surface hr-feature-panel">
     <div class="section-heading">
       <div>
         <h2>Attendance history</h2>
@@ -146,10 +146,10 @@
       }
     </div>
 
-    <form class="filters" (ngSubmit)="applyFilters()">
+    <form class="filters hr-feature-filters" (ngSubmit)="applyFilters()">
       <label class="field">
         From date
-        <input type="date" name="fromDate"
+        <input class="hr-input hr-workflow-input" type="date" name="fromDate"
           [max]="today()"
           [ngModel]="fromDate()"
           (ngModelChange)="fromDate.set($event)">
@@ -157,18 +157,18 @@
 
       <label class="field">
         To date
-        <input type="date" name="toDate"
+        <input class="hr-input hr-workflow-input" type="date" name="toDate"
           [max]="today()"
           [ngModel]="toDate()"
           (ngModelChange)="toDate.set($event)">
       </label>
 
-      <button class="primary" type="submit"
+      <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit"
         [disabled]="loading() || saving()">
         Apply filters
       </button>
 
-      <button class="secondary" type="button"
+      <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button"
         [disabled]="loading() || saving()"
         (click)="clearFilters()">
         Clear
@@ -176,15 +176,15 @@
     </form>
 
     @if (!historyReady()) {
-      <p class="empty">
+      <p class="empty hr-feedback hr-feedback--empty">
         Attendance history is not available yet.
       </p>
     } @else if (!rows().length) {
-      <p class="empty">
+      <p class="empty hr-feedback hr-feedback--empty">
         No attendance records match your filters.
       </p>
     } @else {
-      <div class="table-wrap" tabindex="0"
+      <div class="table-wrap hr-table-wrapper hr-feature-table" tabindex="0"
         aria-label="Attendance history table">
         <table>
           <thead>
@@ -215,7 +215,7 @@
                 </td>
                 <td>{{ duration(row.workedDurationMinutes) }}</td>
                 <td>
-                  <span class="status"
+                  <span class="status hr-workflow-badge"
                     [class.incomplete]="row.isIncomplete">
                     {{ formatStatus(row.status) }}
                   </span>
@@ -241,7 +241,7 @@
                   }
                 </td>
                 <td>
-                  <button class="text-button"
+                  <button class="text-button hr-button hr-workflow-button hr-button--secondary"
                     [disabled]="loading() || saving()"
                     (click)="openDetails(row)">
                     Details
@@ -254,7 +254,7 @@
       </div>
 
       <div class="pagination">
-        <button class="secondary"
+        <button class="secondary hr-button hr-workflow-button hr-button--secondary"
           [disabled]="page() === 1 || loading() || saving()"
           (click)="changePage(page() - 1)">
           Previous
@@ -262,7 +262,7 @@
 
         <span>Page {{ page() }}</span>
 
-        <button class="secondary"
+        <button class="secondary hr-button hr-workflow-button hr-button--secondary"
           [disabled]="page() * pageSize >= total()
             || loading() || saving()"
           (click)="changePage(page() + 1)">
@@ -273,10 +273,10 @@
   </article>
 
   @if (detail(); as record) {
-    <article class="panel" aria-label="Attendance details">
+    <article class="panel hr-surface hr-feature-panel" aria-label="Attendance details">
       <div class="section-heading">
         <h2>Attendance details</h2>
-        <button class="secondary" (click)="detail.set(null)">
+        <button class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="detail.set(null)">
           Close
         </button>
       </div>

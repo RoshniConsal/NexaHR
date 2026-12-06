@@ -8,7 +8,7 @@
           <legend>{{ criterion.label }}</legend>
           <div class="filter-grid">
             <label>Score
-              <select formControlName="rating" required>
+              <select class="hr-input hr-workflow-input" formControlName="rating" required>
                 <option [ngValue]="null">Select a score</option>
                 @for (score of scores; track score) {
                   <option [ngValue]="score">{{ score }} / 5</option>
@@ -16,7 +16,7 @@
               </select>
             </label>
             <label>Evidence
-              <textarea formControlName="evidenceComment" rows="3" maxlength="2000" required></textarea>
+              <textarea class="hr-input hr-workflow-input" formControlName="evidenceComment" rows="3" maxlength="2000" required></textarea>
             </label>
           </div>
         </fieldset>
@@ -24,7 +24,7 @@
     </div>
     <div class="filter-grid">
       <label>Recommendation
-        <select formControlName="recommendation" required>
+        <select class="hr-input hr-workflow-input" formControlName="recommendation" required>
           <option value="">Select a recommendation</option>
           @for (recommendation of recommendations; track recommendation) {
             <option [value]="recommendation">{{ recommendation }}</option>
@@ -32,14 +32,14 @@
         </select>
       </label>
       <label>Feedback summary
-        <textarea formControlName="summary" rows="4" maxlength="5000" required></textarea>
+        <textarea class="hr-input hr-workflow-input" formControlName="summary" rows="4" maxlength="5000" required></textarea>
       </label>
     </div>
     @if (validation()) {
-      <p role="alert" class="error">{{ validation() }}</p>
+      <p role="alert" class="error hr-validation hr-workflow-validation">{{ validation() }}</p>
     }
-    <div class="actions">
-      <button class="primary" type="submit">{{ submitting() ? 'Saving…' : 'Save feedback' }}</button>
+    <div class="actions hr-feature-actions">
+      <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">{{ submitting() ? 'Saving…' : 'Save feedback' }}</button>
     </div>
   </fieldset>
 </form>

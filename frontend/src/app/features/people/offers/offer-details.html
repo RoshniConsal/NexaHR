@@ -1,7 +1,7 @@
 <a class="back" routerLink=".." [queryParams]="listQuery()">Back to offers</a>
-<header class="page-header">
+<header class="page-header hr-toolbar hr-feature-toolbar">
   <div>
-    <h1>Offer details</h1>
+    <h1 class="hr-page-heading hr-feature-heading">Offer details</h1>
     <p>Offer timestamps are shown in Asia/Colombo.</p>
   </div>
 </header>
@@ -16,24 +16,24 @@
 @let result = view();
 <section [attr.aria-busy]="result.state === 'loading'" aria-label="Selected offer">
   @switch (result.state) {
-    @case ('loading') { <p class="panel" role="status">Loading offer details…</p> }
+    @case ('loading') { <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading offer details…</p> }
     @case ('error') {
-      <div class="panel">
-        <p class="error" role="alert">{{ result.message }}</p>
+      <div class="panel hr-surface hr-feature-panel">
+        <p class="error hr-validation hr-workflow-validation" role="alert">{{ result.message }}</p>
         @if (canRetry()) {
-          <button type="button" (click)="reload()">Try again</button>
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button>
         }
       </div>
     }
     @case ('ready') {
       @let offer = result.data;
-      <article class="panel" aria-labelledby="offer-position">
+      <article class="panel hr-surface hr-feature-panel" aria-labelledby="offer-position">
         <div class="heading-row">
           <div>
             <p class="muted">{{ offer.version === offer.currentVersion ? 'Current offer version' : 'Historical offer version' }} · Version {{ offer.version }}</p>
             <h2 id="offer-position">{{ offer.position }}</h2>
           </div>
-          <span class="status" [attr.data-status]="offer.status">{{ statusLabels[offer.status] }}</span>
+          <span class="status hr-workflow-badge" [attr.data-status]="offer.status">{{ statusLabels[offer.status] }}</span>
         </div>
         <dl class="facts">
           <div><dt>Proposed joining</dt><dd><time [attr.datetime]="offer.proposedJoiningDate">{{ date(offer.proposedJoiningDate) }}</time></dd></div>
@@ -54,13 +54,13 @@
       </article>
 
       @if (eligibilityFailure()) {
-        <section class="panel section">
-          <p class="error" role="alert">{{ eligibilityFailure() }}</p>
-          <button type="button" (click)="reload()">Reload latest offer</button>
+        <section class="panel section hr-surface hr-feature-panel">
+          <p class="error hr-validation hr-workflow-validation" role="alert">{{ eligibilityFailure() }}</p>
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload latest offer</button>
         </section>
       }
       @if (canWithdraw() || canOpenReissue() || canOpenActivation()) {
-        <section class="panel section workflow" aria-labelledby="offer-actions-heading">
+        <section class="panel section workflow hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="offer-actions-heading">
           <h2 id="offer-actions-heading">Offer actions</h2>
           @if (canOpenActivation()) {
             <a [routerLink]="['/workspace/people/applications', offer.applicationId, 'activation']">Continue to employee activation</a>
@@ -71,32 +71,32 @@
               [queryParams]="listQuery()">Review reissuance</a>
           }
           @if (canWithdraw()) {
-            <div class="actions">
-              <button type="button" class="danger" [attr.aria-expanded]="withdrawalOpen()"
+            <div class="actions hr-feature-actions">
+              <button type="button" class="danger hr-button hr-workflow-button hr-button--danger" [attr.aria-expanded]="withdrawalOpen()"
                 aria-controls="offer-withdrawal" (click)="withdrawalOpen.set(true)">Withdraw offer</button>
             </div>
             <div id="offer-withdrawal">
               @if (withdrawalOpen()) {
                 <form [formGroup]="withdrawal" (ngSubmit)="withdraw()" novalidate>
                   @if (failure(); as error) {
-                    <p class="error" role="alert">{{ error.message }}</p>
+                    <p class="error hr-validation hr-workflow-validation" role="alert">{{ error.message }}</p>
                     @if (error.conflict) {
-                      <button type="button" (click)="reload()">Reload current data</button>
+                      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload current data</button>
                     }
                   }
                   <fieldset [disabled]="submitting() || failure()?.conflict">
                     <legend>Confirm withdrawal of version {{ offer.version }}</legend>
                     <p class="section-note">The candidate will no longer be able to respond to this version. Its terms and history will remain available.</p>
                     <label class="editor">Withdrawal reason
-                      <textarea formControlName="reason" rows="3" maxlength="2000" required></textarea>
+                      <textarea class="hr-input hr-workflow-input" formControlName="reason" rows="3" maxlength="2000" required></textarea>
                     </label>
                     <div class="confirmation">
                       <label><input type="checkbox" formControlName="confirmed" required> I confirm this offer should be withdrawn.</label>
                     </div>
-                    @if (validation()) { <p class="error" role="alert">{{ validation() }}</p> }
-                    <div class="actions">
-                      <button type="submit" class="danger">{{ submitting() ? 'Withdrawing…' : 'Confirm withdrawal' }}</button>
-                      <button type="button" (click)="closeWithdrawal()">Close form</button>
+                    @if (validation()) { <p class="error hr-validation hr-workflow-validation" role="alert">{{ validation() }}</p> }
+                    <div class="actions hr-feature-actions">
+                      <button type="submit" class="danger hr-button hr-workflow-button hr-button--danger">{{ submitting() ? 'Withdrawing…' : 'Confirm withdrawal' }}</button>
+                      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="closeWithdrawal()">Close form</button>
                     </div>
                   </fieldset>
                 </form>
@@ -106,32 +106,32 @@
         </section>
       }
 
-      <article class="panel document section" aria-labelledby="terms-heading">
+      <article class="panel document section hr-surface hr-feature-panel" aria-labelledby="terms-heading">
         <h2 id="terms-heading">Offer terms</h2>
         <p class="long-text">{{ offer.terms }}</p>
         @if (canDownload()) {
-          <div class="actions">
-            <button type="button" [disabled]="downloading()" (click)="downloadDocument()">
+          <div class="actions hr-feature-actions">
+            <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="downloading()" (click)="downloadDocument()">
               {{ downloading() ? 'Downloading…' : 'Download Offer Document' }}
             </button>
           </div>
           @if (downloadError()) {
-            <p class="error" role="alert">{{ downloadError() }}</p>
+            <p class="error hr-validation hr-workflow-validation" role="alert">{{ downloadError() }}</p>
           }
         }
       </article>
 
       @if (canRespond() || (isCandidate() && (responseError() || responseValidation()))) {
-        <section class="panel section workflow" aria-labelledby="response-heading">
+        <section class="panel section workflow hr-surface hr-feature-panel" aria-labelledby="response-heading">
           <h2 id="response-heading">Respond to version {{ offer.version }}</h2>
           @if (responseValidation()) {
-            <p class="error section-note" role="alert">{{ responseValidation() }}</p>
+            <p class="error section-note hr-validation hr-workflow-validation" role="alert">{{ responseValidation() }}</p>
           }
           @if (responseError(); as error) {
-            <p class="error section-note" role="alert">{{ error.message }}</p>
+            <p class="error section-note hr-validation hr-workflow-validation" role="alert">{{ error.message }}</p>
           }
           @if (responseError()?.conflict || !canRespond()) {
-            <button type="button" (click)="reload()">Reload offer before responding</button>
+            <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload offer before responding</button>
           } @else {
             <form [formGroup]="acknowledgement" (ngSubmit)="submitResponse()" novalidate>
               <fieldset [disabled]="submitting()">
@@ -144,17 +144,17 @@
                     <p class="section-note">{{ selected === 'Accept'
                       ? 'This will record your acceptance of the terms shown for this version.'
                       : 'This will record that you are declining this version of the offer.' }}</p>
-                    <div class="actions">
-                      <button type="submit" [class.primary]="selected === 'Accept'" [class.danger]="selected === 'Decline'">
+                    <div class="actions hr-feature-actions">
+                      <button class="hr-button hr-workflow-button hr-button--secondary" type="submit" [class.primary]="selected === 'Accept'" [class.danger]="selected === 'Decline'">
                         {{ submitting() ? 'Submitting…' : selected === 'Accept' ? 'Confirm acceptance' : 'Confirm decline' }}
                       </button>
-                      <button type="button" (click)="backToResponseChoices()">Back to response choices</button>
+                      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="backToResponseChoices()">Back to response choices</button>
                     </div>
                   </div>
                 } @else {
-                  <div class="actions">
-                    <button type="button" class="primary" (click)="chooseResponse('Accept')">Accept Offer</button>
-                    <button type="button" class="danger" (click)="chooseResponse('Decline')">Decline Offer</button>
+                  <div class="actions hr-feature-actions">
+                    <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" (click)="chooseResponse('Accept')">Accept Offer</button>
+                    <button type="button" class="danger hr-button hr-workflow-button hr-button--danger" (click)="chooseResponse('Decline')">Decline Offer</button>
                   </div>
                 }
               </fieldset>
@@ -164,7 +164,7 @@
       }
 
       @if (isHr() && offer.hrDetails; as privateDetails) {
-        <section class="panel section" aria-labelledby="private-heading">
+        <section class="panel section hr-surface hr-feature-panel" aria-labelledby="private-heading">
           <h2 id="private-heading">Private HR information</h2>
           <dl class="facts">
             <div><dt>Candidate</dt><dd>{{ privateDetails.candidateName }}</dd></div>
@@ -176,11 +176,11 @@
         </section>
       }
 
-      <section class="panel section" aria-labelledby="versions-heading">
+      <section class="panel section hr-surface hr-feature-panel" aria-labelledby="versions-heading">
         <h2 id="versions-heading">Offer versions</h2>
         @if (offer.versions.length) {
           <nav aria-label="Offer version selector">
-            <ul class="versions">
+            <ul class="versions hr-evidence-records">
               @for (version of offer.versions; track version.version) {
                 <li>
                   @if (version.version === offer.version) {
@@ -190,7 +190,7 @@
                       Version {{ version.version }} · {{ version.version === offer.currentVersion ? 'Current' : 'Historical' }}
                     </a>
                   }
-                  <span class="status" [attr.data-status]="version.status">{{ statusLabels[version.status] }}</span>
+                  <span class="status hr-workflow-badge" [attr.data-status]="version.status">{{ statusLabels[version.status] }}</span>
                   <span class="muted">Issued <time [attr.datetime]="version.issuedAtUtc">{{ timestamp(version.issuedAtUtc) }}</time></span>
                 </li>
               }
@@ -201,10 +201,10 @@
         }
       </section>
 
-      <section class="panel section" aria-labelledby="lifecycle-heading">
+      <section class="panel section hr-surface hr-feature-panel" aria-labelledby="lifecycle-heading">
         <h2 id="lifecycle-heading">Version {{ offer.version }} activity</h2>
         @if (offer.history.length) {
-          <ol class="activity">
+          <ol class="activity hr-evidence-records">
             @for (event of offer.history; track event.sequence) {
               <li>
                 <strong>{{ actionLabels[event.action] }}</strong>

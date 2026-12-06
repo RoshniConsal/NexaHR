@@ -1,5 +1,5 @@
 <div class="careers-page">
-  <header class="public-header">
+  <header class="public-header hr-public-bar">
     <div class="header-inner">
       <a class="brand" routerLink="/careers" aria-label="HR360 careers">
         <span class="brand-symbol" aria-hidden="true">360</span>
@@ -18,18 +18,18 @@
     <div class="hero-inner">
       <span class="eyebrow">BUILD YOUR FUTURE</span>
 
-      <h1 id="careers-heading">Find your next opportunity.</h1>
+      <h1 class="hr-page-heading hr-feature-heading" id="careers-heading">Find your next opportunity.</h1>
 
       <p>Explore open positions and take the next step in your career.</p>
     </div>
   </section>
 
   <main class="main-content">
-    <form class="filters" aria-label="Filter job opportunities" (ngSubmit)="applyFilters()">
+    <form class="filters hr-feature-filters" aria-label="Filter job opportunities" (ngSubmit)="applyFilters()">
       <div class="field search-field">
         <label for="job-search">Search jobs</label>
 
-        <input
+        <input class="hr-input hr-workflow-input"
           id="job-search"
           name="search"
           type="search"
@@ -42,7 +42,7 @@
       <div class="field">
         <label for="employment-type"> Employment type </label>
 
-        <select id="employment-type" name="employmentType" [(ngModel)]="employmentType">
+        <select class="hr-input hr-workflow-input" id="employment-type" name="employmentType" [(ngModel)]="employmentType">
           <option value="">All types</option>
 
           @for (type of employmentTypes; track type) {
@@ -56,7 +56,7 @@
       <div class="field">
         <label for="work-mode">Work mode</label>
 
-        <select id="work-mode" name="workMode" [(ngModel)]="workMode">
+        <select class="hr-input hr-workflow-input" id="work-mode" name="workMode" [(ngModel)]="workMode">
           <option value="">All work modes</option>
 
           @for (mode of workModes; track mode) {
@@ -68,9 +68,9 @@
       </div>
 
       <div class="filter-actions">
-        <button class="primary-button" type="submit">Find jobs</button>
+        <button class="primary-button hr-button hr-workflow-button hr-button--primary" type="submit">Find jobs</button>
 
-        <button class="clear-button" type="button" (click)="clearFilters()">Clear</button>
+        <button class="clear-button hr-button hr-workflow-button hr-button--secondary" type="button" (click)="clearFilters()">Clear</button>
       </div>
     </form>
 
@@ -96,7 +96,7 @@
           <h3>Unable to load jobs</h3>
           <p>{{ error() }}</p>
 
-          <button class="primary-button" type="button" (click)="retry()">Try again</button>
+          <button class="primary-button hr-button hr-workflow-button hr-button--primary" type="button" (click)="retry()">Try again</button>
         </div>
       } @else if (jobs().length === 0) {
         <div class="state-panel">
@@ -104,7 +104,7 @@
 
           <p>Try changing your search or filters. You can also check back for new openings.</p>
 
-          <button class="secondary-button" type="button" (click)="clearFilters()">
+          <button class="secondary-button hr-button hr-workflow-button hr-button--secondary" type="button" (click)="clearFilters()">
             Clear filters
           </button>
         </div>
@@ -163,7 +163,7 @@
       @if (!loading() && !error() && totalPages() > 1) {
         <nav class="pagination" aria-label="Job results pages">
           <button
-            class="secondary-button"
+            class="secondary-button hr-button hr-workflow-button hr-button--secondary"
             type="button"
             [disabled]="page() <= 1"
             (click)="previousPage()"
@@ -174,7 +174,7 @@
           <span> Page {{ page() }} of {{ totalPages() }} </span>
 
           <button
-            class="secondary-button"
+            class="secondary-button hr-button hr-workflow-button hr-button--secondary"
             type="button"
             [disabled]="page() >= totalPages()"
             (click)="nextPage()"

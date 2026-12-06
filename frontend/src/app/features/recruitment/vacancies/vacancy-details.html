@@ -2,29 +2,29 @@
   <a class="back" routerLink="/workspace/recruitment/vacancies"> ← Back to vacancies </a>
 
   @if (loading()) {
-    <section class="panel" role="status">Loading vacancy details...</section>
+    <section class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading vacancy details...</section>
   } @else if (error()) {
-    <section class="panel" role="alert">
-      <p class="error">{{ error() }}</p>
-      <button class="secondary" type="button" (click)="load()">Try again</button>
+    <section class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
+      <p class="error hr-validation hr-workflow-validation">{{ error() }}</p>
+      <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button" (click)="load()">Try again</button>
     </section>
   } @else if (vacancy(); as item) {
-    <header class="heading">
+    <header class="heading hr-toolbar hr-feature-toolbar">
       <div>
         <span class="eyebrow">RECRUITMENT</span>
-        <h1>{{ item.title }}</h1>
+        <h1 class="hr-page-heading hr-feature-heading">{{ item.title }}</h1>
         <p>{{ item.departmentName }} · {{ item.location }} · Revision {{ item.revision }}</p>
       </div>
 
-      <span class="status" [attr.data-status]="item.status">
+      <span class="status hr-workflow-badge" [attr.data-status]="item.status">
         {{ statusLabel(item.status) }}
       </span>
     </header>
 
     @if (canEdit()) {
-      <div class="actions">
+      <div class="actions hr-feature-actions">
         <a
-          class="secondary edit-link"
+          class="secondary edit-link hr-button hr-workflow-button hr-button--secondary"
           [routerLink]="['/workspace/recruitment/vacancies', item.vacancyId, 'edit']"
         >
           Edit vacancy
@@ -33,13 +33,13 @@
     }
 
     @if (canDecide() || canPublish() || canClose() || lifecycleAction()) {
-      <section class="panel lifecycle-panel">
+      <section class="panel lifecycle-panel hr-surface hr-feature-panel">
         <h2>Vacancy actions</h2>
 
         @if (!lifecycleAction()) {
-          <div class="actions">
+          <div class="actions hr-feature-actions">
             @if (canDecide()) {
-              <button type="button" class="primary" (click)="openLifecycleAction('approve')">
+              <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" (click)="openLifecycleAction('approve')">
                 Approve revision
               </button>
 
@@ -49,7 +49,7 @@
             }
 
             @if (canPublish()) {
-              <button type="button" class="primary" (click)="openLifecycleAction('publish')">
+              <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" (click)="openLifecycleAction('publish')">
                 Publish vacancy
               </button>
             }
@@ -97,7 +97,7 @@
                 }}
               </label>
 
-              <textarea
+              <textarea class="hr-input hr-workflow-input"
                 id="lifecycle-comment"
                 rows="4"
                 maxlength="2000"
@@ -110,17 +110,17 @@
               <small> {{ lifecycleComment().length }} / 2000 </small>
             }
 
-            <div class="actions">
+            <div class="actions hr-feature-actions">
               <button
                 type="button"
-                class="secondary"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
                 [disabled]="saving()"
                 (click)="cancelLifecycleAction()"
               >
                 Cancel
               </button>
 
-              <button
+              <button class="hr-button hr-workflow-button hr-button--secondary"
                 type="button"
                 [class.primary]="action === 'approve' || action === 'publish'"
                 [class.danger-outline]="action === 'reject' || action === 'close'"
@@ -152,11 +152,11 @@
     @if (stale()) {
       <section class="notice" role="alert">
         <p>Reload the latest vacancy before making further changes.</p>
-        <button class="secondary" type="button" (click)="load()">Reload vacancy</button>
+        <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button" (click)="load()">Reload vacancy</button>
       </section>
     }
 
-    <section class="panel">
+    <section class="panel hr-surface hr-feature-panel">
       <h2>Vacancy overview</h2>
 
       <dl class="overview">
@@ -196,7 +196,7 @@
       </dl>
     </section>
 
-    <section class="panel">
+    <section class="panel hr-surface hr-feature-panel">
       <h2>Job description</h2>
       <p class="preserve">{{ item.description }}</p>
 
@@ -205,7 +205,7 @@
       <p class="preserve">{{ item.hiringReason }}</p>
     </section>
 
-    <section class="panel">
+    <section class="panel hr-surface hr-feature-panel">
       <h2>Job requirements</h2>
 
       <div class="overview">
@@ -233,7 +233,7 @@
       </div>
     </section>
 
-    <section class="panel">
+    <section class="panel hr-surface hr-feature-panel">
       <h2>Approval and publication</h2>
 
       @if (item.submittedAtUtc) {
@@ -266,7 +266,7 @@
       }
 
       @if (canSubmit() && !confirming()) {
-        <button class="primary" type="button" (click)="requestSubmission()">
+        <button class="primary hr-button hr-workflow-button hr-button--primary" type="button" (click)="requestSubmission()">
           Submit for CEO approval
         </button>
       }
@@ -279,17 +279,17 @@
             while approval is pending.
           </p>
 
-          <div class="actions">
+          <div class="actions hr-feature-actions">
             <button
               type="button"
-              class="secondary"
+              class="secondary hr-button hr-workflow-button hr-button--secondary"
               [disabled]="saving()"
               (click)="cancelSubmission()"
             >
               Cancel
             </button>
 
-            <button type="button" class="primary" [disabled]="saving()" (click)="submit()">
+            <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" [disabled]="saving()" (click)="submit()">
               {{ saving() ? 'Submitting...' : 'Confirm submission' }}
             </button>
           </div>
@@ -298,7 +298,7 @@
     </section>
 
     @if (history(); as revisions) {
-      <section class="panel">
+      <section class="panel hr-surface hr-feature-panel">
         <h2>Revision history</h2>
         <p>
           {{ revisions.totalRevisions }} recorded
@@ -310,10 +310,10 @@
             <summary>
               <strong>Revision {{ revision.revision }}</strong>
               @if (revision.isCurrent) {
-                <span class="tag">Current</span>
+                <span class="tag hr-workflow-badge">Current</span>
               }
               @if (revision.isPublishedRevision) {
-                <span class="tag">Published revision</span>
+                <span class="tag hr-workflow-badge">Published revision</span>
               }
             </summary>
 

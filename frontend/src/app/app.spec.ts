@@ -33,8 +33,8 @@ describe('HR360 sign-in and route protection', () => {
     const harness = await RouterTestingHarness.create('/workspace');
 
     expect(TestBed.inject(Router).url).toBe('/login');
-    expect(harness.routeNativeElement?.textContent)
-      .toContain('Welcome back');
+    expect(harness.routeNativeElement?.querySelector('#login-title')?.textContent)
+      .toBe('Sign in to HR360');
     expect(TestBed.inject(AuthService).isAuthenticated()).toBe(false);
   });
 

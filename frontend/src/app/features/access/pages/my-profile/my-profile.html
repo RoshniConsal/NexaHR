@@ -1,8 +1,8 @@
 <section class="profile-page" aria-labelledby="page-title">
-  <header class="page-heading">
+  <header class="page-heading hr-feature-toolbar">
     <span class="eyebrow">ACCOUNT SETTINGS</span>
 
-    <h1 id="page-title">My Profile</h1>
+    <h1 class="hr-page-heading hr-feature-heading" id="page-title">My Profile</h1>
 
     <p>
       Manage your personal information and view
@@ -11,7 +11,7 @@
   </header>
 
   @if (loading()) {
-    <section class="panel" role="status" aria-live="polite">
+    <section class="panel hr-surface hr-feature-panel" role="status" aria-live="polite">
       <div class="loading-state">
         <span class="spinner" aria-hidden="true"></span>
         Loading your profile…
@@ -20,19 +20,19 @@
   }
 
   @if (error()) {
-    <div class="message error" role="alert">
+    <div class="message error hr-feedback hr-feedback--error" role="alert">
       {{ error() }}
     </div>
   }
 
   @if (success()) {
-    <div class="message success" role="status">
+    <div class="message success hr-feedback hr-feedback--success" role="status">
       {{ success() }}
     </div>
   }
 
   @if (!loading() && !profile()) {
-    <section class="panel empty-state">
+    <section class="panel empty-state hr-surface hr-feature-panel hr-feedback hr-feedback--empty">
       <h2>Profile unavailable</h2>
 
       <p>
@@ -41,7 +41,7 @@
 
       <button
         type="button"
-        class="primary-button"
+        class="primary-button hr-button hr-workflow-button hr-button--primary"
         (click)="loadProfile()"
       >
         Try again
@@ -50,7 +50,7 @@
   }
 
   @if (profile(); as user) {
-    <section class="panel" aria-labelledby="personal-heading">
+    <section class="panel hr-surface hr-feature-panel" aria-labelledby="personal-heading">
       <div class="identity">
         <div class="avatar" aria-hidden="true">
           {{ initials(user.fullName) }}
@@ -62,7 +62,7 @@
         </div>
 
         <span
-          class="status"
+          class="status hr-workflow-badge"
           [class.inactive]="!user.isActive"
         >
           {{ user.isActive ? 'Active' : 'Inactive' }}
@@ -86,7 +86,7 @@
                 Full name <span aria-hidden="true">*</span>
               </label>
 
-              <input
+              <input class="hr-input hr-workflow-input"
                 id="profile-name"
                 type="text"
                 formControlName="fullName"
@@ -102,7 +102,7 @@
               </small>
 
               @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-                <p class="field-error" role="alert">
+                <p class="field-error hr-validation hr-workflow-validation" role="alert">
                   Enter a valid full name.
                 </p>
               }
@@ -111,7 +111,7 @@
             <div class="field">
               <label for="profile-phone">Phone number</label>
 
-              <input
+              <input class="hr-input hr-workflow-input"
                 id="profile-phone"
                 type="tel"
                 formControlName="phoneNumber"
@@ -126,16 +126,16 @@
               </small>
 
               @if (form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid) {
-                <p class="field-error" role="alert">
+                <p class="field-error hr-validation hr-workflow-validation" role="alert">
                   Enter a valid phone number, up to 30 characters.
                 </p>
               }
             </div>
           </div>
 
-          <div class="form-actions">
+          <div class="form-actions hr-feature-actions">
             <button
-              class="secondary-button"
+              class="secondary-button hr-button hr-workflow-button hr-button--secondary"
               type="button"
               [disabled]="!hasChanges()"
               (click)="cancelChanges()"
@@ -144,7 +144,7 @@
             </button>
 
             <button
-              class="primary-button"
+              class="primary-button hr-button hr-workflow-button hr-button--primary"
               type="submit"
               [disabled]="saving() || !hasChanges()"
             >
@@ -155,7 +155,7 @@
       </form>
     </section>
 
-    <section class="panel" aria-labelledby="account-heading">
+    <section class="panel hr-surface hr-feature-panel" aria-labelledby="account-heading">
       <div class="section-heading account-heading">
         <h2 id="account-heading">Account information</h2>
 
@@ -179,7 +179,7 @@
           <dt>Email verification</dt>
           <dd>
             <span
-              class="status"
+              class="status hr-workflow-badge"
               [class.inactive]="!user.emailConfirmed"
             >
               {{ user.emailConfirmed ? 'Verified' : 'Not verified' }}

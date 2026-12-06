@@ -1,8 +1,8 @@
 <section class="settings-page">
-  <header class="page-heading">
+  <header class="page-heading hr-feature-toolbar">
     <div>
       <p class="eyebrow">Administration</p>
-      <h1>Company settings</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Company settings</h1>
       <p class="subtitle">
         Manage organization information and support contacts.
       </p>
@@ -10,7 +10,7 @@
 
     <button
       type="button"
-      class="button secondary"
+      class="button secondary hr-button hr-workflow-button hr-button--secondary"
       [disabled]="loading() || saving()"
       (click)="load()"
     >
@@ -19,19 +19,19 @@
   </header>
 
   @if (error()) {
-    <div class="notice error" role="alert">
+    <div class="notice error hr-feedback hr-feedback--error" role="alert">
       {{ error() }}
     </div>
   }
 
   @if (success()) {
-    <div class="notice success" role="status">
+    <div class="notice success hr-feedback hr-feedback--success" role="status">
       {{ success() }}
     </div>
   }
 
   @if (loading()) {
-    <div class="panel" role="status">
+    <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">
       Loading company settings...
     </div>
   } @else if (settings(); as company) {
@@ -41,7 +41,7 @@
       </div>
     }
 
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <header class="panel-heading">
         <div>
           <h2>Organization details</h2>
@@ -51,7 +51,7 @@
         </div>
 
         <span
-          class="status"
+          class="status hr-workflow-badge"
           [class.configured]="company.isConfigured"
         >
           {{ company.isConfigured
@@ -104,7 +104,7 @@
           @if (canEdit()) {
             <button
               type="button"
-              class="button primary"
+              class="button primary hr-button hr-workflow-button hr-button--primary"
               [disabled]="refreshRequired()"
               (click)="beginEdit()"
             >
@@ -131,7 +131,7 @@
                   Company name *
                 </label>
 
-                <input
+                <input class="hr-input hr-workflow-input"
                   id="company-name"
                   type="text"
                   formControlName="companyName"
@@ -144,7 +144,7 @@
                   form.controls.companyName.touched &&
                   form.controls.companyName.invalid
                 ) {
-                  <small class="field-error">
+                  <small class="field-error hr-validation hr-workflow-validation">
                     Enter a company name of 2–200 characters.
                   </small>
                 }
@@ -155,7 +155,7 @@
                   Support email
                 </label>
 
-                <input
+                <input class="hr-input hr-workflow-input"
                   id="support-email"
                   type="email"
                   formControlName="supportEmail"
@@ -167,7 +167,7 @@
                   form.controls.supportEmail.touched &&
                   form.controls.supportEmail.invalid
                 ) {
-                  <small class="field-error">
+                  <small class="field-error hr-validation hr-workflow-validation">
                     Enter a valid email address.
                   </small>
                 }
@@ -178,7 +178,7 @@
                   Support phone
                 </label>
 
-                <input
+                <input class="hr-input hr-workflow-input"
                   id="support-phone"
                   type="tel"
                   formControlName="supportPhone"
@@ -190,7 +190,7 @@
                   form.controls.supportPhone.touched &&
                   form.controls.supportPhone.invalid
                 ) {
-                  <small class="field-error">
+                  <small class="field-error hr-validation hr-workflow-validation">
                     Maximum 30 characters.
                   </small>
                 }
@@ -201,7 +201,7 @@
                   Business timezone
                 </label>
 
-                <input
+                <input class="hr-input hr-workflow-input"
                   id="business-timezone"
                   [value]="company.businessTimeZone"
                   readonly
@@ -222,7 +222,7 @@
             <footer class="actions">
               <button
                 type="button"
-                class="button secondary"
+                class="button secondary hr-button hr-workflow-button hr-button--secondary"
                 (click)="cancel()"
               >
                 Cancel
@@ -230,7 +230,7 @@
 
               <button
                 type="submit"
-                class="button primary"
+                class="button primary hr-button hr-workflow-button hr-button--primary"
                 [disabled]="saving() || refreshRequired()"
               >
                 {{ saving() ? 'Saving...' : 'Save changes' }}
@@ -241,7 +241,7 @@
       }
     </article>
   } @else {
-    <div class="panel">
+    <div class="panel hr-surface hr-feature-panel">
       <h2>Company settings unavailable</h2>
       <p class="subtitle">
         Reload to retrieve the latest company information.
@@ -249,7 +249,7 @@
 
       <button
         type="button"
-        class="button primary"
+        class="button primary hr-button hr-workflow-button hr-button--primary"
         (click)="load()"
       >
         Try again

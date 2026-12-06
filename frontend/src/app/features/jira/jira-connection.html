@@ -1,15 +1,15 @@
 <section class="jira-page">
-  <header class="page-header">
+  <header class="page-header hr-feature-toolbar">
     <div>
       <p class="eyebrow">INTEGRATIONS / JIRA</p>
-      <h1>Jira connection</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Jira connection</h1>
       <p class="muted">
         Manage the read-only Jira integration for HR360.
       </p>
     </div>
 
     @if (authorized()) {
-      <button class="secondary" type="button"
+      <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button"
         [disabled]="busy()" (click)="refresh()">
         Refresh status
       </button>
@@ -17,27 +17,27 @@
   </header>
 
   @if (!authorized()) {
-    <div class="alert danger" role="alert">
+    <div class="alert danger hr-feedback hr-feedback--error" role="alert">
       Access denied. HR Manager access is required.
     </div>
   } @else {
     @if (error()) {
-      <div class="alert danger" role="alert">{{ error() }}</div>
+      <div class="alert danger hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
     }
 
     @if (notice()) {
-      <div class="alert success" role="status">{{ notice() }}</div>
+      <div class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</div>
     }
 
     @if (loading()) {
-      <div class="panel" role="status">
+      <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">
         Loading Jira connection status...
       </div>
     }
 
     @if (connection(); as item) {
       <div class="summary-grid">
-        <article class="panel metric">
+        <article class="panel metric hr-surface hr-feature-panel">
           <span>Connection status</span>
           <strong>{{ item.connectionStatus }}</strong>
           <small>
@@ -45,7 +45,7 @@
           </small>
         </article>
 
-        <article class="panel metric">
+        <article class="panel metric hr-surface hr-feature-panel">
           <span>Project</span>
           <strong>{{ item.projectKey || 'Not configured' }}</strong>
           <small>
@@ -54,7 +54,7 @@
           </small>
         </article>
 
-        <article class="panel metric">
+        <article class="panel metric hr-surface hr-feature-panel">
           <span>Last synchronization</span>
           <strong>{{ item.lastSyncStatus || 'Not available' }}</strong>
           <small>
@@ -76,7 +76,7 @@
         </div>
       }
 
-      <article class="panel">
+      <article class="panel hr-surface hr-feature-panel">
         <h2>Connection details</h2>
 
         <dl class="details">
@@ -111,7 +111,7 @@
       </article>
 
       @if (manageable()) {
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>Connection configuration</h2>
 
           <p class="muted">
@@ -123,7 +123,7 @@
             <div class="form-grid">
               <label>
                 Jira site URL
-                <input type="url"
+                <input class="hr-input hr-workflow-input" type="url"
                   name="siteUrl"
                   maxlength="500"
                   placeholder="https://company.atlassian.net"
@@ -134,7 +134,7 @@
 
               <label>
                 Project key
-                <input type="text"
+                <input class="hr-input hr-workflow-input" type="text"
                   name="projectKey"
                   maxlength="100"
                   placeholder="HR"
@@ -158,8 +158,8 @@
               I confirm the Jira site and project configuration.
             </label>
 
-            <div class="actions">
-              <button class="primary" type="submit"
+            <div class="actions hr-feature-actions">
+              <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit"
                 [disabled]="!canSave()">
                 {{ saving() ? 'Saving...' : 'Save configuration' }}
               </button>
@@ -174,7 +174,7 @@
       }
     }
 
-    <article class="panel security-note">
+    <article class="panel security-note hr-surface hr-feature-panel">
       <h2>Read-only integration</h2>
       <p>
         HR360 retrieves permitted Jira task information.

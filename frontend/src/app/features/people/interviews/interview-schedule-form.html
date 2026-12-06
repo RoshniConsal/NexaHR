@@ -5,20 +5,20 @@
     <div class="filter-grid">
       @if (!current()) {
         <label>Round number
-          <input type="number" formControlName="roundNumber" min="1" max="2147483647" step="1" required>
+          <input class="hr-input hr-workflow-input" type="number" formControlName="roundNumber" min="1" max="2147483647" step="1" required>
         </label>
         <label>Round label
-          <input formControlName="label" maxlength="200" required>
+          <input class="hr-input hr-workflow-input" formControlName="label" maxlength="200" required>
         </label>
       }
       <label>Start date and time
-        <input type="datetime-local" step="0.001" formControlName="starts" aria-describedby="schedule-zone" required>
+        <input class="hr-input hr-workflow-input" type="datetime-local" step="0.001" formControlName="starts" aria-describedby="schedule-zone" required>
       </label>
       <label>End date and time
-        <input type="datetime-local" step="0.001" formControlName="ends" aria-describedby="schedule-zone" required>
+        <input class="hr-input hr-workflow-input" type="datetime-local" step="0.001" formControlName="ends" aria-describedby="schedule-zone" required>
       </label>
       <label>Mode
-        <select formControlName="mode" required>
+        <select class="hr-input hr-workflow-input" formControlName="mode" required>
           <option value="Online">Online</option>
           <option value="Onsite">Onsite</option>
         </select>
@@ -29,19 +29,19 @@
       </label>
       @if (current()) {
         <label>Rescheduling reason
-          <textarea formControlName="reason" maxlength="1000" rows="3" required></textarea>
+          <textarea class="hr-input hr-workflow-input" formControlName="reason" maxlength="1000" rows="3" required></textarea>
         </label>
       } @else {
         <label>Interviewers (optional)
-          <textarea formControlName="interviewers" maxlength="1000" rows="3"></textarea>
+          <textarea class="hr-input hr-workflow-input" formControlName="interviewers" maxlength="1000" rows="3"></textarea>
         </label>
       }
     </div>
     @if (validation()) {
-      <p class="error" role="alert">{{ validation() }}</p>
+      <p class="error hr-validation hr-workflow-validation" role="alert">{{ validation() }}</p>
     }
-    <div class="actions">
-      <button class="primary" type="submit">
+    <div class="actions hr-feature-actions">
+      <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">
         {{ submitting() ? 'Saving…' : current() ? 'Save new schedule' : 'Schedule interview' }}
       </button>
     </div>

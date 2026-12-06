@@ -5,13 +5,13 @@
       <p role="status">Loading interview history…</p>
     }
     @case ('error') {
-      <p class="error" role="alert">{{ result.message }}</p>
-      <button type="button" (click)="reload()">Retry history</button>
+      <p class="error hr-validation hr-workflow-validation" role="alert">{{ result.message }}</p>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Retry history</button>
     }
     @case ('ready') {
       <h3>Schedule history</h3>
       @if (result.data.scheduleHistory.length) {
-        <ol class="history">
+        <ol class="history hr-evidence-records">
           @for (event of result.data.scheduleHistory; track event.eventId) {
             <li>
               <strong>{{ event.action }}</strong>
@@ -53,13 +53,13 @@
       @if (isHr()) {
         <h3 class="history-heading">Private HR feedback history</h3>
         @if (result.data.feedbackHistory?.length) {
-          <ol class="history">
+          <ol class="history hr-evidence-records">
             @for (feedback of result.data.feedbackHistory; track feedback.feedbackId) {
               <li>
                 <strong>Version {{ feedback.version }} · {{ feedback.recommendation }}</strong>
                 <p class="muted"><time [attr.datetime]="feedback.createdAtUtc">{{ date(feedback.createdAtUtc) }} · {{ time(feedback.createdAtUtc) }}</time></p>
                 <p class="feedback-text">{{ feedback.summary }}</p>
-                <ul class="ratings">
+                <ul class="ratings hr-evidence-records">
                   @for (rating of feedback.ratings; track rating.vacancyCriterionId) {
                     <li><strong>{{ rating.criterionLabel }} · {{ rating.rating }}/5</strong><p class="feedback-text">{{ rating.evidenceComment }}</p></li>
                   }

@@ -1,64 +1,70 @@
-<div class="workspace" (keydown.escape)="closeNavigation()">
+<div class="workspace" (keydown.escape)="dismissMobileNavigation(menuToggle)">
+  <a class="skip-link" href="#workspace-content">Skip to content</a>
   <aside class="sidebar">
     <div class="brand-row">
       <a class="brand" routerLink="/workspace/overview" (click)="closeNavigation()">
-        <span class="brand-mark" aria-hidden="true">360</span>
+        <span class="brand-mark hr-avatar" aria-hidden="true">360</span>
         <span>{{ brand.name }}</span>
       </a>
 
       <button
-        class="menu-toggle"
+        #menuToggle
+        class="menu-toggle hr-icon-button"
         type="button"
         aria-controls="workspace-navigation"
         [attr.aria-expanded]="mobileOpen()"
         [attr.aria-label]="mobileOpen() ? 'Close navigation' : 'Open navigation'"
         (click)="toggleNavigation()"
       >
-        @if (mobileOpen()) {
-          <span aria-hidden="true">✕</span>
-        } @else {
-          <span aria-hidden="true">☰</span>
-        }
+        <svg class="hr-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="mobileOpen() ? icons.close : icons.menu" />
+        </svg>
       </button>
     </div>
 
-    <p class="tagline">{{ brand.tagline }}</p>
-
-    <nav id="workspace-navigation" aria-label="Workspace navigation" [class.open]="mobileOpen()">
-      <span class="nav-label">WORKSPACE</span>
-
-      @for (item of navigation(); track item.path) {
-        <a
-          class="nav-item"
-          [routerLink]="item.path"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: item.exact }"
-          ariaCurrentWhenActive="page"
-          (click)="closeNavigation()"
-        >
-          <span class="nav-mark" aria-hidden="true"></span>
-          {{ item.label }}
-        </a>
-      }
-    </nav>
-
-    <div class="account">
-      @if (auth.profile(); as user) {
-        <div class="account-identity">
-          <span class="avatar" aria-hidden="true">
-            {{ initials() }}
-          </span>
-
-          <div class="identity-text">
-            <strong>{{ user.fullName }}</strong>
-            <span>{{ displayRole() }}</span>
+    <div id="workspace-navigation" class="sidebar-drawer" [class.open]="mobileOpen()">
+      <nav aria-label="Workspace navigation">
+        @for (group of navigationGroups(); track group.label) {
+          <div class="nav-group">
+            <p class="nav-label">{{ group.label }}</p>
+            @for (item of group.items; track item.path) {
+              <a
+                class="nav-item"
+                [routerLink]="item.path"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: item.exact }"
+                ariaCurrentWhenActive="page"
+                (click)="closeNavigation()"
+              >
+                <svg class="hr-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path [attr.d]="icons[item.icon]" />
+                </svg>
+                {{ item.label }}
+              </a>
+            }
           </div>
-        </div>
-      }
+        }
+      </nav>
 
-      <button class="sign-out" type="button" (click)="logout()" [disabled]="busy()">
-        {{ busy() ? 'Signing out...' : 'Sign out' }}
-      </button>
+      <div class="account">
+        @if (auth.profile(); as user) {
+          <div class="account-identity">
+            <span class="avatar hr-avatar" aria-hidden="true">
+              {{ initials() }}
+            </span>
+
+            <div class="identity-text">
+              <strong>{{ user.fullName }}</strong>
+              <span>{{ displayRole() }}</span>
+            </div>
+          </div>
+        }
+
+        <button class="sign-out" type="button" (click)="logout()" [disabled]="busy()">
+          <svg class="hr-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.exit" /></svg>
+          {{ busy() ? 'Signing out...' : 'Sign out' }}
+        </button>
+      </div>
     </div>
   </aside>
 
@@ -72,9 +78,9 @@
 
       @if (auth.profile() && auth.isAuthenticated()) {
         <div class="header-actions">
-          <span class="role">{{ displayRole() }}</span>
+          <span class="role hr-status">{{ displayRole() }}</span>
 
-          <a class="header-action notification-link"
+          <a class="hr-icon-button notification-link"
              routerLink="/workspace/notifications"
              routerLinkActive="header-active"
              ariaCurrentWhenActive="page"
@@ -97,7 +103,7 @@
             }
           </a>
 
-          <a class="header-action profile-link"
+          <a class="hr-icon-button profile-link"
              routerLink="/workspace/profile"
              routerLinkActive="header-active"
              ariaCurrentWhenActive="page"
@@ -109,12 +115,12 @@
       }
     </header>
 
-    <main id="workspace-content">
+    <main id="workspace-content" tabindex="-1">
       @if (error()) {
-        <div class="error" role="alert">
+        <div class="hr-feedback hr-feedback--error" role="alert">
           <p>{{ error() }}</p>
 
-          <button type="button" (click)="returnToLogin()">Return to sign in</button>
+          <button class="hr-button hr-button--secondary" type="button" (click)="returnToLogin()">Return to sign in</button>
         </div>
       }
 

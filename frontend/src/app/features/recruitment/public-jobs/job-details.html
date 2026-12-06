@@ -1,5 +1,5 @@
 <div class="details-page">
-  <header class="public-header">
+  <header class="public-header hr-public-bar">
     <div class="header-inner">
       <a class="brand" routerLink="/careers">
         <span class="brand-symbol" aria-hidden="true">360</span>
@@ -25,29 +25,29 @@
     </a>
 
     @if (loading()) {
-      <section class="panel state" role="status">
-        <h1>Loading job details...</h1>
+      <section class="panel state hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">
+        <h1 class="hr-page-heading hr-feature-heading">Loading job details...</h1>
         <p>Please wait a moment.</p>
       </section>
     } @else if (unavailable()) {
-      <section class="panel state">
-        <h1>Job no longer available</h1>
+      <section class="panel state hr-surface hr-feature-panel">
+        <h1 class="hr-page-heading hr-feature-heading">Job no longer available</h1>
         <p>This position may have closed, expired or been removed.</p>
 
-        <a class="primary-button" routerLink="/careers"> Explore open positions </a>
+        <a class="primary-button hr-button hr-workflow-button hr-button--primary" routerLink="/careers"> Explore open positions </a>
       </section>
     } @else if (error()) {
-      <section class="panel state" role="alert">
-        <h1>Unable to load job details</h1>
+      <section class="panel state hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
+        <h1 class="hr-page-heading hr-feature-heading">Unable to load job details</h1>
         <p>{{ error() }}</p>
 
-        <button class="primary-button" type="button" (click)="retry()">Try again</button>
+        <button class="primary-button hr-button hr-workflow-button hr-button--primary" type="button" (click)="retry()">Try again</button>
       </section>
     } @else if (job(); as item) {
-      <section class="panel job-heading">
+      <section class="panel job-heading hr-surface hr-feature-panel">
         <span class="eyebrow">CAREER OPPORTUNITY</span>
 
-        <h1>{{ item.title }}</h1>
+        <h1 class="hr-page-heading hr-feature-heading">{{ item.title }}</h1>
 
         <p>{{ item.departmentName }}</p>
 
@@ -65,7 +65,7 @@
       </section>
 
       <div class="details-grid">
-        <article class="panel">
+        <article class="panel hr-surface hr-feature-panel">
           <h2>About the role</h2>
 
           <p class="description">
@@ -144,11 +144,11 @@
 
           <div class="application-entry">
             @if (!auth.profile()) {
-              <a class="primary-button" routerLink="/login"> Sign in to apply </a>
+              <a class="primary-button hr-button hr-workflow-button hr-button--primary" routerLink="/login"> Sign in to apply </a>
 
               <p>A verified Candidate account is required to submit an application.</p>
             } @else if (auth.profile()?.role === 'Candidate') {
-              <a class="primary-button" [routerLink]="['/workspace/recruitment/apply', item.jobId]">
+              <a class="primary-button hr-button hr-workflow-button hr-button--primary" [routerLink]="['/workspace/recruitment/apply', item.jobId]">
                 Apply now
               </a>
 
@@ -156,7 +156,7 @@
             } @else {
               <p>Only Candidate accounts can submit job applications.</p>
 
-              <a class="primary-button" routerLink="/workspace"> Return to workspace </a>
+              <a class="primary-button hr-button hr-workflow-button hr-button--primary" routerLink="/workspace"> Return to workspace </a>
             }
           </div>
         </aside>

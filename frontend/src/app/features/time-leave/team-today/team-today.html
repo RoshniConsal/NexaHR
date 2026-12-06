@@ -1,14 +1,14 @@
 <section class="team-page">
-  <header class="heading">
+  <header class="heading hr-feature-toolbar">
     <div>
       <p class="eyebrow">TIME & LEAVE / TEAM ATTENDANCE</p>
-      <h1>Team Today</h1>
+      <h1 class="hr-page-heading hr-feature-heading">Team Today</h1>
       <p class="muted">
         Monitor today's attendance across active employees.
       </p>
     </div>
 
-    <button class="secondary"
+    <button class="secondary hr-button hr-workflow-button hr-button--secondary"
       [disabled]="loading() || !canAccess()"
       (click)="refresh()">
       Refresh
@@ -16,11 +16,11 @@
   </header>
 
   @if (error()) {
-    <div class="error" role="alert">{{ error() }}</div>
+    <div class="error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
   }
 
   @if (loading()) {
-    <p class="muted" role="status">
+    <p class="muted hr-feedback hr-feedback--loading" role="status">
       Loading team attendance...
     </p>
   }
@@ -40,7 +40,7 @@
 
     <div class="metrics">
       @for (metric of metrics(); track metric.label) {
-        <article class="metric">
+        <article class="metric hr-surface hr-feature-panel">
           <span>{{ metric.label }}</span>
           <strong>{{ metric.value }}</strong>
         </article>
@@ -54,13 +54,13 @@
   }
 
   @if (canAccess()) {
-    <article class="panel">
+    <article class="panel hr-surface hr-feature-panel">
       <h2>Team attendance</h2>
 
-      <form class="filters" (ngSubmit)="applyFilters()">
+      <form class="filters hr-feature-filters" (ngSubmit)="applyFilters()">
         <label>
           Search employees
-          <input
+          <input class="hr-input hr-workflow-input"
             name="search"
             maxlength="150"
             placeholder="Name or employee number"
@@ -70,7 +70,7 @@
 
         <label>
           Attendance status
-          <select name="status"
+          <select class="hr-input hr-workflow-input" name="status"
             [ngModel]="status()"
             (ngModelChange)="status.set($event)">
             <option value="">All statuses</option>
@@ -80,12 +80,12 @@
           </select>
         </label>
 
-        <button type="submit" class="primary"
+        <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary"
           [disabled]="loading()">
           Apply filters
         </button>
 
-        <button type="button" class="secondary"
+        <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
           [disabled]="loading()"
           (click)="clearFilters()">
           Clear
@@ -94,9 +94,9 @@
 
       @if (visibleResult(); as data) {
         @if (!data.members.length) {
-          <p class="empty">No employees match your filters.</p>
+          <p class="empty hr-feedback hr-feedback--empty">No employees match your filters.</p>
         } @else {
-          <div class="table-wrap" tabindex="0"
+          <div class="table-wrap hr-table-wrapper hr-feature-table" tabindex="0"
             aria-label="Team attendance table">
             <table>
               <thead>
@@ -120,7 +120,7 @@
                     </td>
                     <td>{{ member.departmentName }}</td>
                     <td>
-                      <span class="status"
+                      <span class="status hr-workflow-badge"
                         [attr.data-status]="member.status">
                         {{ label(member.status) }}
                       </span>
@@ -159,7 +159,7 @@
         <div class="pagination">
           <span>{{ data.totalCount }} matching employees</span>
 
-          <button class="secondary"
+          <button class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="page() === 1 || loading()"
             (click)="changePage(page() - 1)">
             Previous
@@ -167,7 +167,7 @@
 
           <span>Page {{ page() }}</span>
 
-          <button class="secondary"
+          <button class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="page() * pageSize >= data.totalCount
               || loading()"
             (click)="changePage(page() + 1)">
@@ -175,7 +175,7 @@
           </button>
         </div>
       } @else if (!loading()) {
-        <p class="empty">Team attendance is unavailable.</p>
+        <p class="empty hr-feedback hr-feedback--empty">Team attendance is unavailable.</p>
       }
     </article>
   }

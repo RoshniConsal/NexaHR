@@ -1,11 +1,11 @@
 @if (hasSession()) {
   <section class="review-page">
-    <header class="heading">
+    <header class="heading hr-toolbar hr-feature-toolbar">
       <div>
         <a [routerLink]="['/workspace/recruitment/applications', applicationId()]">
           &larr; Application details
         </a>
-        <h1>CV Review</h1>
+        <h1 class="hr-page-heading hr-feature-heading hr-feature-heading--icon"><svg class="hr-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zm0 11 2 2 4-4" /></svg>CV Review</h1>
         @if (workspace()) {
           <a [routerLink]="['/workspace/recruitment/applications', applicationId(), 'matching']"
             >Matching</a
@@ -16,11 +16,11 @@
         }
         @if (workspace(); as item) {
           <p>
-            {{ item.jobTitle }} <span class="status">{{ stageLabel(item.stage) }}</span>
+            {{ item.jobTitle }} <span class="status hr-workflow-badge">{{ stageLabel(item.stage) }}</span>
           </p>
         }
       </div>
-      <button
+      <button class="hr-button hr-workflow-button hr-button--secondary"
         type="button"
         (click)="refresh()"
         [disabled]="loading() || historyLoading() || queuing() || mutationPending()"
@@ -30,23 +30,23 @@
     </header>
 
     @if (loading()) {
-      <p class="panel" role="status">Loading CV review workspace…</p>
+      <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading CV review workspace…</p>
     } @else if (workspaceError()) {
-      <div class="panel" role="alert">
+      <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
         @if (reviewActionNotice()) {
           <p>{{ reviewActionNotice() }}</p>
         }
         @if (reviewActionError()) {
-          <p class="error">{{ reviewActionError() }}</p>
+          <p class="error hr-validation hr-workflow-validation">{{ reviewActionError() }}</p>
         }
-        <p class="error">{{ workspaceError() }}</p>
+        <p class="error hr-validation hr-workflow-validation">{{ workspaceError() }}</p>
         <p>
           Use the submitted CV on the application details page to review it manually when available.
         </p>
       </div>
     } @else if (workspace(); as item) {
       <div class="grid">
-        <section class="panel" aria-labelledby="submission-heading">
+        <section class="panel hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="submission-heading">
           <h2 id="submission-heading">Application and submitted CV</h2>
           <dl class="fields">
             <div>
@@ -95,7 +95,7 @@
           }
         </section>
 
-        <section class="panel" aria-labelledby="profile-heading">
+        <section class="panel hr-surface hr-feature-panel" aria-labelledby="profile-heading">
           <h2 id="profile-heading">Candidate profile defaults</h2>
           <p class="muted">Values from the candidate’s HR360 profile.</p>
           <dl class="fields">
@@ -141,11 +141,11 @@
         </section>
       </div>
 
-      <section class="panel" aria-labelledby="review-heading">
+      <section class="panel hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="review-heading">
         <h2 id="review-heading">HR-reviewed values</h2>
         @if (item.latestReview; as review) {
           <p>
-            <span class="status">{{ review.status }}</span> Review version {{ review.version }}
+            <span class="status hr-workflow-badge">{{ review.status }}</span> Review version {{ review.version }}
           </p>
           <ng-container
             [ngTemplateOutlet]="valuesTemplate"
@@ -181,7 +181,7 @@
         (inspectVersion)="inspectReview($event)"
       />
 
-      <section class="panel" aria-labelledby="extraction-heading">
+      <section class="panel hr-surface hr-feature-panel" aria-labelledby="extraction-heading">
         <div class="heading">
           <div>
             <h2 id="extraction-heading">CV text extraction</h2>
@@ -189,7 +189,7 @@
           </div>
           <button
             type="button"
-            class="primary"
+            class="primary hr-button hr-workflow-button hr-button--primary"
             (click)="queueExtraction()"
             [disabled]="!canQueue()"
           >
@@ -200,7 +200,7 @@
         @if (latest(); as run) {
           <p role="status" class="run-status">
             Latest run {{ run.version }}
-            <span class="status">{{ extractionLabel(run.status) }}</span>
+            <span class="status hr-workflow-badge">{{ extractionLabel(run.status) }}</span>
             <span class="muted">Parser {{ run.parserVersion }}</span>
           </p>
         } @else if (!historyLoading() && historyAvailable()) {
@@ -219,7 +219,7 @@
           </p>
         }
         @if (extractionMessage()) {
-          <p role="alert" class="error">{{ extractionMessage() }}</p>
+          <p role="alert" class="error hr-validation hr-workflow-validation">{{ extractionMessage() }}</p>
         }
         @if (extractionMessage() || latest()?.status === 'Failed') {
           <p>Review the submitted CV manually while extraction is unavailable.</p>
@@ -227,14 +227,14 @@
 
         @if (runs().length) {
           <h3>Extraction history</h3>
-          <ul class="history" aria-label="Extraction history">
+          <ul class="history hr-evidence-records" aria-label="Extraction history">
             @for (run of runs(); track run.id) {
               <li>
                 <span
                   >Run {{ run.version }} · {{ extractionLabel(run.status) }} ·
                   {{ run.createdAtUtc | date: 'medium' }}</span
                 >
-                <button
+                <button class="hr-button hr-workflow-button hr-button--secondary"
                   type="button"
                   (click)="viewResult(run.id)"
                   [attr.aria-label]="'View result for extraction run ' + run.version"
@@ -249,16 +249,16 @@
       </section>
 
       @if (selectedRunId()) {
-        <section class="panel" aria-labelledby="result-heading">
+        <section class="panel hr-surface hr-feature-panel" aria-labelledby="result-heading">
           <h2 id="result-heading">Extracted values</h2>
           @if (resultLoading()) {
             <p role="status">Loading extraction result…</p>
           } @else if (resultError()) {
-            <p class="error" role="alert">{{ resultError() }}</p>
+            <p class="error hr-validation hr-workflow-validation" role="alert">{{ resultError() }}</p>
             <p>Review the submitted CV manually.</p>
           } @else if (selectedRun(); as run) {
             <p>
-              Run {{ run.version }} <span class="status">{{ extractionLabel(run.status) }}</span>
+              Run {{ run.version }} <span class="status hr-workflow-badge">{{ extractionLabel(run.status) }}</span>
             </p>
             @if (run.status === 'Failed') {
               <p>Extraction failed. Review the submitted CV manually.</p>
@@ -305,7 +305,7 @@
       }
     }
     @if (draft(); as form) {
-      <section class="panel" aria-labelledby="draft-heading">
+      <section class="panel hr-surface hr-feature-panel" aria-labelledby="draft-heading">
         <h2 id="draft-heading">HR review draft</h2>
         @if (draftDirty()) {
           <p class="muted">Unsaved changes</p>
@@ -314,14 +314,14 @@
           <p role="status">{{ draftNotice() }}</p>
         }
         @if (draftError()) {
-          <p class="error" role="alert">{{ draftError() }}</p>
+          <p class="error hr-validation hr-workflow-validation" role="alert">{{ draftError() }}</p>
         }
         @if (draftUnavailable(); as unavailable) {
           <p class="muted">{{ unavailable }}</p>
         }
         @if (reconcileDraft() && workspace()) {
           <p>
-            <button type="button" (click)="discardDraftEdits()">
+            <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="discardDraftEdits()">
               Load latest review and discard my edits
             </button>
           </p>
@@ -344,7 +344,7 @@
     }
   </section>
 } @else {
-  <p class="panel" role="alert">{{ accessError() || 'Your session is no longer available.' }}</p>
+  <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">{{ accessError() || 'Your session is no longer available.' }}</p>
 }
 
 <ng-template #valuesTemplate let-values>
@@ -369,7 +369,7 @@
 
   <h3>Education</h3>
   @for (education of values.education; track $index) {
-    <dl class="fields entry">
+    <dl class="fields entry hr-evidence-records">
       <div>
         <dt>Institution</dt>
         <dd>{{ education.institution ?? 'Unknown' }}</dd>
@@ -401,7 +401,7 @@
 
   <h3>Experience</h3>
   @for (experience of values.experience; track $index) {
-    <dl class="fields entry">
+    <dl class="fields entry hr-evidence-records">
       <div>
         <dt>Employer</dt>
         <dd>{{ experience.employer ?? 'Unknown' }}</dd>

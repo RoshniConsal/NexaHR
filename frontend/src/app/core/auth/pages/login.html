@@ -7,34 +7,21 @@
     </a>
 
     <div class="brand-message">
-      <span class="eyebrow">PEOPLE AT THE CENTRE</span>
-      <h1>Great teams.<br>Connected journeys.</h1>
-      <p>Bring hiring, people and everyday work together
-        in one thoughtful workspace.</p>
-
-      <div class="journey" aria-hidden="true">
-        <span><i></i>Discover talent</span>
-        <span><i></i>Welcome people</span>
-        <span><i></i>Support every day</span>
-      </div>
+      <h1 class="hr-page-heading hr-feature-heading">Hiring and employee services</h1>
+      <p>Manage recruitment, people, and everyday work in HR360.</p>
     </div>
-
-    <p class="brand-footer">{{ brand.tagline }}</p>
-    <div class="orbit orbit-one" aria-hidden="true"></div>
-    <div class="orbit orbit-two" aria-hidden="true"></div>
   </section>
 
   <section class="form-panel" aria-labelledby="login-title">
-    <div class="login-card">
-      <span class="form-eyebrow">YOUR WORKSPACE</span>
-      <h2 id="login-title">Welcome back</h2>
-      <p class="intro">Sign in to continue your HR360 journey.</p>
+    <div class="login-card hr-card hr-public-card">
+      <h2 class="hr-page-heading hr-feature-heading" id="login-title">Sign in to HR360</h2>
+      <p class="intro">Use your HR360 account email and password.</p>
 
       <form [formGroup]="form" (ngSubmit)="submit()"
             [attr.aria-busy]="busy()" novalidate>
         <div class="field">
           <label for="email">Email address</label>
-          <input id="email" type="email" formControlName="email"
+          <input class="hr-input hr-workflow-input" id="email" type="email" formControlName="email"
                  autocomplete="username"
                  placeholder="you@company.com"
                  [readOnly]="busy()"
@@ -43,7 +30,7 @@
                  aria-describedby="email-error">
           @if (form.controls.email.touched &&
                form.controls.email.invalid) {
-            <small id="email-error" class="field-error">
+            <small id="email-error" class="field-error hr-validation hr-workflow-validation">
               Enter a valid email address.
             </small>
           }
@@ -52,7 +39,7 @@
         <div class="field">
           <label for="password">Password</label>
           <div class="password-field">
-            <input id="password"
+            <input class="hr-input hr-workflow-input" id="password"
                    [type]="showPassword() ? 'text' : 'password'"
                    formControlName="password"
                    autocomplete="current-password"
@@ -68,7 +55,7 @@
           </div>
           @if (form.controls.password.touched &&
                form.controls.password.invalid) {
-            <small id="password-error" class="field-error">
+            <small id="password-error" class="field-error hr-validation hr-workflow-validation">
               Enter your password.
             </small>
           }
@@ -79,18 +66,18 @@
         </div>
 
         @if (error()) {
-          <div class="error-banner" role="alert">{{ error() }}</div>
+          <div class="error-banner hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
         }
 
-        <button class="sign-in" type="submit" [disabled]="busy()">
-          {{ busy() ? 'Signing in...' : 'Sign in to HR360' }}
+        <button class="sign-in hr-button hr-workflow-button hr-button--primary" type="submit" [disabled]="busy()">
+          {{ busy() ? 'Signing in...' : 'Sign in' }}
           <span aria-hidden="true">&rarr;</span>
         </button>
       </form>
 
       <nav class="access-links" aria-label="Account access">
         <p>New candidate?</p>
-        <a class="candidate-signup"
+        <a class="candidate-signup hr-button hr-workflow-button hr-button--secondary"
            routerLink="/candidate-signup">
           Candidate Sign Up
         </a>
@@ -100,10 +87,6 @@
         </a>
       </nav>
 
-      <p class="access-note">
-        One account. Your own personalised workspace.
-      </p>
     </div>
-    <footer>HR360 &middot; {{ brand.tagline }}</footer>
   </section>
 </main>

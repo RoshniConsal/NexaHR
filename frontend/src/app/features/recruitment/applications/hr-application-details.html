@@ -1,31 +1,31 @@
 @if (hasSession()) {
   <section class="details-page">
-    <header class="page-heading">
+    <header class="page-heading hr-toolbar hr-feature-toolbar">
       <div>
         <a class="back-link" routerLink="/workspace/recruitment/applications">
           &larr; All applications
         </a>
 
         <p class="eyebrow">Recruitment</p>
-        <h1>Application details</h1>
+        <h1 class="hr-page-heading hr-feature-heading">Application details</h1>
         <p class="muted">Review candidate information and recruitment history.</p>
       </div>
 
-      <button type="button" class="secondary" (click)="load()" [disabled]="loading() || saving()">
+      <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="load()" [disabled]="loading() || saving()">
         Refresh
       </button>
     </header>
 
     @if (loading()) {
-      <div class="panel" role="status">Loading application details...</div>
+      <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading application details...</div>
     } @else if (error()) {
-      <div class="panel error" role="alert">
+      <div class="panel error hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
         <p>{{ error() }}</p>
 
-        <button type="button" class="secondary" (click)="load()">Retry</button>
+        <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="load()">Retry</button>
       </div>
     } @else if (application(); as item) {
-      <section class="panel candidate-summary">
+      <section class="panel candidate-summary hr-surface hr-feature-panel">
         <div>
           <p class="eyebrow">Candidate</p>
           <h2>{{ item.candidateName || 'Name unavailable' }}</h2>
@@ -33,14 +33,14 @@
           <p class="muted">{{ item.departmentName }}</p>
         </div>
 
-        <span class="stage" [attr.data-tone]="stageTone(item.stage)">
+        <span class="stage hr-workflow-badge" [attr.data-tone]="stageTone(item.stage)">
           {{ stageLabel(item.stage) }}
         </span>
       </section>
 
       <div class="details-grid">
         <div class="main-column">
-          <section class="panel">
+          <section class="panel hr-surface hr-feature-panel">
             <h2>Application information</h2>
 
             <dl class="fields">
@@ -93,17 +93,17 @@
             </dl>
           </section>
 
-          <section class="panel">
+          <section class="panel hr-surface hr-feature-panel">
             <h2>Hiring workflows</h2>
             <div class="cv-actions">
               <a
-                class="secondary"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
                 [routerLink]="['/workspace/people/applications', item.applicationId, 'interviews', 'schedule']"
               >
                 Schedule interview
               </a>
               <a
-                class="secondary"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
                 [routerLink]="['/workspace/people/applications', item.applicationId, 'offers', 'issue']"
               >
                 Review offer issuance
@@ -111,7 +111,7 @@
             </div>
           </section>
 
-          <section class="panel transition-panel">
+          <section class="panel transition-panel hr-surface hr-feature-panel">
             <h2>Recruitment stage actions</h2>
 
             <p class="muted">Current stage: {{ stageLabel(item.stage) }}</p>
@@ -131,7 +131,7 @@
             @if (reloadRequired()) {
               <p class="notice">Refresh the application before making another stage change.</p>
 
-              <button type="button" class="secondary" (click)="load()" [disabled]="saving()">
+              <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="load()" [disabled]="saving()">
                 Refresh application
               </button>
             }
@@ -146,7 +146,7 @@
                 @for (target of allowedTargets(); track target) {
                   <button
                     type="button"
-                    class="secondary"
+                    class="secondary hr-button hr-workflow-button hr-button--secondary"
                     [class.reject-action]="target === 'Rejected'"
                     [disabled]="!transitionReady() || transitionTarget() !== null"
                     (click)="selectTransition(target)"
@@ -186,7 +186,7 @@
                   {{ reasonRequired() ? '(required)' : '(optional)' }}
                 </label>
 
-                <textarea
+                <textarea class="hr-input hr-workflow-input"
                   id="transition-reason"
                   rows="3"
                   maxlength="2000"
@@ -215,7 +215,7 @@
                 <div class="cv-actions">
                   <button
                     type="button"
-                    class="transition-primary"
+                    class="transition-primary hr-button hr-workflow-button hr-button--primary"
                     [class.reject-primary]="target === 'Rejected'"
                     [disabled]="!canSubmitTransition()"
                     (click)="submitTransition()"
@@ -225,7 +225,7 @@
 
                   <button
                     type="button"
-                    class="secondary"
+                    class="secondary hr-button hr-workflow-button hr-button--secondary"
                     [disabled]="saving()"
                     (click)="cancelTransition()"
                   >
@@ -236,7 +236,7 @@
             }
           </section>
 
-          <section class="panel">
+          <section class="panel hr-surface hr-feature-panel">
             <h2>Submitted CV</h2>
 
             <p class="muted">This document is linked to the submitted application.</p>
@@ -254,12 +254,12 @@
             </p>
 
             <div class="cv-actions">
-              <a class="secondary" [routerLink]="['cv-review']">CV Review</a>
-              <a class="secondary" [routerLink]="['matching']">Matching</a>
-              <a class="secondary" [routerLink]="['ai-analysis']">AI analysis</a>
+              <a class="secondary hr-button hr-workflow-button hr-button--secondary" [routerLink]="['cv-review']">CV Review</a>
+              <a class="secondary hr-button hr-workflow-button hr-button--secondary" [routerLink]="['matching']">Matching</a>
+              <a class="secondary hr-button hr-workflow-button hr-button--secondary" [routerLink]="['ai-analysis']">AI analysis</a>
               <button
                 type="button"
-                class="secondary"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
                 (click)="openSubmittedCv()"
                 [disabled]="!canAccessSubmittedCv() || contentLoading()"
               >
@@ -268,7 +268,7 @@
 
               <button
                 type="button"
-                class="secondary"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
                 (click)="downloadSubmittedCv()"
                 [disabled]="!canAccessSubmittedCv() || contentLoading()"
               >
@@ -297,7 +297,7 @@
                 <div class="cv-preview-heading">
                   <h2>Submitted PDF preview</h2>
 
-                  <button type="button" class="secondary" (click)="closePreview()">
+                  <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="closePreview()">
                     Close preview
                   </button>
                 </div>
@@ -313,14 +313,14 @@
         </div>
 
         <aside class="side-column">
-          <section class="panel">
+          <section class="panel hr-surface hr-feature-panel">
             <h2>Application timeline</h2>
 
             @if (timeline(); as history) {
               @if (history.events.length === 0) {
                 <p class="muted">No timeline events available.</p>
               } @else {
-                <ol class="timeline">
+                <ol class="timeline hr-workflow-timeline">
                   @for (event of history.events; track event.eventId) {
                     <li>
                       <strong>{{ stageLabel(event.toStage) }}</strong>

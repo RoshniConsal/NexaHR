@@ -1,10 +1,10 @@
 <a class="back" routerLink="..">Back to People</a>
-<header class="page-header">
+<header class="page-header hr-toolbar hr-feature-toolbar">
   <div>
-    <h1>Interviews</h1>
+    <h1 class="hr-page-heading hr-feature-heading">Interviews</h1>
     <p>{{ profile()?.role === 'HRManager' ? 'Review interview schedules across recruitment.' : 'Review interviews for your applications.' }}</p>
   </div>
-  <button type="button" (click)="reload()">Refresh</button>
+  <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Refresh</button>
 </header>
 
 @if (scheduled) {
@@ -15,7 +15,7 @@
   <p class="scope"><a [routerLink]="['/workspace/people/applications', applicationId, 'interviews', 'schedule']">Schedule interview for this application</a></p>
 }
 
-<form class="panel filters" [formGroup]="form" (ngSubmit)="applyFilters()" aria-labelledby="filter-heading">
+<form class="panel filters hr-surface hr-feature-panel hr-feature-filters" [formGroup]="form" (ngSubmit)="applyFilters()" aria-labelledby="filter-heading">
   <h2 id="filter-heading">Filter interviews</h2>
   @if (scope().applicationId || scope().vacancyId) {
     <p class="scope">Showing interviews for the selected
@@ -25,7 +25,7 @@
   <p class="scope" id="filter-time-zone">Schedule times are in Asia/Colombo.</p>
   <div class="filter-grid">
     <label>Status
-      <select formControlName="status">
+      <select class="hr-input hr-workflow-input" formControlName="status">
         <option value="">All statuses</option>
         @for (status of statuses; track status) {
           <option [value]="status">{{ status }}</option>
@@ -33,13 +33,13 @@
       </select>
     </label>
     <label>From
-      <input type="datetime-local" formControlName="fromLocal" aria-describedby="filter-time-zone">
+      <input class="hr-input hr-workflow-input" type="datetime-local" formControlName="fromLocal" aria-describedby="filter-time-zone">
     </label>
     <label>To
-      <input type="datetime-local" formControlName="toLocal" aria-describedby="filter-time-zone">
+      <input class="hr-input hr-workflow-input" type="datetime-local" formControlName="toLocal" aria-describedby="filter-time-zone">
     </label>
     <label>Page size
-      <select formControlName="pageSize">
+      <select class="hr-input hr-workflow-input" formControlName="pageSize">
         <option [ngValue]="10">10</option>
         <option [ngValue]="20">20</option>
         <option [ngValue]="50">50</option>
@@ -51,25 +51,25 @@
     </label>
   </div>
   @if (filterError()) {
-    <p class="error" role="alert">{{ filterError() }}</p>
+    <p class="error hr-validation hr-workflow-validation" role="alert">{{ filterError() }}</p>
   }
-  <div class="actions">
-    <button class="primary" type="submit">Apply filters</button>
-    <button type="button" (click)="clearFilters()">Clear filters</button>
+  <div class="actions hr-feature-actions">
+    <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">Apply filters</button>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="clearFilters()">Clear filters</button>
   </div>
 </form>
 
 @let result = view();
-<section class="results" aria-labelledby="schedule-heading" [attr.aria-busy]="result.state === 'loading'">
+<section class="results hr-evidence-panel" aria-labelledby="schedule-heading" [attr.aria-busy]="result.state === 'loading'">
   <h2 id="schedule-heading">Interview schedule</h2>
   @switch (result.state) {
     @case ('loading') {
-      <p class="panel" role="status">Loading interviews…</p>
+      <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading interviews…</p>
     }
     @case ('error') {
-      <div class="panel">
-        <p class="error" role="alert">{{ result.message }}</p>
-        <button type="button" (click)="reload()">Try again</button>
+      <div class="panel hr-surface hr-feature-panel">
+        <p class="error hr-validation hr-workflow-validation" role="alert">{{ result.message }}</p>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button>
       </div>
     }
     @case ('ready') {
@@ -91,7 +91,7 @@
               </div>
               <div class="indicators">
                 <span>{{ item.mode }}</span>
-                <span class="status" [attr.data-status]="item.status">{{ item.status }}</span>
+                <span class="status hr-workflow-badge" [attr.data-status]="item.status">{{ item.status }}</span>
               </div>
               <a [routerLink]="[item.interviewId]" queryParamsHandling="preserve"
                 [attr.aria-label]="'View details for ' + item.jobTitle + ', round ' + item.roundNumber">View details</a>
@@ -99,14 +99,14 @@
           }
         </ul>
       } @else {
-        <p class="panel" role="status">No interviews match this page and its filters.</p>
+        <p class="panel hr-surface hr-feature-panel" role="status">No interviews match this page and its filters.</p>
       }
       @if (pageCount(result.data) > 1 || result.data.page > 1) {
         <nav class="pagination" aria-label="Interview pages">
-          <button type="button" [disabled]="result.data.page <= 1"
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="result.data.page <= 1"
             (click)="goToPage(result.data.page - 1)">Previous</button>
           <span>Page {{ result.data.page }} of {{ pageCount(result.data) }}</span>
-          <button type="button" [disabled]="result.data.page >= pageCount(result.data)"
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="result.data.page >= pageCount(result.data)"
             (click)="goToPage(result.data.page + 1)">Next</button>
         </nav>
       }

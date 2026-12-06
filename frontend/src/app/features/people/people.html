@@ -1,9 +1,15 @@
-<h1>People</h1>
-<p class="intro">Hiring and employee services for your role.</p>
+<header class="hr-feature-toolbar">
+  <h1 class="hr-page-heading hr-feature-heading">People</h1>
+  <p class="intro">Hiring and employee services for your role.</p>
+</header>
 
 <ul class="module-list" aria-label="People modules">
   @for (module of visibleModules(); track module.title) {
-    <li>
+    <li class="hr-card module-card" [class.module-link]="module.path"
+        [class.activation-guidance]="!module.path">
+      <span class="module-icon" aria-hidden="true">
+        <svg class="hr-icon" viewBox="0 0 24 24"><path [attr.d]="icons[module.icon]" /></svg>
+      </span>
       <h2>
         @if (module.path; as path) {
           <a [routerLink]="[path]">{{ module.title }}</a>
@@ -12,8 +18,10 @@
         }
       </h2>
       <p>{{ module.description }}</p>
-      @if (!module.path) {
-        <p class="availability">Unavailable</p>
+      @if (module.path) {
+        <svg class="hr-icon module-arrow" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons.arrow" />
+        </svg>
       }
     </li>
   }

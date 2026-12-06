@@ -1,7 +1,7 @@
 <section class="invitations-page">
   <header>
     <span class="eyebrow">Administration</span>
-    <h1>Invitations</h1>
+    <h1 class="hr-page-heading hr-feature-heading">Invitations</h1>
     <p>Manage and track account invitations across HR360.</p>
   </header>
 
@@ -9,14 +9,14 @@
   <div class="detail-actions">
     <button
       type="button"
-      class="secondary"
+      class="secondary hr-button hr-workflow-button hr-button--secondary"
       [disabled]="loading() || saving()"
       (click)="refreshList()"
     >Refresh invitations</button>
 
     <button
       type="button"
-      class="primary"
+      class="primary hr-button hr-workflow-button hr-button--primary"
       [disabled]="loading() || saving() || refreshRequired() || !isHrManager()"
       (click)="beginIssue()"
     >+ Issue invitation</button>
@@ -41,13 +41,13 @@
   }
 
   @if (action() === 'issue') {
-    <section class="panel detail-panel">
+    <section class="panel detail-panel hr-surface hr-feature-panel">
       <h2>Issue invitation</h2>
 
       <form class="action-form" (ngSubmit)="submitAction()">
         <label>
           Email address
-          <input
+          <input class="hr-input hr-workflow-input"
             type="email"
             name="issueEmail"
             [(ngModel)]="issueEmail"
@@ -60,7 +60,7 @@
 
         <label>
           Account role
-          <select
+          <select class="hr-input hr-workflow-input"
             name="issueRole"
             [(ngModel)]="issueRole"
             required
@@ -88,14 +88,14 @@
         <div class="detail-actions">
           <button
             type="button"
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="saving()"
             (click)="cancelAction()"
           >Cancel</button>
 
           <button
             type="submit"
-            class="primary"
+            class="primary hr-button hr-workflow-button hr-button--primary"
             [disabled]="saving() || !issueEmail.trim() || !issueRole"
           >
             {{ saving() ? 'Creating…' : 'Create invitation' }}
@@ -119,16 +119,16 @@
     <small>Based on your access and selected filters</small>
   </section>
 
-  <section class="panel">
+  <section class="panel hr-surface hr-feature-panel">
     <div class="panel-heading">
       <h2>Account invitations</h2>
       <p>Search and review invitation records.</p>
     </div>
 
-    <form class="filters" (ngSubmit)="load()">
+    <form class="filters hr-feature-filters" (ngSubmit)="load()">
       <label>
         Search
-        <input
+        <input class="hr-input hr-workflow-input"
           name="search"
           [(ngModel)]="search"
           maxlength="256"
@@ -139,7 +139,7 @@
 
       <label>
         Role
-        <select
+        <select class="hr-input hr-workflow-input"
           name="role"
           [(ngModel)]="role"
           [disabled]="loading() || saving()"
@@ -154,7 +154,7 @@
 
       <label>
         Status
-        <select
+        <select class="hr-input hr-workflow-input"
           name="status"
           [(ngModel)]="status"
           [disabled]="loading() || saving()"
@@ -170,13 +170,13 @@
       <div class="filter-actions">
         <button
           type="submit"
-          class="primary"
+          class="primary hr-button hr-workflow-button hr-button--primary"
           [disabled]="loading() || saving()"
         >Search</button>
 
         <button
           type="button"
-          class="secondary"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
           [disabled]="loading() || saving()"
           (click)="clearFilters()"
         >Clear</button>
@@ -184,16 +184,16 @@
     </form>
 
     @if (loading()) {
-      <div class="state" role="status">
+      <div class="state hr-feedback hr-feedback--loading" role="status">
         Loading invitations…
       </div>
     } @else if (error()) {
-      <div class="state error" role="alert">
+      <div class="state error hr-feedback hr-feedback--error" role="alert">
         <p>{{ error() }}</p>
 
         <button
           type="button"
-          class="secondary"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
           (click)="retry()"
         >Retry</button>
       </div>
@@ -204,7 +204,7 @@
       </div>
     } @else {
       <div
-        class="table-wrap"
+        class="table-wrap hr-table-wrapper hr-feature-table"
         tabindex="0"
         role="region"
         aria-label="Account invitations table"
@@ -237,7 +237,7 @@
 
                 <td>
                   <span
-                    class="status"
+                    class="status hr-workflow-badge"
                     [class.pending]="invitation.status === 'Pending'"
                     [class.accepted]="invitation.status === 'Accepted'"
                     [class.expired]="invitation.status === 'Expired'"
@@ -258,7 +258,7 @@
                 <td>
                   <button
                     type="button"
-                    class="secondary"
+                    class="secondary hr-button hr-workflow-button hr-button--secondary"
                     [disabled]="saving()"\n                    (click)="openInvitation(invitation.invitationId)"
                     [attr.aria-label]="'View invitation for ' + invitation.email"
                   >View details</button>
@@ -279,14 +279,14 @@
         <div>
           <button
             type="button"
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="saving() || page() <= 1"
             (click)="goToPage(page() - 1)"
           >Previous</button>
 
           <button
             type="button"
-            class="secondary"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
             [disabled]="saving() || page() >= totalPages()"
             (click)="goToPage(page() + 1)"
           >Next</button>
@@ -297,7 +297,7 @@
 
   @if (selectedInvitation(); as invitation) {
     <section
-      class="panel detail-panel"
+      class="panel detail-panel hr-surface hr-feature-panel"
       aria-labelledby="invitation-details"
     >
       <div class="detail-heading">
@@ -308,7 +308,7 @@
 
         <button
           type="button"
-          class="secondary"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
           [disabled]="saving()"\n          (click)="closeInvitation()"
         >Close</button>
       </div>
@@ -391,7 +391,7 @@
 
           <label>
             Reason (required)
-            <textarea
+            <textarea class="hr-input hr-workflow-input"
               name="reason"
               [(ngModel)]="reason"
               required
@@ -407,12 +407,12 @@
           <div class="detail-actions">
             <button
               type="button"
-              class="secondary"
+              class="secondary hr-button hr-workflow-button hr-button--secondary"
               [disabled]="saving()"
               (click)="cancelAction()"
             >Cancel</button>
 
-            <button
+            <button class="hr-button hr-workflow-button hr-button--primary"
               type="submit"
               [class.primary]="action() === 'reissue'"
               [class.danger]="action() === 'revoke'"
@@ -427,7 +427,7 @@
           @if (canReissue(invitation)) {
             <button
               type="button"
-              class="secondary"
+              class="secondary hr-button hr-workflow-button hr-button--secondary"
               [disabled]="saving() || loading() || refreshRequired()"
               (click)="beginAction('reissue')"
             >Reissue invitation</button>
@@ -436,7 +436,7 @@
           @if (canRevoke(invitation)) {
             <button
               type="button"
-              class="danger"
+              class="danger hr-button hr-workflow-button hr-button--danger"
               [disabled]="saving() || loading() || refreshRequired()"
               (click)="beginAction('revoke')"
             >Revoke invitation</button>

@@ -1,11 +1,11 @@
-<section class="panel" aria-labelledby="review-actions-heading">
+<section class="panel hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="review-actions-heading">
   <h2 id="review-actions-heading">Review decisions</h2>
 
   @if (notice()) {
     <p role="status">{{ notice() }}</p>
   }
   @if (error()) {
-    <p role="alert" class="error">{{ error() }}</p>
+    <p role="alert" class="error hr-validation hr-workflow-validation">{{ error() }}</p>
   }
 
   <section aria-labelledby="confirm-review-heading">
@@ -23,7 +23,7 @@
     }
     <button
       type="button"
-      class="primary"
+      class="primary hr-button hr-workflow-button hr-button--primary"
       [disabled]="!!confirmationUnavailable() || !!operation()"
       (click)="confirm.emit()"
     >
@@ -47,10 +47,10 @@
       <p class="muted">{{ revalidationUnavailable() }}</p>
     }
     @if (revisionsError()) {
-      <p class="error" role="alert">{{ revisionsError() }}</p>
+      <p class="error hr-validation hr-workflow-validation" role="alert">{{ revisionsError() }}</p>
     }
 
-    <button
+    <button class="hr-button hr-workflow-button hr-button--secondary"
       type="button"
       [disabled]="!!revalidationUnavailable() || !!operation() || revisionsLoading()"
       (click)="findRevisions.emit()"
@@ -68,7 +68,7 @@
       @if (revisions.length) {
         <label>
           Target approved criteria
-          <select
+          <select class="hr-input hr-workflow-input"
             (change)="select($event)"
             [disabled]="!!operation() || !!revalidationUnavailable()"
             [value]="selectedRevision()?.vacancyRevisionId ?? ''"
@@ -103,7 +103,7 @@
           </p>
           <button
             type="button"
-            class="primary"
+            class="primary hr-button hr-workflow-button hr-button--primary"
             [disabled]="!!revalidationUnavailable() || !!operation()"
             (click)="revalidate.emit()"
           >
@@ -117,31 +117,31 @@
   </section>
 </section>
 
-<section class="panel" aria-labelledby="review-history-heading">
+<section class="panel hr-surface hr-feature-panel hr-evidence-panel" aria-labelledby="review-history-heading">
   <h2 id="review-history-heading">Review history</h2>
   @if (historyLoading()) {
     <p role="status">Loading review history…</p>
   } @else if (historyError()) {
-    <p role="alert" class="error">{{ historyError() }}</p>
-    <button type="button" (click)="loadHistoryPage.emit(historyPage())">
+    <p role="alert" class="error hr-validation hr-workflow-validation">{{ historyError() }}</p>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="loadHistoryPage.emit(historyPage())">
       Retry review history
     </button>
     @if (historyPage() > 1) {
-      <button type="button" (click)="loadHistoryPage.emit(1)">Go to first page</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="loadHistoryPage.emit(1)">Go to first page</button>
     }
   } @else if (history(); as page) {
     @if (page.totalCount === 0) {
       <p class="muted">No saved review versions yet.</p>
     } @else {
       <p>Page {{ page.page }} of {{ page.totalPages }} · {{ page.totalCount }} review versions</p>
-      <ul class="versions">
+      <ul class="versions hr-evidence-records">
         @for (version of page.items; track version.reviewVersionId) {
           <li>
             <span
               >Version {{ version.version }} · {{ version.status }} ·
               {{ version.createdAtUtc | date: 'medium' }}</span
             >
-            <button
+            <button class="hr-button hr-workflow-button hr-button--secondary"
               type="button"
               [attr.aria-label]="'Inspect review version ' + version.version"
               [attr.aria-pressed]="inspectedVersion()?.reviewVersionId === version.reviewVersionId"
@@ -154,15 +154,15 @@
           <li>No versions on this page.</li>
         }
       </ul>
-      <div class="actions">
-        <button
+      <div class="actions hr-feature-actions">
+        <button class="hr-button hr-workflow-button hr-button--secondary"
           type="button"
           [disabled]="page.page <= 1"
           (click)="loadHistoryPage.emit(page.page - 1)"
         >
           Previous page
         </button>
-        <button
+        <button class="hr-button hr-workflow-button hr-button--secondary"
           type="button"
           [disabled]="page.page >= page.totalPages || page.page >= maxPage"
           (click)="loadHistoryPage.emit(page.page + 1)"
@@ -171,9 +171,9 @@
         </button>
       </div>
     }
-    <button type="button" (click)="loadHistoryPage.emit(page.page)">Refresh review history</button>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="loadHistoryPage.emit(page.page)">Refresh review history</button>
   } @else {
-    <button type="button" (click)="loadHistoryPage.emit(1)">Load review history</button>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="loadHistoryPage.emit(1)">Load review history</button>
   }
 
   @if (inspectedVersion(); as version) {
