@@ -211,6 +211,23 @@ describe('Interview scheduling workflows', () => {
     http.expectOne(applicationApi).flush({ ...application, rowVersion: 'new-version', stage: 'Applied' });
   });
 
+  it('explains a missing scorecard on the application revision', async () => {
+    const harness = await openSchedule();
+    const form = editor(harness);
+    form.form.patchValue(inputs);
+    form.submit();
+    http.expectOne(scheduleApi).flush(
+      { code: 'InterviewScorecardUnavailable', message: 'Private server detail' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement?.textContent).toContain('vacancy revision needs an interview scorecard');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Private server detail');
+    form.submit();
+    http.expectNone(scheduleApi);
+  });
+
   it('keeps form values on network failure without retrying API-098', async () => {
     const harness = await openSchedule();
     const form = editor(harness);

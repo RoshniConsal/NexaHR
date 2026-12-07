@@ -1,5 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { tap } from 'rxjs';
 import { API_BASE_URL } from '../../../core/config/api.config';
 
 import type {
@@ -22,6 +23,16 @@ import type {
   VacancyRevisionHistory,
   VacancyRevisionToken,
 } from './vacancy.models';
+
+function validateCriteria(criteria: VacancyDetails['criteria']): void {
+  if (!Array.isArray(criteria) || criteria.some((criterion) =>
+    !criterion || typeof criterion.criterionId !== 'string' ||
+    typeof criterion.kind !== 'string' || typeof criterion.label !== 'string' ||
+    !Number.isFinite(criterion.weight)
+  )) {
+    throw new Error('Invalid vacancy criteria response.');
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class VacancyService {
@@ -57,7 +68,9 @@ export class VacancyService {
 
   // API-065
   getDetails(vacancyId: string) {
-    return this.http.get<VacancyDetails>(this.vacancyUrl(vacancyId));
+    return this.http.get<VacancyDetails>(this.vacancyUrl(vacancyId)).pipe(
+      tap((vacancy) => validateCriteria(vacancy.criteria)),
+    );
   }
 
   // API-066
@@ -70,7 +83,9 @@ export class VacancyService {
 
   // API-067
   getRevisions(vacancyId: string) {
-    return this.http.get<VacancyRevisionHistory>(`${this.vacancyUrl(vacancyId)}/revisions`);
+    return this.http.get<VacancyRevisionHistory>(`${this.vacancyUrl(vacancyId)}/revisions`).pipe(
+      tap((history) => history.revisions.forEach((revision) => validateCriteria(revision.criteria))),
+    );
   }
 
   // API-068

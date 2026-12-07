@@ -1,8 +1,16 @@
 import type {
+  VacancyCriterion,
   VacancyDetails,
   VacancyRevisionHistory,
   DepartmentLookupItem,
 } from './vacancy.models';
+
+export const TEST_INTERVIEW_CRITERION: VacancyCriterion = {
+  criterionId: '44444444-4444-4444-8444-444444444444',
+  kind: 'InterviewCriterion',
+  label: 'Technical Knowledge',
+  weight: 1,
+};
 
 export const TEST_VACANCY: VacancyDetails = {
   vacancyId: '11111111-1111-4111-8111-111111111111',

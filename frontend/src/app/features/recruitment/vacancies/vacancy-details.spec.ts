@@ -9,7 +9,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import type { AppRole } from '../../../core/auth/auth.models';
 import { VacancyDetails } from './vacancy-details';
 import { VacancyService } from './vacancy.service';
-import { TEST_VACANCY, testHistory } from './vacancy-test-data';
+import { TEST_INTERVIEW_CRITERION, TEST_VACANCY, testHistory } from './vacancy-test-data';
 
 describe('VacancyDetails', () => {
   const profile = signal<{ role: AppRole }>({
@@ -120,12 +120,15 @@ describe('VacancyDetails', () => {
   });
 
   it('submits the exact reviewed revision and reloads', () => {
+    const readyDraft = { ...TEST_VACANCY, criteria: [TEST_INTERVIEW_CRITERION] };
+    api.getDetails.mockReturnValue(of(readyDraft));
+    api.getRevisions.mockReturnValue(of(testHistory(readyDraft)));
     const component = render().componentInstance;
 
     component.requestSubmission();
 
     const pending = {
-      ...TEST_VACANCY,
+      ...readyDraft,
       status: 'PendingApproval' as const,
       submittedAtUtc: '2026-12-02T00:00:00Z',
     };
@@ -184,6 +187,22 @@ describe('VacancyDetails', () => {
     component.submit();
 
     expect(api.submit).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows scorecard validation while keeping the draft editable', () => {
+    const message = 'The interview scorecard must contain between 1 and 100 criteria.';
+    api.submit.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 400, error: { message },
+    })));
+    const component = render().componentInstance;
+
+    component.requestSubmission();
+    component.submit();
+
+    expect(component.actionError()).toBe(message);
+    expect(component.stale()).toBe(false);
+    expect(component.canEdit()).toBe(true);
+    expect(component.confirming()).toBe(false);
   });
 
   it('requires reload after HTTP 409', () => {

@@ -15,6 +15,7 @@ import {
 } from '../public-jobs/public-jobs.models';
 
 import {
+  interviewCriteria,
   revisionToken,
   type CreateVacancyRequest,
   type CreateVacancyResponse,
@@ -117,7 +118,42 @@ export class VacancyCreate {
     ]),
     requiredSkills: this.fb.nonNullable.control(''),
     preferredSkills: this.fb.nonNullable.control(''),
+    interviewCriteria: this.fb.array<ReturnType<VacancyCreate['criterionForm']>>([]),
   });
+
+  readonly scorecard = this.form.controls.interviewCriteria;
+
+  private criterionForm(label = '', weight = 1) {
+    return this.fb.nonNullable.group({ label, weight });
+  }
+
+  addCriterion(): void {
+    if (this.scorecard.length >= 100 || this.saving() || this.form.disabled) return;
+    this.scorecard.push(this.criterionForm());
+    this.scorecard.markAsDirty();
+  }
+
+  removeCriterion(index: number): void {
+    if (this.saving() || this.form.disabled) return;
+    this.scorecard.removeAt(index);
+    this.scorecard.markAsDirty();
+  }
+
+  scorecardError(): string {
+    if (this.scorecard.length > 100) return 'Use at most 100 interview criteria.';
+
+    const labels = new Set<string>();
+    for (const { label } of this.scorecard.getRawValue()) {
+      const trimmed = label.trim();
+      if (!trimmed || trimmed.length > 200) {
+        return 'Each interview criterion needs a label of 1 to 200 characters.';
+      }
+      const key = trimmed.toLowerCase();
+      if (labels.has(key)) return 'Interview criterion labels must be unique (ignoring case).';
+      labels.add(key);
+    }
+    return '';
+  }
 
   constructor() {
     this.loadDepartments();
@@ -179,6 +215,11 @@ export class VacancyCreate {
 
           this.original.set(item);
 
+          this.scorecard.clear();
+          for (const criterion of interviewCriteria(item.criteria)) {
+            this.scorecard.push(this.criterionForm(criterion.label, criterion.weight));
+          }
+
           this.form.reset({
             departmentId: item.departmentId,
             title: item.title,
@@ -192,6 +233,7 @@ export class VacancyCreate {
             hiringReason: item.hiringReason,
             requiredSkills: item.requiredSkills.join('\n'),
             preferredSkills: item.preferredSkills.join('\n'),
+            interviewCriteria: this.scorecard.getRawValue(),
           });
         },
         error: (error: HttpErrorResponse) => {
@@ -266,6 +308,9 @@ export class VacancyCreate {
       this.error.set('Please complete all required fields correctly.');
       return;
     }
+
+    const sendScorecard = !this.isEdit || this.scorecard.dirty;
+    if (sendScorecard && this.scorecardError()) return;
 
     const value = this.form.getRawValue();
 
@@ -349,6 +394,13 @@ export class VacancyCreate {
       requiredSkills,
       preferredSkills,
     };
+
+    if (sendScorecard) {
+      request.interviewCriteria = value.interviewCriteria.map(({ label, weight }) => ({
+        label: label.trim(),
+        weight,
+      }));
+    }
 
     this.saving.set(true);
 
