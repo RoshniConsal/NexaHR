@@ -122,7 +122,18 @@ describe('VacancyService', () => {
 
     const req = http.expectOne(`${url}/${id}`);
     expect(req.request.method).toBe('GET');
-    req.flush({ vacancyId: id });
+    req.flush({ vacancyId: id, criteria: [] });
+  });
+
+  it('rejects malformed interview criterion response data', () => {
+    const errors: unknown[] = [];
+    service.getDetails(id).subscribe({ error: (error: unknown) => errors.push(error) });
+    http.expectOne(`${url}/${id}`).flush({
+      vacancyId: id,
+      criteria: [{ criterionId: id, kind: 'InterviewCriterion', label: 'Technical Knowledge', weight: '1' }],
+    });
+
+    expect(errors).toEqual([expect.any(Error)]);
   });
 
   it('updates the exact revision with both row versions', () => {

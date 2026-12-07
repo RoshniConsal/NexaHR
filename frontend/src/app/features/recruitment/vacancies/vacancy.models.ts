@@ -35,7 +35,7 @@ export interface VacancyRevisionToken {
   revisionRowVersion: string;
 }
 
-export interface CreateVacancyRequest {
+interface VacancyFields {
   departmentId: string;
   title: string;
   employmentType: EmploymentType;
@@ -48,6 +48,15 @@ export interface CreateVacancyRequest {
   hiringReason: string;
   requiredSkills: string[];
   preferredSkills: string[];
+}
+
+export interface VacancyInterviewCriterionInput {
+  label: string;
+  weight?: number;
+}
+
+export interface CreateVacancyRequest extends VacancyFields {
+  interviewCriteria?: VacancyInterviewCriterionInput[];
 }
 
 export interface UpdateVacancyRequest extends CreateVacancyRequest, VacancyRevisionToken {}
@@ -66,6 +75,12 @@ export interface VacancyCriterion {
   kind: string;
   label: string;
   weight: number;
+}
+
+export const INTERVIEW_CRITERION_KIND = 'InterviewCriterion';
+
+export function interviewCriteria(criteria: readonly VacancyCriterion[]): VacancyCriterion[] {
+  return criteria.filter((criterion) => criterion.kind === INTERVIEW_CRITERION_KIND);
 }
 
 export interface VacancyDecision {
@@ -101,7 +116,7 @@ export interface VacancyListItem extends VacancyIdentity {
   rowVersion: string;
 }
 
-export interface VacancyDetails extends VacancyListItem, CreateVacancyRequest {
+export interface VacancyDetails extends VacancyListItem, VacancyFields {
   criteria: VacancyCriterion[];
   createdByUserId: string;
   revisionCreatedAtUtc: string;
@@ -115,7 +130,7 @@ export interface VacancyDetails extends VacancyListItem, CreateVacancyRequest {
   revisionRowVersion: string;
 }
 
-export interface VacancyRevision extends CreateVacancyRequest {
+export interface VacancyRevision extends VacancyFields {
   vacancyRevisionId: string;
   revision: number;
   isCurrent: boolean;

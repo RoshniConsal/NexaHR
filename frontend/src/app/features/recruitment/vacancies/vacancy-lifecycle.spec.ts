@@ -13,7 +13,7 @@ import { VacancyService } from './vacancy.service';
 
 import { revisionToken, type VacancyDetails as VacancyRecord } from './vacancy.models';
 
-import { TEST_VACANCY, testHistory } from './vacancy-test-data';
+import { TEST_INTERVIEW_CRITERION, TEST_VACANCY, testHistory } from './vacancy-test-data';
 
 describe('Vacancy lifecycle actions', () => {
   const profile = signal<{ role: AppRole }>({
@@ -32,6 +32,7 @@ describe('Vacancy lifecycle actions', () => {
   const pending: VacancyRecord = {
     ...TEST_VACANCY,
     status: 'PendingApproval',
+    criteria: [TEST_INTERVIEW_CRITERION],
     submittedAtUtc: '2026-12-02T00:00:00Z',
     submittedByUserId: 'hr-user',
   };
@@ -121,6 +122,24 @@ describe('Vacancy lifecycle actions', () => {
         },
       ],
     });
+  });
+
+  it('shows the exact pending revision scorecard to the CEO in read-only mode', () => {
+    const fixture = render('CEO', {
+      ...pending,
+      criteria: [
+        TEST_INTERVIEW_CRITERION,
+        { criterionId: 'flag', kind: 'ReviewFlag', label: 'Internal flag', weight: 0 },
+      ],
+    });
+    const panel = [...(fixture.nativeElement as HTMLElement).querySelectorAll('section')]
+      .find((element) => element.querySelector('h2')?.textContent === 'Interview Scorecard');
+
+    expect(panel?.textContent).toContain('Technical Knowledge');
+    expect(panel?.textContent).not.toContain('Internal flag');
+    expect(panel?.querySelector('input, button')).toBeNull();
+    expect(fixture.componentInstance.canDecide()).toBe(true);
+    expect(fixture.componentInstance.canEdit()).toBe(false);
   });
 
   it('allows CEO to decide a pending revision', () => {
@@ -394,6 +413,27 @@ describe('Vacancy lifecycle actions', () => {
     expect(component.canDecide()).toBe(false);
   });
 
+  it('keeps rejection available after approval fails validation on a legacy revision', () => {
+    const message = 'The interview scorecard must contain between 1 and 100 criteria.';
+    api.decide.mockReturnValueOnce(throwError(() => new HttpErrorResponse({
+      status: 400, error: { message },
+    })));
+    const component = render('CEO', { ...pending, criteria: [] }).componentInstance;
+
+    component.openLifecycleAction('approve');
+    component.confirmLifecycleAction();
+
+    expect(component.stale()).toBe(false);
+    expect(component.actionError()).toBe(message);
+    component.openLifecycleAction('reject');
+    component.lifecycleComment.set('The revision needs an interview scorecard.');
+    component.confirmLifecycleAction();
+
+    expect(api.decide).toHaveBeenLastCalledWith(pending.vacancyId, expect.objectContaining({
+      ...revisionToken(pending), decision: 'Rejected',
+    }));
+  });
+
   it('requires reload after a concurrency conflict', () => {
     api.decide.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
 
@@ -425,8 +465,8 @@ describe('Vacancy lifecycle actions', () => {
     expect(component.canPublish()).toBe(false);
   });
 
-  it('blocks uncertain publication retries', () => {
-    api.publish.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+  it.each([0, 503])('blocks uncertain publication retries after status %i', (status) => {
+    api.publish.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
 
     const component = render('HRManager', approved).componentInstance;
 

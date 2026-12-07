@@ -25,4 +25,6 @@ public sealed class CreateVacancyRequest
     public List<string> RequiredSkills { get; set; } = [];
 
     public List<string> PreferredSkills { get; set; } = [];
+
+    public List<VacancyInterviewCriterionRequest?>? InterviewCriteria { get; set; } = [];
 }

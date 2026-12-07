@@ -125,6 +125,76 @@ describe('VacancyCreate and Edit', () => {
     expect(component.savedId()).toBe(TEST_VACANCY.vacancyId);
   });
 
+  it('saves normalized interview criteria with the draft', () => {
+    const component = render();
+    fill(component);
+    component.addCriterion();
+    component.scorecard.at(0).controls.label.setValue('  Technical Knowledge  ');
+    component.save();
+
+    expect(api.create).toHaveBeenCalledWith(expect.objectContaining({
+      interviewCriteria: [{ label: 'Technical Knowledge', weight: 1 }],
+    }));
+  });
+
+  it.each([' ', 'technical knowledge', 'x'.repeat(201)])(
+    'blocks a blank, duplicate or oversized criterion',
+    (label) => {
+      const component = render();
+      fill(component);
+      component.addCriterion();
+      component.scorecard.at(0).controls.label.setValue('Technical Knowledge');
+      component.addCriterion();
+      component.scorecard.at(1).controls.label.setValue(label);
+      component.save();
+
+      expect(component.scorecardError()).toBeTruthy();
+      expect(api.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it('caps the number of criterion rows at 100', () => {
+    const component = render();
+    for (let i = 0; i < 101; i++) component.addCriterion();
+    expect(component.scorecard.length).toBe(100);
+  });
+
+  it('edits scorecard labels while retaining existing weights and sending the revision token', () => {
+    api.getDetails.mockReturnValue(of({
+      ...TEST_VACANCY,
+      criteria: [
+        { criterionId: 'first', kind: 'InterviewCriterion', label: 'Problem Solving', weight: 2 },
+        { criterionId: 'flag', kind: 'ReviewFlag', label: 'Internal flag', weight: 0 },
+      ],
+    }));
+    const component = render(true);
+    expect(component.scorecard.length).toBe(1);
+    component.scorecard.at(0).controls.label.setValue('Communication Skills');
+    component.scorecard.at(0).controls.label.markAsDirty();
+    component.save();
+
+    expect(api.update).toHaveBeenCalledWith(TEST_VACANCY.vacancyId, expect.objectContaining({
+      vacancyRevisionId: TEST_VACANCY.vacancyRevisionId,
+      interviewCriteria: [{ label: 'Communication Skills', weight: 2 }],
+    }));
+  });
+
+  it('sends an explicit empty scorecard when the final draft criterion is removed', () => {
+    api.getDetails.mockReturnValue(of({
+      ...TEST_VACANCY,
+      criteria: [
+        { criterionId: 'first', kind: 'InterviewCriterion', label: 'Problem Solving', weight: 1 },
+      ],
+    }));
+    const component = render(true);
+    component.removeCriterion(0);
+    component.save();
+
+    expect(api.update).toHaveBeenCalledWith(TEST_VACANCY.vacancyId, expect.objectContaining({
+      interviewCriteria: [],
+    }));
+  });
+
   it('rejects whitespace-only required text', () => {
     const component = render();
     fill(component);
@@ -235,6 +305,7 @@ describe('VacancyCreate and Edit', () => {
       }),
     );
 
+    expect(api.update.mock.calls[0][1]).not.toHaveProperty('interviewCriteria');
     expect(api.create).not.toHaveBeenCalled();
   });
 

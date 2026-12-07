@@ -232,6 +232,45 @@
           </div>
         </section>
 
+        <section class="panel hr-surface hr-feature-panel" formArrayName="interviewCriteria">
+          <h2>Interview Scorecard</h2>
+          <p>Add 1 to 100 criteria before submitting the vacancy for approval.</p>
+
+          @for (criterion of scorecard.controls; track criterion; let i = $index) {
+            <div class="scorecard-row" [formGroupName]="i">
+              <div class="field">
+                <label [for]="'interview-criterion-' + i">Criterion {{ i + 1 }}</label>
+                <input
+                  class="hr-input hr-workflow-input"
+                  [id]="'interview-criterion-' + i"
+                  formControlName="label"
+                  maxlength="200"
+                  aria-describedby="scorecard-error"
+                />
+              </div>
+              <button
+                type="button"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
+                [attr.aria-label]="'Remove criterion ' + (i + 1)"
+                (click)="removeCriterion(i)"
+              >Remove</button>
+            </div>
+          }
+
+          <div id="scorecard-error">
+            @if (scorecard.touched && scorecard.dirty && scorecardError(); as message) {
+              <p class="error-box" role="alert">{{ message }}</p>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="scorecard.length >= 100"
+            (click)="addCriterion()"
+          >Add criterion</button>
+        </section>
+
         <section class="notice">
           <strong>Approval workflow</strong>
           <p>

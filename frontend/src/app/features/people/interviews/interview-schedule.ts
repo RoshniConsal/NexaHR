@@ -21,6 +21,21 @@ function eligible(application: InterviewApplication): boolean {
   return !!application.rowVersion && (application.stage === 'Shortlisted' || application.stage === 'Interview');
 }
 
+function scheduleError(error: unknown): { message: string; conflict: boolean } {
+  const code = error instanceof HttpErrorResponse && error.status === 409
+    ? error.error?.code
+    : error;
+
+  if (code === 'InterviewScorecardUnavailable') {
+    return {
+      message: 'This application’s vacancy revision needs an interview scorecard with 1 to 100 criteria. Publishing a newer revision leaves this application linked to its original revision.',
+      conflict: true,
+    };
+  }
+
+  return interviewMutationError(error);
+}
+
 @Component({
   selector: 'app-interview-schedule',
   imports: [InterviewScheduleForm, RouterLink],
@@ -79,7 +94,7 @@ export class InterviewSchedule {
       next: (result) => {
         if (applicationId.toLowerCase() !== this.route.snapshot.paramMap.get('applicationId')?.toLowerCase()) return;
         if (!result?.success) {
-          this.failure.set(interviewMutationError(result?.code));
+          this.failure.set(scheduleError(result?.code));
           return;
         }
         const interviewId = guid(result.data?.schedule?.interviewId ?? null);
@@ -91,7 +106,7 @@ export class InterviewSchedule {
       },
       error: (error: unknown) => {
         if (applicationId.toLowerCase() === this.route.snapshot.paramMap.get('applicationId')?.toLowerCase()) {
-          this.failure.set(interviewMutationError(error));
+          this.failure.set(scheduleError(error));
         }
       },
     });

@@ -234,6 +234,21 @@
     </section>
 
     <section class="panel hr-surface hr-feature-panel">
+      <h2>Interview Scorecard</h2>
+      @if (interviewCriteria(item.criteria); as scorecard) {
+        @if (scorecard.length) {
+          <ul>
+            @for (criterion of scorecard; track criterion.criterionId) {
+              <li>{{ criterion.label }}</li>
+            }
+          </ul>
+        } @else {
+          <p>This revision has no interview scorecard. Add criteria to an editable revision before seeking approval.</p>
+        }
+      }
+    </section>
+
+    <section class="panel hr-surface hr-feature-panel">
       <h2>Approval and publication</h2>
 
       @if (item.submittedAtUtc) {
@@ -355,8 +370,15 @@
               <h3>Preferred skills</h3>
               <p>{{ revision.preferredSkills.join(', ') || 'None' }}</p>
 
-              <h3>Recorded criteria</h3>
-              @for (criterion of revision.criteria; track criterion.criterionId) {
+              <h3>Interview Scorecard</h3>
+              @for (criterion of interviewCriteria(revision.criteria); track criterion.criterionId) {
+                <p>{{ criterion.label }}</p>
+              } @empty {
+                <p>No interview criteria recorded.</p>
+              }
+
+              <h3>Other recorded criteria</h3>
+              @for (criterion of otherCriteria(revision.criteria); track criterion.criterionId) {
                 <p>{{ criterion.label }} · {{ criterion.kind }} · Weight {{ criterion.weight }}</p>
               } @empty {
                 <p>No criteria recorded.</p>

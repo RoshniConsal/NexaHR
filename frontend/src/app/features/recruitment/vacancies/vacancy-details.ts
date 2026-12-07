@@ -11,6 +11,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { EMPLOYMENT_TYPE_LABELS } from '../public-jobs/public-jobs.models';
 
 import {
+  INTERVIEW_CRITERION_KIND,
+  interviewCriteria,
   revisionToken,
   type VacancyDetails as VacancyRecord,
   type VacancyRevisionHistory,
@@ -44,6 +46,10 @@ export class VacancyDetails {
   readonly success = signal('');
   readonly stale = signal(false);
   readonly confirming = signal(false);
+
+  readonly interviewCriteria = interviewCriteria;
+  readonly otherCriteria = (criteria: VacancyRecord['criteria']) =>
+    criteria.filter((criterion) => criterion.kind !== INTERVIEW_CRITERION_KIND);
 
   readonly employmentLabels = EMPLOYMENT_TYPE_LABELS;
 
@@ -168,17 +174,8 @@ export class VacancyDetails {
 
       error: (error: HttpErrorResponse) => {
         this.saving.set(false);
-        this.stale.set(true);
         this.lifecycleAction.set(null);
-
-        this.actionError.set(
-          error.status === 409
-            ? 'The vacancy has changed. Reload the latest revision.'
-            : error.status === 403
-              ? 'You do not have permission to perform this action.'
-              : error.error?.message ||
-                'The operation could not be confirmed. Reload before retrying.',
-        );
+        this.handleActionError(error);
       },
     });
   }
@@ -407,21 +404,30 @@ export class VacancyDetails {
         error: (error: HttpErrorResponse) => {
           this.saving.set(false);
           this.confirming.set(false);
-          this.stale.set(true);
-
-          const message = error.error?.message;
-
-          this.actionError.set(
-            error.status === 409
-              ? 'The vacancy has changed. Reload the latest revision before continuing.'
-              : error.status === 403
-                ? 'You do not have permission to submit this vacancy.'
-                : typeof message === 'string' && message.trim()
-                  ? message
-                  : 'Submission could not be confirmed. Reload before retrying.',
-          );
+          this.handleActionError(error);
         },
       });
+  }
+
+  private handleActionError(error: HttpErrorResponse): void {
+    if (error.status === 400) {
+      const message = error.error?.message;
+      this.actionError.set(
+        typeof message === 'string' && message.trim()
+          ? message
+          : 'Review the vacancy and the information entered before trying again.',
+      );
+      return;
+    }
+
+    this.stale.set(true);
+    this.actionError.set(
+      error.status === 409
+        ? 'The vacancy has changed. Reload the latest revision before continuing.'
+        : error.status === 403
+          ? 'You do not have permission to perform this action.'
+          : 'The operation could not be confirmed. Reload before retrying.',
+    );
   }
 
   statusLabel(value: string): string {
