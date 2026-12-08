@@ -652,7 +652,22 @@ public sealed class AuditWriter : IAuditWriter
             hasEntityId &&
             reasonCode == "retention_integration_pending";
 
-        if (!isRetentionBlockedEvent &&
+        // Initial accounts are created by the trusted
+        // installation command, not by a public HTTP request.
+        var isInitialAccountEvent =
+            module == "Accounts" &&
+            entityType == "Account" &&
+            action == "InitialAccountCreated" &&
+            role == "System" &&
+            request.ActorUserId is null &&
+            outcome == "success" &&
+            hasEntityId &&
+            reasonCode is null &&
+            request.CorrelationId.HasValue &&
+            request.CorrelationId.Value != Guid.Empty;
+
+        if (!isInitialAccountEvent &&
+            !isRetentionBlockedEvent &&
             !isJiraSyncTerminalEvent &&
             !isJiraSyncRequestEvent &&
             !isJiraMappingEvent &&
