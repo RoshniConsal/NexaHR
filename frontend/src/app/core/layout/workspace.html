@@ -124,7 +124,19 @@
         </div>
       }
 
-      <router-outlet />
+      @if (auth.isAuthenticated() && auth.profile()) {
+        <router-outlet />
+      } @else if (!error()) {
+        <div role="status">
+          <p>Your session has ended. Please sign in again.</p>
+          <button
+            class="hr-button hr-button--secondary"
+            type="button"
+            (click)="returnToLogin()">
+            Return to sign in
+          </button>
+        </div>
+      }
     </main>
   </div>
 </div>

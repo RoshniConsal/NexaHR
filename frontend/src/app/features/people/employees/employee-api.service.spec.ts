@@ -31,7 +31,12 @@ describe('EmployeeApiService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [
       provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(),
-      { provide: AuthService, useValue: { accessToken: () => of('test-bearer'), clear: () => undefined } },
+      { provide: AuthService, useValue: {
+        accessToken: () => of('test-bearer'),
+        clear: () => undefined,
+        getSessionGeneration: () => 0,
+        isAuthenticated: () => true,
+      } },
       { provide: Router, useValue: { navigateByUrl: () => Promise.resolve(true) } },
     ] });
     api = TestBed.inject(EmployeeApiService);

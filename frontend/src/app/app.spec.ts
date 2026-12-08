@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import {
@@ -48,6 +49,45 @@ describe('HR360 sign-in and route protection', () => {
     expect(page.form.invalid).toBe(true);
     expect(page.busy()).toBe(false);
     http.expectNone('/api/v1/auth/login');
+  });
+
+
+  it('shows a timeout message and releases the sign-in button', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/login', Login);
+
+    vi.useFakeTimers();
+
+    try {
+      page.form.setValue({
+        email: 'candidate@example.test',
+        password: 'Test-password'
+      });
+
+      page.submit();
+
+      const request = http.expectOne('/api/v1/auth/login');
+
+      expect(page.busy()).toBe(true);
+
+      vi.advanceTimersByTime(15000);
+
+      expect(request.cancelled).toBe(true);
+      expect(page.busy()).toBe(false);
+
+      expect(page.error()).toBe(
+        'Sign-in timed out. Please try again shortly.'
+      );
+
+      expect(TestBed.inject(AuthService).isAuthenticated())
+        .toBe(false);
+
+      expect(TestBed.inject(Router).url).toBe('/login');
+
+      http.expectNone('/api/v1/me');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows a rejected login without opening the workspace', async () => {
