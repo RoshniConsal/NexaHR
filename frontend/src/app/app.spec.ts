@@ -73,6 +73,65 @@ describe('HR360 sign-in and route protection', () => {
     expect(TestBed.inject(AuthService).isAuthenticated()).toBe(false);
     expect(TestBed.inject(Router).url).toBe('/login');
   });
+
+  for (const status of [502, 503, 504]) {
+    it(`shows a safe connectivity message for upstream status ${status}`, async () => {
+      const harness = await RouterTestingHarness.create();
+      const page = await harness.navigateByUrl('/login', Login);
+
+      page.form.setValue({ email: 'candidate@example.test', password: 'Test-password' });
+      page.submit();
+      http.expectOne('/api/v1/auth/login').flush(
+        status === 502 ? 'Synthetic proxy connection error' : { message: 'Synthetic internal proxy diagnostic' },
+        { status, statusText: 'Upstream failure' }
+      );
+
+      expect(page.error()).toBe('The sign-in service is temporarily unavailable. Please try again shortly.');
+      expect(page.busy()).toBe(false);
+      expect(TestBed.inject(AuthService).isAuthenticated()).toBe(false);
+      expect(TestBed.inject(Router).url).toBe('/login');
+    });
+  }
+
+  it('preserves the network error message for status zero', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/login', Login);
+
+    page.form.setValue({ email: 'candidate@example.test', password: 'Test-password' });
+    page.submit();
+    http.expectOne('/api/v1/auth/login').error(new ProgressEvent('error'));
+
+    expect(page.error()).toBe('Unable to connect. Please try again shortly.');
+    expect(page.busy()).toBe(false);
+  });
+
+  it('preserves the rate limit message', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/login', Login);
+
+    page.form.setValue({ email: 'candidate@example.test', password: 'Test-password' });
+    page.submit();
+    http.expectOne('/api/v1/auth/login').flush(null, { status: 429, statusText: 'Too Many Requests' });
+
+    expect(page.error()).toBe('Too many attempts. Please wait before trying again.');
+    expect(page.busy()).toBe(false);
+  });
+
+  it('preserves API account and validation messages', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/login', Login);
+    page.form.setValue({ email: 'candidate@example.test', password: 'Test-password' });
+
+    for (const [status, message] of [
+      [403, 'Confirm your email before signing in.'],
+      [400, 'The sign-in request is invalid.']
+    ] as const) {
+      page.submit();
+      http.expectOne('/api/v1/auth/login').flush({ message }, { status, statusText: 'Request rejected' });
+      expect(page.error()).toBe(message);
+      expect(page.busy()).toBe(false);
+    }
+  });
 });
 
 

@@ -49,6 +49,11 @@ export class Login {
       error: (error: unknown) => {
         if (error instanceof HttpErrorResponse) {
           const message = error.error?.message;
+          if ([502, 503, 504].includes(error.status)) {
+            this.error.set('The sign-in service is temporarily unavailable. Please try again shortly.');
+            return;
+          }
+
           this.error.set(
             error.status === 0
               ? 'Unable to connect. Please try again shortly.'
