@@ -11,6 +11,9 @@ using NexaHR.Domain.Entities;
 using NexaHR.Infrastructure.Persistence;
 using NexaHR.Infrastructure.Services.Vacancies;
 
+if (args is ["--cv-storage-restrictive-umask"])
+    return CvFileStorageRegressionChecks.RunRestrictiveUmaskChild();
+
 var tests = new (string Name, Action Run)[]
 {
     ("Scorecard builder maps normalized create input to the supplied revision", CreateCriteria),
@@ -41,7 +44,8 @@ foreach (var (name, run) in tests)
 }
 
 Console.WriteLine($"{tests.Length - failures}/{tests.Length} regression checks passed.");
-return failures == 0 ? 0 : 1;
+var storageFailures = CvFileStorageRegressionChecks.Run();
+return failures + storageFailures == 0 ? 0 : 1;
 
 static void Require(bool condition, string message)
 {
