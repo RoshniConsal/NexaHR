@@ -1,0 +1,92 @@
+<main class="login-page">
+  <section class="brand-panel" aria-label="About HR360">
+    <a class="brand" href="/login"
+       aria-label="HR360 sign in">
+      <span class="brand-symbol" aria-hidden="true">360</span>
+      <span>{{ brand.name }}</span>
+    </a>
+
+    <div class="brand-message">
+      <h1 class="hr-page-heading hr-feature-heading">Hiring and employee services</h1>
+      <p>Manage recruitment, people, and everyday work in HR360.</p>
+    </div>
+  </section>
+
+  <section class="form-panel" aria-labelledby="login-title">
+    <div class="login-card hr-card hr-public-card">
+      <h2 class="hr-page-heading hr-feature-heading" id="login-title">Sign in to HR360</h2>
+      <p class="intro">Use your HR360 account email and password.</p>
+
+      <form [formGroup]="form" (ngSubmit)="submit()"
+            [attr.aria-busy]="busy()" novalidate>
+        <div class="field">
+          <label for="email">Email address</label>
+          <input class="hr-input hr-workflow-input" id="email" type="email" formControlName="email"
+                 autocomplete="username"
+                 placeholder="you@company.com"
+                 [readOnly]="busy()"
+                 [attr.aria-invalid]="form.controls.email.touched &&
+                   form.controls.email.invalid"
+                 aria-describedby="email-error">
+          @if (form.controls.email.touched &&
+               form.controls.email.invalid) {
+            <small id="email-error" class="field-error hr-validation hr-workflow-validation">
+              Enter a valid email address.
+            </small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-field">
+            <input class="hr-input hr-workflow-input" id="password"
+                   [type]="showPassword() ? 'text' : 'password'"
+                   formControlName="password"
+                   autocomplete="current-password"
+                   [readOnly]="busy()"
+                   [attr.aria-invalid]="form.controls.password.touched &&
+                     form.controls.password.invalid"
+                   aria-describedby="password-error">
+            <button type="button" class="reveal"
+                    [attr.aria-pressed]="showPassword()"
+                    (click)="showPassword.set(!showPassword())">
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          @if (form.controls.password.touched &&
+               form.controls.password.invalid) {
+            <small id="password-error" class="field-error hr-validation hr-workflow-validation">
+              Enter your password.
+            </small>
+          }
+        </div>
+
+        <div class="recovery-link">
+          <a routerLink="/forgot-password">Forgot password?</a>
+        </div>
+
+        @if (error()) {
+          <div class="error-banner hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
+        }
+
+        <button class="sign-in hr-button hr-workflow-button hr-button--primary" type="submit" [disabled]="busy()">
+          {{ busy() ? 'Signing in...' : 'Sign in' }}
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+      </form>
+
+      <nav class="access-links" aria-label="Account access">
+        <p>New candidate?</p>
+        <a class="candidate-signup hr-button hr-workflow-button hr-button--secondary"
+           routerLink="/candidate-signup">
+          Candidate Sign Up
+        </a>
+        <a class="verification-link"
+           routerLink="/resend-verification">
+          Resend verification email
+        </a>
+      </nav>
+
+    </div>
+  </section>
+</main>

@@ -1,0 +1,74 @@
+<main class="access-shell">
+  <header class="access-header hr-public-bar">
+    <a class="brand" routerLink="/careers">
+      HR<span>360</span>
+    </a>
+  </header>
+
+  <section class="access-content">
+    <article class="action-card hr-card hr-public-card">
+      <div class="action-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="16" rx="3"/>
+          <path d="m3 6 9 7 9-7"/>
+        </svg>
+      </div>
+
+      @if (completed()) {
+        <h1 class="hr-page-heading hr-feature-heading">Email verified</h1>
+
+        <div class="success-banner" role="status">
+          Your email address has been verified successfully.
+          You can now sign in to your candidate account.
+        </div>
+
+        <a class="primary-button hr-button hr-workflow-button hr-button--primary" routerLink="/login">
+          Continue to sign in
+        </a>
+      } @else {
+        <h1 class="hr-page-heading hr-feature-heading">Verify your email</h1>
+
+        <p class="description">
+          Confirm your email address to activate
+          your candidate account.
+        </p>
+
+        @if (error()) {
+          <div class="error-banner hr-feedback hr-feedback--error" role="alert">
+            {{ error() }}
+          </div>
+        } @else if (!validLink()) {
+          <div class="error-banner hr-feedback hr-feedback--error" role="alert">
+            This verification link is incomplete or invalid.
+            Open the original email or request a new link.
+          </div>
+        }
+
+        @if (validLink()) {
+          <button
+            type="button"
+            class="primary-button hr-button hr-workflow-button hr-button--primary"
+            [disabled]="busy()"
+            (click)="verify()"
+          >
+            {{ busy() ? 'Verifying…' : 'Verify email address' }}
+          </button>
+        }
+
+        <div class="action-links">
+          <a routerLink="/resend-verification">
+            Request a new verification link
+          </a>
+
+          <a routerLink="/login">Back to sign in</a>
+        </div>
+      }
+    </article>
+  </section>
+
+  <footer class="access-footer">
+    HR360 · Candidate portal
+  </footer>
+</main>

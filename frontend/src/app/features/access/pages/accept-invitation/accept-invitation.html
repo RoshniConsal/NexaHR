@@ -1,0 +1,355 @@
+<div class="invitation-page">
+  <header class="invitation-header hr-public-bar">
+    <a routerLink="/login" class="brand">
+      HR<span>360</span>
+    </a>
+
+    <a routerLink="/careers">Explore careers</a>
+  </header>
+
+  <main class="invitation-main">
+    <section
+      class="invitation-card hr-card hr-public-card"
+      aria-labelledby="invitation-title"
+    >
+      <div class="invitation-icon" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+        >
+          <rect x="3" y="5" width="18" height="14" rx="2"/>
+          <path d="m3 7 9 6 9-6"/>
+        </svg>
+      </div>
+
+      <p class="eyebrow">SECURE ACCOUNT INVITATION</p>
+
+      <h1 class="hr-page-heading hr-feature-heading" id="invitation-title">
+        You're invited to HR360
+      </h1>
+
+      <p class="intro">
+        Review your invitation before continuing
+        to your account.
+      </p>
+
+      @if (error()) {
+        <div class="error-notice" role="alert">
+          {{ error() }}
+        </div>
+      }
+
+      @if (completed()) {
+        <div class="verified-notice" role="status">
+          <strong>Invitation accepted successfully</strong>
+          @if (acceptedWithSession()) {
+            <p>Your invitation has been accepted.</p>
+          } @else {
+            <p>
+              Your account is ready. Sign in using
+              your invited email address and password.
+            </p>
+          }
+        </div>
+
+        @if (acceptedWithSession() && currentProfile()) {
+          <a class="primary-action action-link"
+             routerLink="/workspace">
+            Continue to workspace
+          </a>
+        } @else {
+          <a class="primary-action action-link"
+             routerLink="/login">
+            Sign in to HR360
+          </a>
+        }
+      } @else if (securingLink()) {
+        <div class="neutral-notice" role="status">
+          Securing your invitation link...
+        </div>
+      } @else if (!validLink()) {
+        <div class="neutral-notice">
+          <strong>Invitation unavailable</strong>
+          <p>
+            Please contact your HR administrator
+            to request a valid invitation.
+          </p>
+        </div>
+      } @else if (loading()) {
+        <div class="neutral-notice hr-feedback hr-feedback--loading" role="status">
+          Checking your invitation...
+        </div>
+      } @else if (preview(); as invitation) {
+        <div class="verified-notice" role="status">
+          Invitation verified
+        </div>
+
+        <dl class="invitation-details">
+          <div>
+            <dt>Invited email</dt>
+            <dd>{{ invitation.maskedEmail }}</dd>
+          </div>
+
+          <div>
+            <dt>Assigned role</dt>
+            <dd>{{ roleLabel(invitation.role) }}</dd>
+          </div>
+
+          <div>
+            <dt>Expires</dt>
+            <dd>
+              {{ invitation.expiresAtUtc | date:'medium' }}
+            </dd>
+          </div>
+        </dl>
+
+        <p class="security-note">
+          This invitation is linked to the assigned
+          email address and role.
+        </p>
+
+        @if (currentProfile(); as profile) {
+          <div class="neutral-notice">
+            <strong>Signed-in account</strong>
+            <p>{{ profile.email }}</p>
+            <p>{{ roleLabel(profile.role) }}</p>
+          </div>
+
+          @if (profile.role !== invitation.role) {
+            <p class="field-error hr-validation hr-workflow-validation">
+              This account does not have the invited role.
+              Use the correct account.
+            </p>
+          }
+
+          <button
+            type="button"
+            class="primary-action hr-button hr-workflow-button hr-button--secondary"
+            (click)="submitExistingAccount()"
+            [disabled]="
+              saving() ||
+              signingIn() ||
+              signingOut() ||
+              profile.role !== invitation.role ||
+              !profile.isActive ||
+              !profile.emailConfirmed
+            "
+          >
+            {{ saving() ? 'Accepting...' : 'Accept invitation' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondary-action hr-button hr-workflow-button hr-button--secondary"
+            (click)="signOutForInvitation()"
+            [disabled]="saving() || signingIn() || signingOut()"
+          >
+            {{
+              signingOut()
+                ? 'Signing out...'
+                : 'Use a different account'
+            }}
+          </button>
+        } @else if (existingAccount() || signInRequired()) {
+          <form
+            class="account-form"
+            [formGroup]="signInForm"
+            (ngSubmit)="submitSignIn()"
+            novalidate
+          >
+            <h2>Sign in to your existing account</h2>
+
+            <fieldset [disabled]="signingIn() || signingOut()">
+              <label for="existing-email">Email address</label>
+
+              <input class="hr-input hr-workflow-input"
+                id="existing-email"
+                type="email"
+                formControlName="email"
+                autocomplete="username"
+                maxlength="256"
+                required
+              />
+
+              <label for="existing-password">Password</label>
+
+              <input class="hr-input hr-workflow-input"
+                id="existing-password"
+                type="password"
+                formControlName="password"
+                autocomplete="current-password"
+                maxlength="128"
+                required
+              />
+
+              <button
+                class="primary-action hr-button hr-workflow-button hr-button--primary"
+                type="submit"
+                [disabled]="signingIn() || signingOut()"
+              >
+                {{ signingIn() ? 'Signing in...' : 'Sign in' }}
+              </button>
+            </fieldset>
+          </form>
+
+          @if (!signInRequired()) {
+            <button
+              class="secondary-action hr-button hr-workflow-button hr-button--secondary"
+              type="button"
+              (click)="chooseNewAccount()"
+              [disabled]="signingIn() || signingOut()"
+            >
+              Create a new account instead
+            </button>
+          }
+        } @else {
+          <form
+            class="account-form"
+            [formGroup]="form"
+            (ngSubmit)="submitNewAccount()"
+            novalidate
+          >
+            <h2>Create your account</h2>
+
+            <fieldset [disabled]="saving()">
+              <label for="invitation-name">
+                Full name
+              </label>
+
+              <input class="hr-input hr-workflow-input"
+                id="invitation-name"
+                formControlName="fullName"
+                autocomplete="name"
+                maxlength="200"
+                required
+              />
+
+              @if (
+                form.controls.fullName.touched &&
+                form.controls.fullName.invalid
+              ) {
+                <p class="field-error hr-validation hr-workflow-validation">
+                  Enter a valid name of 2 to 200 characters.
+                </p>
+              }
+
+              <label for="invitation-password">
+                Password
+              </label>
+
+              <div class="password-field">
+                <input class="hr-input hr-workflow-input"
+                  id="invitation-password"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  maxlength="128"
+                  required
+                />
+
+                <button
+                  type="button"
+                  class="password-toggle hr-button hr-workflow-button hr-button--secondary"
+                  (click)="showPassword.set(!showPassword())"
+                  [attr.aria-pressed]="showPassword()"
+                >
+                  {{ showPassword() ? 'Hide' : 'Show' }}
+                </button>
+              </div>
+
+              <p class="field-hint">
+                At least 8 characters, including uppercase,
+                lowercase, a number and a symbol.
+              </p>
+
+              @if (
+                form.controls.password.touched &&
+                form.controls.password.invalid
+              ) {
+                <p class="field-error hr-validation hr-workflow-validation">
+                  Password requirements are not satisfied.
+                </p>
+              }
+
+              <label for="invitation-confirm-password">
+                Confirm password
+              </label>
+
+              <div class="password-field">
+                <input class="hr-input hr-workflow-input"
+                  id="invitation-confirm-password"
+                  [type]="showConfirmation() ? 'text' : 'password'"
+                  formControlName="confirmPassword"
+                  autocomplete="new-password"
+                  maxlength="128"
+                  required
+                />
+
+                <button
+                  type="button"
+                  class="password-toggle hr-button hr-workflow-button hr-button--secondary"
+                  (click)="showConfirmation.set(!showConfirmation())"
+                  [attr.aria-pressed]="showConfirmation()"
+                >
+                  {{ showConfirmation() ? 'Hide' : 'Show' }}
+                </button>
+              </div>
+
+              @if (
+                form.controls.confirmPassword.touched &&
+                (
+                  form.controls.confirmPassword.invalid ||
+                  form.hasError('passwordMismatch')
+                )
+              ) {
+                <p class="field-error hr-validation hr-workflow-validation">
+                  Enter the same password again.
+                </p>
+              }
+
+              <button
+                type="submit"
+                class="primary-action hr-button hr-workflow-button hr-button--primary"
+                [disabled]="saving()"
+              >
+                {{
+                  saving()
+                    ? 'Creating account...'
+                    : 'Accept invitation and create account'
+                }}
+              </button>
+            </fieldset>
+          </form>
+
+          <button
+            type="button"
+            class="secondary-action hr-button hr-workflow-button hr-button--secondary"
+            (click)="chooseExistingAccount()"
+            [disabled]="saving()"
+          >
+            Already have an account? Sign in
+          </button>
+        }
+      } @else {
+        <button
+          class="primary-action hr-button hr-workflow-button hr-button--secondary"
+          type="button"
+          (click)="loadPreview()"
+          [disabled]="loading()"
+        >
+          {{ error() ? 'Try again' : 'Review invitation' }}
+        </button>
+      }
+
+      <footer class="invitation-footer">
+        <a routerLink="/login">Back to sign in</a>
+      </footer>
+    </section>
+
+    <p class="privacy-note">
+      Secure access · HR360
+    </p>
+  </main>
+</div>

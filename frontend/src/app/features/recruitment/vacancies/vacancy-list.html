@@ -1,0 +1,164 @@
+<section class="vacancy-page">
+  <header class="page-heading hr-toolbar hr-feature-toolbar">
+    <div>
+      <span class="eyebrow">RECRUITMENT</span>
+
+      <h1 class="hr-page-heading hr-feature-heading hr-feature-heading--icon"><svg class="hr-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18" /></svg>
+        {{ isCeo() ? 'Vacancy approvals' : 'Vacancy management' }}
+      </h1>
+
+      <p>
+        @if (isCeo()) {
+          Review vacancy requests and track hiring approvals.
+        } @else {
+          Manage job vacancies, approval requests and publications.
+        }
+      </p>
+    </div>
+    @if (isHr()) {
+      <a class="create-link" routerLink="/workspace/recruitment/vacancies/new">
+        + Create vacancy
+      </a>
+    }
+  </header>
+
+  <form class="filters hr-feature-filters" (ngSubmit)="applyFilters()">
+    <div class="field search-field">
+      <label for="vacancy-search">Search vacancies</label>
+
+      <input class="hr-input hr-workflow-input"
+        id="vacancy-search"
+        name="search"
+        type="search"
+        maxlength="200"
+        placeholder="Search by job title"
+        [(ngModel)]="search"
+      />
+    </div>
+
+    <div class="field">
+      <label for="vacancy-status">Status</label>
+
+      <select class="hr-input hr-workflow-input" id="vacancy-status" name="status" [(ngModel)]="status">
+        <option value="">All statuses</option>
+
+        @for (item of statuses; track item) {
+          <option [value]="item">
+            {{ statusLabel(item) }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">Search</button>
+
+    <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button" (click)="clearFilters()">Clear</button>
+  </form>
+
+  <section class="results" aria-label="Vacancy results">
+    <div class="results-heading">
+      <h2>Vacancies</h2>
+
+      @if (!loading() && !error()) {
+        <span>{{ totalCount() }} {{ totalCount() === 1 ? 'record' : 'records' }}</span>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="state" role="status">Loading vacancies...</div>
+    } @else if (error()) {
+      <div class="state error" role="alert">
+        <p>{{ error() }}</p>
+
+        <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="retry()">Try again</button>
+      </div>
+    } @else if (!vacancies().length) {
+      <div class="state">
+        <h3>No vacancies found</h3>
+        <p>Try changing your search or status filter.</p>
+
+        <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="clearFilters()">Clear filters</button>
+      </div>
+    } @else {
+      <div class="table-wrap hr-table-wrapper hr-feature-table" role="region" aria-label="Vacancy results table" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Vacancy</th>
+              <th scope="col">Department</th>
+              <th scope="col">Openings</th>
+              <th scope="col">Closing date</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (item of vacancies(); track item.vacancyId) {
+              <tr>
+                <td data-label="Vacancy">
+                  <a
+                    class="vacancy-link"
+                    [routerLink]="['/workspace/recruitment/vacancies', item.vacancyId]"
+                  >
+                    {{ item.title }}
+                  </a>
+
+                  <small>
+                    {{ employmentLabel(item.employmentType) }}
+                    · {{ item.workMode }}
+                  </small>
+
+                  <small> {{ item.location }} · Revision {{ item.revision }} </small>
+                </td>
+
+                <td data-label="Department">
+                  {{ item.departmentName }}
+                </td>
+
+                <td data-label="Openings">
+                  {{ item.openings }}
+                </td>
+
+                <td data-label="Closing date">
+                  <time [attr.datetime]="item.closingDate">
+                    {{ item.closingDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+                  </time>
+                </td>
+
+                <td data-label="Status">
+                  <span class="status hr-workflow-badge" [attr.data-status]="item.status">
+                    {{ statusLabel(item.status) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="pagination">
+        <span> Page {{ page() }} of {{ totalPages() }} </span>
+
+        <div>
+          <button
+            type="button"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="page() <= 1"
+            (click)="changePage(page() - 1)"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="page() >= totalPages()"
+            (click)="changePage(page() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+</section>

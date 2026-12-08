@@ -1,0 +1,45 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <fieldset class="interview-fields" [disabled]="submitting() || blocked()">
+    <legend>Private HR feedback</legend>
+    <p class="scope">Assess every criterion and explain the evidence for each score.</p>
+    <div formArrayName="ratings">
+      @for (criterion of details().criteria; track criterion.vacancyCriterionId; let i = $index) {
+        <fieldset class="interview-fields assessment" [formGroupName]="i">
+          <legend>{{ criterion.label }}</legend>
+          <div class="filter-grid">
+            <label>Score
+              <select class="hr-input hr-workflow-input" formControlName="rating" required>
+                <option [ngValue]="null">Select a score</option>
+                @for (score of scores; track score) {
+                  <option [ngValue]="score">{{ score }} / 5</option>
+                }
+              </select>
+            </label>
+            <label>Evidence
+              <textarea class="hr-input hr-workflow-input" formControlName="evidenceComment" rows="3" maxlength="2000" required></textarea>
+            </label>
+          </div>
+        </fieldset>
+      }
+    </div>
+    <div class="filter-grid">
+      <label>Recommendation
+        <select class="hr-input hr-workflow-input" formControlName="recommendation" required>
+          <option value="">Select a recommendation</option>
+          @for (recommendation of recommendations; track recommendation) {
+            <option [value]="recommendation">{{ recommendation }}</option>
+          }
+        </select>
+      </label>
+      <label>Feedback summary
+        <textarea class="hr-input hr-workflow-input" formControlName="summary" rows="4" maxlength="5000" required></textarea>
+      </label>
+    </div>
+    @if (validation()) {
+      <p role="alert" class="error hr-validation hr-workflow-validation">{{ validation() }}</p>
+    }
+    <div class="actions hr-feature-actions">
+      <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">{{ submitting() ? 'Saving…' : 'Save feedback' }}</button>
+    </div>
+  </fieldset>
+</form>

@@ -1,0 +1,349 @@
+<section class="accounts-page">
+  <header class="page-heading hr-feature-toolbar">
+    <div>
+      <span class="eyebrow">Administration</span>
+      <h1 class="hr-page-heading hr-feature-heading">Accounts</h1>
+      <p>View and manage user access across HR360.</p>
+    </div>
+  </header>
+
+  <section class="summary-card">
+    <span>Matching accounts</span>
+    <strong>
+      @if (loading() || error()) {
+        —
+      } @else {
+        {{ totalCount() }}
+      }
+    </strong>
+    <small>Based on your access and selected filters</small>
+  </section>
+
+  <section class="panel hr-surface hr-feature-panel">
+    <div class="panel-heading">
+      <h2>User accounts</h2>
+      <p>Search and filter registered accounts.</p>
+    </div>
+
+    <form class="filters hr-feature-filters" (ngSubmit)="load()">
+      <label>
+        Search
+        <input class="hr-input hr-workflow-input"
+          name="search"
+          [(ngModel)]="search"
+          maxlength="200"
+          placeholder="Name or email"
+          [disabled]="loading() || saving()"
+        />
+      </label>
+
+      <label>
+        Role
+        <select class="hr-input hr-workflow-input"
+          name="role"
+          [(ngModel)]="role"
+          [disabled]="loading() || saving()"
+        >
+          <option value="">All roles</option>
+          <option value="CEO">CEO</option>
+          <option value="HRManager">HR Manager</option>
+          <option value="Employee">Employee</option>
+          <option value="Candidate">Candidate</option>
+        </select>
+      </label>
+
+      <label>
+        Status
+        <select class="hr-input hr-workflow-input"
+          name="status"
+          [(ngModel)]="status"
+          [disabled]="loading() || saving()"
+        >
+          <option value="">All statuses</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </label>
+
+      <div class="filter-actions">
+        <button
+          class="primary hr-button hr-workflow-button hr-button--primary"
+          type="submit"
+          [disabled]="loading() || saving()"
+        >Search</button>
+
+        <button
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
+          type="button"
+          [disabled]="loading() || saving()"
+          (click)="clearFilters()"
+        >Clear</button>
+      </div>
+    </form>
+
+    @if (loading()) {
+      <div class="state hr-feedback hr-feedback--loading" role="status">
+        Loading accounts…
+      </div>
+    } @else if (error()) {
+      <div class="state error hr-feedback hr-feedback--error" role="alert">
+        <p>{{ error() }}</p>
+        <button
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
+          (click)="load(page())"
+        >Retry</button>
+      </div>
+    } @else if (!accounts().length) {
+      <div class="state">
+        <h3>No accounts found</h3>
+        <p>Try changing your search or filters.</p>
+      </div>
+    } @else {
+      <div
+        class="table-wrap hr-table-wrapper hr-feature-table"
+        tabindex="0"
+        role="region"
+        aria-label="User accounts table"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Account</th>
+              <th scope="col">Role</th>
+              <th scope="col">Status</th>
+              <th scope="col">Email verification</th>
+              <th scope="col">Created</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (account of accounts(); track account.accountId) {
+              <tr>
+                <td>
+                  <div class="identity">
+                    <span class="avatar">
+                      {{ initials(account.fullName) }}
+                    </span>
+                    <div>
+                      <strong>{{ account.fullName }}</strong>
+                      <small>{{ account.email }}</small>
+                    </div>
+                  </div>
+                </td>
+
+                <td>{{ roleLabel(account.role) }}</td>
+
+                <td>
+                  <span
+                    class="status hr-workflow-badge"
+                    [class.inactive]="!account.isActive"
+                  >
+                    {{ account.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                <td>
+                  {{ account.emailConfirmed
+                    ? 'Verified' : 'Not verified' }}
+                </td>
+
+                <td>
+                  {{ account.createdAtUtc | date:'dd MMM yyyy' }}
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="secondary hr-button hr-workflow-button hr-button--secondary"
+                    [disabled]="detailLoading() || saving()"
+                    (click)="openAccount(account.accountId)"
+                    [attr.aria-label]="'View account ' + account.fullName"
+                  >View details</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="pagination">
+        <span>
+          Page {{ page() }} of {{ totalPages() }}
+        </span>
+
+        <div>
+          <button
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="saving() || page() <= 1"
+            (click)="load(page() - 1)"
+          >Previous</button>
+
+          <button
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="saving() || page() >= totalPages()"
+            (click)="load(page() + 1)"
+          >Next</button>
+        </div>
+      </footer>
+    }
+  </section>
+
+  @if (detailLoading()) {
+    <section class="panel detail-panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">
+      Loading account details…
+    </section>
+  }
+
+  @if (detailError()) {
+    <section class="panel detail-panel error hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
+      <p>{{ detailError() }}</p>
+      <button
+        type="button"
+        class="secondary hr-button hr-workflow-button hr-button--secondary"
+        (click)="closeAccount()"
+      >Dismiss</button>
+    </section>
+  }
+
+  @if (selectedAccount(); as account) {
+    <section class="panel detail-panel hr-surface hr-feature-panel" aria-labelledby="account-details">
+      <div class="detail-heading">
+        <div>
+          <h2 id="account-details">Account details</h2>
+          <p>{{ account.fullName }}</p>
+        </div>
+        <button
+          type="button"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
+          [disabled]="saving()"
+          (click)="closeAccount()"
+        >Close</button>
+      </div>
+
+      <dl class="detail-grid">
+        <div>
+          <dt>Full name</dt>
+          <dd>{{ account.fullName }}</dd>
+        </div>
+        <div>
+          <dt>Email address</dt>
+          <dd>{{ account.email }}</dd>
+        </div>
+        <div>
+          <dt>Role</dt>
+          <dd>{{ roleLabel(account.role) }}</dd>
+        </div>
+        <div>
+          <dt>Account status</dt>
+          <dd>{{ account.isActive ? 'Active' : 'Inactive' }}</dd>
+        </div>
+        <div>
+          <dt>Email verification</dt>
+          <dd>{{ account.emailConfirmed ? 'Verified' : 'Not verified' }}</dd>
+        </div>
+        <div>
+          <dt>Privileged access</dt>
+          <dd>{{ account.hasPrivilegedAccess ? 'Granted' : 'Not granted' }}</dd>
+        </div>
+        <div>
+          <dt>Created</dt>
+          <dd>{{ account.createdAtUtc | date:'medium' }}</dd>
+        </div>
+        <div>
+          <dt>Last updated</dt>
+          <dd>{{ account.updatedAtUtc ? (account.updatedAtUtc | date:'medium') : '—' }}</dd>
+        </div>
+        <div>
+          <dt>Deactivated</dt>
+          <dd>{{ account.deactivatedAtUtc ? (account.deactivatedAtUtc | date:'medium') : '—' }}</dd>
+        </div>
+      </dl>
+
+      @if (actionSuccess()) {
+        <p class="success-message" role="status">{{ actionSuccess() }}</p>
+      }
+
+      @if (actionError()) {
+        <p class="error-message" role="alert">{{ actionError() }}</p>
+      }
+
+      @if (canChangeStatus(account)) {
+        @if (!confirming()) {
+          <div class="detail-actions">
+            <button
+              type="button"
+              class="secondary hr-button hr-workflow-button hr-button--secondary"
+              [disabled]="saving()"
+              (click)="openAccount(account.accountId)"
+            >Refresh details</button>
+            <button class="hr-button hr-workflow-button hr-button--secondary"
+              type="button"
+              [class.danger]="account.isActive"
+              [class.primary]="!account.isActive"
+              [disabled]="saving() || loading() || refreshRequired()"
+              (click)="beginStatusChange()"
+            >
+              {{ account.isActive ? 'Deactivate account' : 'Activate account' }}
+            </button>
+          </div>
+        } @else {
+          <form
+            class="confirmation"
+            (ngSubmit)="changeStatus()"
+          >
+            <h3>
+              Confirm {{ account.isActive ? 'deactivation' : 'activation' }}
+            </h3>
+
+            @if (account.isActive) {
+              <p>
+                Deactivation blocks account access and revokes
+                existing authentication sessions.
+              </p>
+            } @else {
+              <p>Activation restores account eligibility to sign in.</p>
+            }
+
+            <label>
+              Reason (required)
+              <textarea class="hr-input hr-workflow-input"
+                name="reason"
+                [(ngModel)]="reason"
+                required
+                minlength="3"
+                maxlength="500"
+                rows="4"
+                [disabled]="saving()"
+              ></textarea>
+            </label>
+
+            <small>{{ reason.length }}/500 characters</small>
+
+            <div class="detail-actions">
+              <button
+                type="button"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
+                [disabled]="saving()"
+                (click)="cancelStatusChange()"
+              >Cancel</button>
+
+              <button class="hr-button hr-workflow-button hr-button--primary"
+                type="submit"
+                [class.danger]="account.isActive"
+                [class.primary]="!account.isActive"
+                [disabled]="saving() || loading() || refreshRequired() || reason.trim().length < 3 || reason.length > 500"
+              >
+                {{ saving() ? 'Saving…' : 'Confirm change' }}
+              </button>
+            </div>
+          </form>
+        }
+      } @else {
+        <p class="permission-note">
+          Status changes are unavailable for this account
+          under your current access permissions.
+        </p>
+      }
+    </section>
+  }
+</section>

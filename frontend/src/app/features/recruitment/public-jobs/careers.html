@@ -1,0 +1,190 @@
+<div class="careers-page">
+  <header class="public-header hr-public-bar">
+    <div class="header-inner">
+      <a class="brand" routerLink="/careers" aria-label="HR360 careers">
+        <span class="brand-symbol" aria-hidden="true">360</span>
+        <span>{{ brand.name }}</span>
+      </a>
+
+      <nav aria-label="Public navigation">
+        <a routerLink="/careers" aria-current="page">Careers</a>
+
+        <a class="sign-in" routerLink="/login">Sign in</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero" aria-labelledby="careers-heading">
+    <div class="hero-inner">
+      <span class="eyebrow">BUILD YOUR FUTURE</span>
+
+      <h1 class="hr-page-heading hr-feature-heading" id="careers-heading">Find your next opportunity.</h1>
+
+      <p>Explore open positions and take the next step in your career.</p>
+    </div>
+  </section>
+
+  <main class="main-content">
+    <form class="filters hr-feature-filters" aria-label="Filter job opportunities" (ngSubmit)="applyFilters()">
+      <div class="field search-field">
+        <label for="job-search">Search jobs</label>
+
+        <input class="hr-input hr-workflow-input"
+          id="job-search"
+          name="search"
+          type="search"
+          maxlength="200"
+          placeholder="Search job opportunities"
+          [(ngModel)]="search"
+        />
+      </div>
+
+      <div class="field">
+        <label for="employment-type"> Employment type </label>
+
+        <select class="hr-input hr-workflow-input" id="employment-type" name="employmentType" [(ngModel)]="employmentType">
+          <option value="">All types</option>
+
+          @for (type of employmentTypes; track type) {
+            <option [value]="type">
+              {{ employmentLabel(type) }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="work-mode">Work mode</label>
+
+        <select class="hr-input hr-workflow-input" id="work-mode" name="workMode" [(ngModel)]="workMode">
+          <option value="">All work modes</option>
+
+          @for (mode of workModes; track mode) {
+            <option [value]="mode">
+              {{ mode }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button class="primary-button hr-button hr-workflow-button hr-button--primary" type="submit">Find jobs</button>
+
+        <button class="clear-button hr-button hr-workflow-button hr-button--secondary" type="button" (click)="clearFilters()">Clear</button>
+      </div>
+    </form>
+
+    <section class="results" aria-labelledby="results-heading" [attr.aria-busy]="loading()">
+      <div class="results-heading">
+        <h2 id="results-heading">Open positions</h2>
+
+        @if (!loading() && !error()) {
+          <span aria-live="polite">
+            {{ totalCount() }}
+            {{ totalCount() === 1 ? 'opportunity' : 'opportunities' }}
+          </span>
+        }
+      </div>
+
+      @if (loading()) {
+        <div class="state-panel" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Loading job opportunities...</p>
+        </div>
+      } @else if (error()) {
+        <div class="state-panel error-panel" role="alert">
+          <h3>Unable to load jobs</h3>
+          <p>{{ error() }}</p>
+
+          <button class="primary-button hr-button hr-workflow-button hr-button--primary" type="button" (click)="retry()">Try again</button>
+        </div>
+      } @else if (jobs().length === 0) {
+        <div class="state-panel">
+          <h3>No opportunities found</h3>
+
+          <p>Try changing your search or filters. You can also check back for new openings.</p>
+
+          <button class="secondary-button hr-button hr-workflow-button hr-button--secondary" type="button" (click)="clearFilters()">
+            Clear filters
+          </button>
+        </div>
+      } @else {
+        <div class="job-grid">
+          @for (job of jobs(); track job.jobId) {
+            <article class="job-card">
+              <div class="card-top">
+                <span class="job-symbol" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <rect x="3" y="7" width="18" height="14" rx="2" />
+                    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" />
+                  </svg>
+                </span>
+
+                <span class="openings">
+                  {{ job.openings }}
+                  {{ job.openings === 1 ? 'opening' : 'openings' }}
+                </span>
+              </div>
+
+              <h3>{{ job.title }}</h3>
+
+              <p class="department">
+                {{ job.departmentName }}
+              </p>
+
+              <div class="job-tags">
+                <span>{{ job.location }}</span>
+
+                <span>
+                  {{ employmentLabel(job.employmentType) }}
+                </span>
+
+                <span>{{ job.workMode }}</span>
+              </div>
+
+              <div class="card-footer">
+                <span class="closing-date">
+                  Closes
+                  <time [attr.datetime]="job.closingDate">
+                    {{ job.closingDate + 'T00:00:00Z' | date: 'd MMM yyyy' : 'UTC' }}
+                  </time>
+                </span>
+
+                <a class="details-link" [routerLink]="['/careers', job.jobId]">
+                  View details
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </article>
+          }
+        </div>
+      }
+
+      @if (!loading() && !error() && totalPages() > 1) {
+        <nav class="pagination" aria-label="Job results pages">
+          <button
+            class="secondary-button hr-button hr-workflow-button hr-button--secondary"
+            type="button"
+            [disabled]="page() <= 1"
+            (click)="previousPage()"
+          >
+            Previous
+          </button>
+
+          <span> Page {{ page() }} of {{ totalPages() }} </span>
+
+          <button
+            class="secondary-button hr-button hr-workflow-button hr-button--secondary"
+            type="button"
+            [disabled]="page() >= totalPages()"
+            (click)="nextPage()"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    </section>
+  </main>
+
+  <footer class="public-footer">{{ brand.name }} &middot; {{ brand.tagline }}</footer>
+</div>

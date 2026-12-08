@@ -1,0 +1,328 @@
+<section class="page">
+  <header class="page-header hr-feature-toolbar">
+    <div>
+      <p class="eyebrow">TIME &amp; ATTENDANCE</p>
+      <h1 class="hr-page-heading hr-feature-heading">Attendance corrections</h1>
+      <p class="muted">
+        Request corrections and review attendance changes.
+      </p>
+    </div>
+
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button"
+      [disabled]="busy()"
+      (click)="load()">Refresh</button>
+  </header>
+
+  @if (error()) {
+    <div class="alert error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (notice()) {
+    <div class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</div>
+  }
+
+  <nav class="tabs" aria-label="Correction workspace">
+    @for (item of scopes(); track item) {
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button"
+        [class.active]="scope() === item"
+        [attr.aria-pressed]="scope() === item"
+        [disabled]="busy()"
+        (click)="changeScope(item)">
+        {{ item === 'Own' ? 'My requests' : 'Approval inbox' }}
+      </button>
+    }
+  </nav>
+
+  @if (scope() === 'Own' && employee()) {
+    <section class="panel hr-surface hr-feature-panel">
+      <h2>New correction request</h2>
+      <p class="muted">
+        All proposed times use Sri Lanka time (UTC+05:30).
+      </p>
+
+      <fieldset [disabled]="busy()">
+        <div class="form-grid">
+          <label>
+            Business date
+            <input class="hr-input hr-workflow-input" type="date"
+              [min]="employee()!.joiningDate"
+              [max]="today()"
+              [ngModel]="draft().businessDate"
+              (ngModelChange)="updateDraft('businessDate', $event)">
+          </label>
+
+          <div class="field-action">
+            <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="checkOriginal()">
+              {{ checking() ? 'Checking...' : 'Check original record' }}
+            </button>
+          </div>
+        </div>
+
+        @if (checkedDate()) {
+          <div class="original">
+            @if (original(); as record) {
+              <strong>Original attendance record</strong>
+              <p>
+                Clock-in:
+                {{ record.clockInAtUtc | date:'medium':'+0530' }}
+              </p>
+              <p>
+                Clock-out:
+                {{ record.clockOutAtUtc
+                  ? (record.clockOutAtUtc | date:'medium':'+0530')
+                  : 'Not recorded' }}
+              </p>
+              <p>Location: {{ record.location }}</p>
+            } @else {
+              No attendance record exists for the selected date.
+            }
+          </div>
+
+          <div class="form-grid">
+            <label>
+              Proposed clock-in
+              <input class="hr-input hr-workflow-input" type="time"
+                [ngModel]="draft().clockIn"
+                (ngModelChange)="updateDraft('clockIn', $event)">
+            </label>
+
+            <label>
+              Proposed clock-out (optional)
+              <input class="hr-input hr-workflow-input" type="time"
+                [ngModel]="draft().clockOut"
+                (ngModelChange)="updateDraft('clockOut', $event)">
+            </label>
+
+            <label>
+              Work location
+              <select class="hr-input hr-workflow-input"
+                [ngModel]="draft().location"
+                (ngModelChange)="updateDraft('location', $event)">
+                @for (location of locations; track location) {
+                  <option [value]="location">{{ location }}</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <label>
+            Reason
+            <textarea class="hr-input hr-workflow-input" rows="3" maxlength="1000"
+              [ngModel]="draft().reason"
+              (ngModelChange)="updateDraft('reason', $event)">
+            </textarea>
+          </label>
+
+          <p class="muted">
+            {{ draft().reason.length }}/1000 characters.
+            Submission does not immediately change attendance.
+          </p>
+
+          <button type="button" class="primary hr-button hr-workflow-button hr-button--primary"
+            [disabled]="!submitAllowed()"
+            (click)="submit()">Submit correction</button>
+        }
+      </fieldset>
+    </section>
+  }
+
+  <section class="panel hr-surface hr-feature-panel">
+    <h2>{{ scope() === 'Own'
+      ? 'Request history' : 'Requests awaiting review and history' }}</h2>
+
+    <fieldset [disabled]="busy()">
+      <div class="form-grid">
+        <label>
+          Status
+          <select class="hr-input hr-workflow-input" [ngModel]="status()"
+            (ngModelChange)="status.set($event)">
+            <option value="">
+              {{ scope() === 'Inbox'
+                ? 'Pending (default)'
+                : 'All statuses' }}
+            </option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </label>
+
+        <label>
+          From date
+          <input class="hr-input hr-workflow-input" type="date" [ngModel]="fromDate()"
+            (ngModelChange)="fromDate.set($event)">
+        </label>
+
+        <label>
+          To date
+          <input class="hr-input hr-workflow-input" type="date" [ngModel]="toDate()"
+            (ngModelChange)="toDate.set($event)">
+        </label>
+
+        <div class="field-action">
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="filter()">Apply filters</button>
+        </div>
+      </div>
+    </fieldset>
+
+    @if (loading()) {
+      <p class="hr-feedback hr-feedback--loading" role="status">Loading corrections...</p>
+    } @else if (rows().length === 0) {
+      <p class="muted">
+        {{ error() ? 'Records unavailable.' : 'No matching requests.' }}
+      </p>
+    } @else {
+      <div class="table-scroll hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Attendance corrections">
+        <table>
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Business date</th>
+              <th>Status</th>
+              <th>Required approver</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr>
+                <td>
+                  <strong>{{ row.employeeName }}</strong>
+                  <small>{{ row.employeeNumber }}</small>
+                </td>
+                <td>{{ row.businessDate }}</td>
+                <td>
+                  <span class="status hr-workflow-badge"
+                    [class.approved]="row.status === 'Approved'"
+                    [class.rejected]="row.status === 'Rejected'">
+                    {{ row.status }}
+                  </span>
+                </td>
+                <td>{{ row.requiredApproverRole }}</td>
+                <td>
+                  <button class="hr-button hr-workflow-button hr-button--secondary" type="button"
+                    [disabled]="busy()"
+                    (click)="openDetail(row)">View details</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <div class="pagination">
+      <span>{{ total() }} requests · Page {{ page() }}</span>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button"
+        [disabled]="busy() || page() === 1"
+        (click)="movePage(-1)">Previous</button>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button"
+        [disabled]="busy() || page() * pageSize >= total()"
+        (click)="movePage(1)">Next</button>
+    </div>
+  </section>
+
+  @if (detail(); as selected) {
+    <section class="panel hr-surface hr-feature-panel">
+      <header class="page-header hr-feature-toolbar">
+        <div>
+          <h2>Correction details</h2>
+          <p>{{ selected.request.employeeName }}
+            · {{ selected.request.businessDate }}</p>
+        </div>
+
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button"
+          [disabled]="busy()"
+          (click)="detail.set(null)">Close</button>
+      </header>
+
+      <p><strong>Status:</strong> {{ selected.request.status }}</p>
+      <p><strong>Reason:</strong> {{ selected.reason }}</p>
+
+      @if (selected.request.requiresRevalidation) {
+        <div class="alert warning">
+          Original attendance may have changed.
+          The server must revalidate this request.
+        </div>
+      }
+
+      <div class="snapshot-grid">
+        @for (snapshot of snapshots(); track snapshot.id) {
+          <article class="snapshot">
+            <h3>{{ snapshot.snapshotKind }}</h3>
+            <p>Record: {{ snapshot.recordExists ? 'Exists' : 'Missing' }}</p>
+            <p>Date: {{ snapshot.businessDate }}</p>
+            <p>
+              Clock-in:
+              {{ snapshot.clockInAtUtc
+                ? (snapshot.clockInAtUtc | date:'medium':'+0530')
+                : 'Not recorded' }}
+            </p>
+            <p>
+              Clock-out:
+              {{ snapshot.clockOutAtUtc
+                ? (snapshot.clockOutAtUtc | date:'medium':'+0530')
+                : 'Not recorded' }}
+            </p>
+            <p>Location: {{ snapshot.location ?? 'Not recorded' }}</p>
+            <p>Late: {{ snapshot.isLate === null
+              ? 'Not available' : snapshot.isLate ? 'Yes' : 'No' }}</p>
+            <p>Working day: {{ snapshot.isWorkingDay === null
+              ? 'Not available' : snapshot.isWorkingDay ? 'Yes' : 'No' }}</p>
+            <p>Approved leave: {{ snapshot.isAttendanceOnApprovedLeave === null
+              ? 'Not available'
+              : snapshot.isAttendanceOnApprovedLeave ? 'Yes' : 'No' }}</p>
+          </article>
+        }
+      </div>
+
+      @if (selected.decision; as decision) {
+        <div class="original">
+          <h3>Decision history</h3>
+          <p>{{ decision.decision }} by {{ decision.decidedByRole }}</p>
+          <p>{{ decision.decidedAtUtc | date:'medium':'+0530' }}</p>
+          <p>{{ decision.comment ?? 'No comment provided.' }}</p>
+        </div>
+      }
+
+      @if (decisionAllowed()) {
+        <div class="decision">
+          <h3>Independent review</h3>
+
+          <label>
+            Decision comment
+            <textarea class="hr-input hr-workflow-input" rows="3" maxlength="1000"
+              [ngModel]="comment()"
+              (ngModelChange)="comment.set($event)">
+            </textarea>
+          </label>
+
+          <p class="muted">A comment is required for rejection.</p>
+
+          <div class="actions hr-feature-actions">
+            <button type="button" class="primary hr-button hr-workflow-button hr-button--primary"
+              (click)="chooseDecision('Approved')">Approve</button>
+            <button type="button" class="danger hr-button hr-workflow-button hr-button--danger"
+              (click)="chooseDecision('Rejected')">Reject</button>
+          </div>
+
+          @if (decisionChoice()) {
+            <div class="alert warning">
+              <p>
+                Confirm {{ decisionChoice() === 'Approved'
+                  ? 'approval' : 'rejection' }} of this correction?
+              </p>
+
+              <div class="actions hr-feature-actions">
+                <button type="button" class="primary hr-button hr-workflow-button hr-button--primary"
+                  (click)="confirmDecision()">Confirm decision</button>
+                <button class="hr-button hr-workflow-button hr-button--secondary" type="button"
+                  (click)="decisionChoice.set(null)">Cancel</button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+</section>

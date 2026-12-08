@@ -1,0 +1,182 @@
+<section class="team-page">
+  <header class="heading hr-feature-toolbar">
+    <div>
+      <p class="eyebrow">TIME & LEAVE / TEAM ATTENDANCE</p>
+      <h1 class="hr-page-heading hr-feature-heading">Team Today</h1>
+      <p class="muted">
+        Monitor today's attendance across active employees.
+      </p>
+    </div>
+
+    <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+      [disabled]="loading() || !canAccess()"
+      (click)="refresh()">
+      Refresh
+    </button>
+  </header>
+
+  @if (error()) {
+    <div class="error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="muted hr-feedback hr-feedback--loading" role="status">
+      Loading team attendance...
+    </p>
+  }
+
+  @if (visibleResult(); as data) {
+    <div class="context">
+      <strong>{{ data.businessDate }}</strong>
+      <span>{{ data.businessTimeZone }}</span>
+      <span>
+        Calendar version {{ data.calendarPolicyVersionNumber }}
+      </span>
+      <span>
+        Refreshed:
+        {{ data.refreshedAtUtc | date:'medium':'+0530' }}
+      </span>
+    </div>
+
+    <div class="metrics">
+      @for (metric of metrics(); track metric.label) {
+        <article class="metric hr-surface hr-feature-panel">
+          <span>{{ metric.label }}</span>
+          <strong>{{ metric.value }}</strong>
+        </article>
+      }
+    </div>
+
+    <p class="muted">
+      Counts reflect the complete filtered team,
+      not only the current page.
+    </p>
+  }
+
+  @if (canAccess()) {
+    <article class="panel hr-surface hr-feature-panel">
+      <h2>Team attendance</h2>
+
+      <form class="filters hr-feature-filters" (ngSubmit)="applyFilters()">
+        <label>
+          Search employees
+          <input class="hr-input hr-workflow-input"
+            name="search"
+            maxlength="150"
+            placeholder="Name or employee number"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)">
+        </label>
+
+        <label>
+          Attendance status
+          <select class="hr-input hr-workflow-input" name="status"
+            [ngModel]="status()"
+            (ngModelChange)="status.set($event)">
+            <option value="">All statuses</option>
+            @for (option of statuses; track option) {
+              <option [value]="option">{{ label(option) }}</option>
+            }
+          </select>
+        </label>
+
+        <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary"
+          [disabled]="loading()">
+          Apply filters
+        </button>
+
+        <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+          [disabled]="loading()"
+          (click)="clearFilters()">
+          Clear
+        </button>
+      </form>
+
+      @if (visibleResult(); as data) {
+        @if (!data.members.length) {
+          <p class="empty hr-feedback hr-feedback--empty">No employees match your filters.</p>
+        } @else {
+          <div class="table-wrap hr-table-wrapper hr-feature-table" tabindex="0"
+            aria-label="Team attendance table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Employee</th>
+                  <th scope="col">Department</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Clock in</th>
+                  <th scope="col">Clock out</th>
+                  <th scope="col">Exceptions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (member of data.members;
+                  track member.employeeId) {
+                  <tr>
+                    <td>
+                      <strong>{{ member.fullName }}</strong>
+                      <small>{{ member.employeeNumber }}</small>
+                    </td>
+                    <td>{{ member.departmentName }}</td>
+                    <td>
+                      <span class="status hr-workflow-badge"
+                        [attr.data-status]="member.status">
+                        {{ label(member.status) }}
+                      </span>
+                    </td>
+                    <td>
+                      {{ (member.clockInAtUtc |
+                        date:'hh:mm a':'+0530') || '—' }}
+                    </td>
+                    <td>
+                      {{ (member.clockOutAtUtc |
+                        date:'hh:mm a':'+0530') || '—' }}
+                    </td>
+                    <td>
+                      @if (member.isLate) {
+                        <span class="warning">Late </span>
+                      }
+
+                      @if (member.hasAttendanceException) {
+                        <span class="warning">
+                          Attendance exception
+                        </span>
+                      }
+
+                      @if (!member.isLate &&
+                        !member.hasAttendanceException) {
+                        —
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <div class="pagination">
+          <span>{{ data.totalCount }} matching employees</span>
+
+          <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="page() === 1 || loading()"
+            (click)="changePage(page() - 1)">
+            Previous
+          </button>
+
+          <span>Page {{ page() }}</span>
+
+          <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="page() * pageSize >= data.totalCount
+              || loading()"
+            (click)="changePage(page() + 1)">
+            Next
+          </button>
+        </div>
+      } @else if (!loading()) {
+        <p class="empty hr-feedback hr-feedback--empty">Team attendance is unavailable.</p>
+      }
+    </article>
+  }
+</section>

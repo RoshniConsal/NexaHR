@@ -1,0 +1,130 @@
+@let result = view();
+<a class="back" [routerLink]="listPath">Back to offers</a>
+<header class="page-header hr-toolbar hr-feature-toolbar">
+  <div><h1 class="hr-page-heading hr-feature-heading">{{ result.state === 'ready' && result.data.existing ? 'Reissue offer' : 'Issue offer' }}</h1>
+    <p>Prepare and review the offer for this application before issuing it.</p>
+  </div>
+</header>
+
+@switch (result.state) {
+  @case ('loading') {
+    <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Checking application, vacancy, and interview records…</p>
+  }
+  @case ('error') {
+    <div class="panel hr-surface hr-feature-panel">
+      <p class="error hr-validation hr-workflow-validation" role="alert">{{ result.message }}</p>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload application context</button>
+    </div>
+  }
+  @case ('ready') {
+    @let context = result.data;
+    @let previous = context.existing;
+    <section class="panel hr-surface hr-feature-panel" aria-labelledby="application-heading">
+      <h2 id="application-heading">{{ context.application.jobTitle }}</h2>
+      <dl class="facts">
+        @if (context.application.candidateName; as candidate) { <div><dt>Candidate</dt><dd>{{ candidate }}</dd></div> }
+        <div><dt>Department</dt><dd>{{ context.application.departmentName }}</dd></div>
+        <div><dt>Application stage</dt><dd>{{ context.application.stage }}</dd></div>
+        <div><dt>Completed interview rounds</dt><dd>{{ context.completedRounds }}</dd></div>
+        @if (context.revision; as revision) {
+          <div><dt>Vacancy revision</dt><dd>{{ revision.revision }} · {{ revision.title }}</dd></div>
+          <div><dt>Employment type</dt><dd>{{ revision.employmentType }}</dd></div>
+        }
+      </dl>
+      @if (previous) {
+        <div class="actions hr-feature-actions">
+          <a [routerLink]="[listPath, previous.offerId]" [queryParams]="{ version: previous.version }">View current version {{ previous.version }}</a>
+        </div>
+        <p class="section-note">A reissue creates a new version and retains the terms of version {{ previous.version }}.</p>
+      }
+    </section>
+
+    @if (context.blocker) {
+      <section class="panel section hr-surface hr-feature-panel">
+        <p class="error hr-validation hr-workflow-validation" role="alert">{{ context.blocker }}</p>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload application context</button>
+      </section>
+    } @else {
+      <form class="panel section workflow hr-surface hr-feature-panel" [formGroup]="form" (ngSubmit)="reviewed() ? submit() : review()" novalidate aria-labelledby="offer-form-heading">
+        <h2 id="offer-form-heading">{{ reviewed() ? 'Review offer' : 'Prepare offer' }}</h2>
+        <p class="section-note muted">Dates and local times use Asia/Colombo. The server checks final eligibility when you submit.</p>
+        @if (failure(); as error) {
+          <p class="error hr-validation hr-workflow-validation" role="alert">{{ error.message }}</p>
+          @if (error.conflict) {
+            <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload current data</button>
+          }
+        }
+        @if (saved()) {
+          <p class="success" role="status">Offer submitted.</p>
+        }
+        @if (!reviewed()) {
+          <fieldset [disabled]="submitting() || saved() || failure()?.conflict">
+            <legend>Offer terms and deadline</legend>
+            <div class="facts">
+              <label>Proposed joining date
+                <input class="hr-input hr-workflow-input" type="date" formControlName="proposedJoiningDate" required>
+              </label>
+              <label>Deadline format
+                <select class="hr-input hr-workflow-input" formControlName="deadlineFormat">
+                  <option value="date">End of business date</option>
+                  <option value="timestamp">Specific date and time</option>
+                </select>
+              </label>
+              @if (form.controls.deadlineFormat.value === 'timestamp') {
+                <label>Response deadline (Colombo time)
+                  <input class="hr-input hr-workflow-input" type="datetime-local" formControlName="deadlineTime" required>
+                </label>
+              } @else {
+                <label>Response deadline date
+                  <input class="hr-input hr-workflow-input" type="date" formControlName="deadlineDate" required aria-describedby="deadline-note">
+                </label>
+              }
+            </div>
+            @if (form.controls.deadlineFormat.value === 'date') {
+              <p class="section-note muted" id="deadline-note">Responses close at 23:59:59 on the selected day.</p>
+            }
+            <label class="editor">Offer terms
+              <textarea class="hr-input hr-workflow-input" formControlName="terms" rows="8" maxlength="20000" required></textarea>
+            </label>
+            <label class="editor">Private selection reason
+              <textarea class="hr-input hr-workflow-input" formControlName="selectionReason" rows="3" maxlength="2000" required></textarea>
+            </label>
+            @if (previous) {
+              <label class="editor">Private candidate interest confirmation
+                <textarea class="hr-input hr-workflow-input" formControlName="candidateInterestConfirmation" rows="3" maxlength="2000" required></textarea>
+              </label>
+            }
+            <div class="actions hr-feature-actions"><button type="submit" class="primary hr-button hr-workflow-button hr-button--primary">Review offer</button></div>
+          </fieldset>
+        } @else {
+          <dl class="facts">
+            <div><dt>Proposed joining</dt><dd>{{ date(form.controls.proposedJoiningDate.value) }}</dd></div>
+            <div><dt>Response deadline</dt>
+              <dd>{{ form.controls.deadlineFormat.value === 'timestamp' ? form.controls.deadlineTime.value.replace('T', ' ') : date(form.controls.deadlineDate.value) + ' · 23:59:59' }}</dd>
+            </div>
+          </dl>
+          <p class="editor"><strong>Offer terms</strong></p>
+          <p class="long-text">{{ form.controls.terms.value }}</p>
+          <p class="editor"><strong>Private selection reason</strong></p>
+          <p class="long-text">{{ form.controls.selectionReason.value }}</p>
+          @if (previous) {
+            <p class="editor"><strong>Private candidate interest confirmation</strong></p>
+            <p class="long-text">{{ form.controls.candidateInterestConfirmation.value }}</p>
+          }
+          <fieldset [disabled]="submitting() || saved() || failure()?.conflict" class="confirmation">
+            <legend>Confirmation</legend>
+            <label><input type="checkbox" formControlName="confirmed" required>
+              I confirm that these terms and dates should be issued to the candidate.</label>
+            <div class="actions hr-feature-actions">
+              <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">{{ submitting() ? 'Submitting…' : previous ? 'Confirm reissue' : 'Confirm issuance' }}</button>
+              <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="edit()">Edit offer</button>
+            </div>
+          </fieldset>
+        }
+        @if (validation()) {
+          <p class="error section-note hr-validation hr-workflow-validation" role="alert">{{ validation() }}</p>
+        }
+      </form>
+    }
+  }
+}

@@ -1,0 +1,59 @@
+.eyebrow {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.15em;
+  color: var(--hr-primary);
+}
+h1 {
+  font-size: clamp(25px, 3vw, 36px);
+  letter-spacing: -0.035em;
+  margin: 12px 0 8px;
+}
+.intro {
+  margin: 0 0 30px;
+  color: var(--hr-muted);
+}
+.profile {
+  background: white;
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  padding: 26px;
+  box-shadow: var(--hr-shadow);
+}
+.profile-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+h2 {
+  margin: 0;
+  font-size: 17px;
+}
+dl {
+  margin: 22px 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+dt {
+  color: var(--hr-muted);
+  font-size: 12px;
+}
+dd {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+.verified {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  background: #e6f5f1;
+  color: var(--hr-primary);
+}
+@media (max-width: 760px) {
+  dl {
+    grid-template-columns: 1fr;
+  }
+}

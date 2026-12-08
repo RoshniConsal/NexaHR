@@ -347,7 +347,9 @@ internal sealed class JiraTaskService : IJiraTaskService
                 : JiraSyncService.ToDto(latestRun),
             requestedRun is null
                 ? null
-                : JiraSyncService.ToDto(requestedRun));
+                : JiraSyncService.ToDto(requestedRun),
+            connection.ConfigurationVersion,
+            mapping?.MappingVersion);
 
         await transaction.CommitAsync(
             CancellationToken.None);

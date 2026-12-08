@@ -1,0 +1,133 @@
+<section class="support-page">
+  <header class="page-heading hr-feature-toolbar">
+    <div>
+      <p class="eyebrow">Workspace</p>
+      <h1 class="hr-page-heading hr-feature-heading">Help &amp; support</h1>
+      <p class="subtitle">
+        Get in touch with your organization's HR team.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="button secondary hr-button hr-workflow-button hr-button--secondary"
+      [disabled]="loading()"
+      (click)="load()"
+    >
+      Refresh contacts
+    </button>
+  </header>
+
+  @if (loading()) {
+    <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">
+      Loading support contacts...
+    </div>
+  } @else if (error()) {
+    <article class="panel hr-surface hr-feature-panel">
+      <h2>Support contacts unavailable</h2>
+
+      <p class="error hr-feedback hr-feedback--error" role="alert">
+        {{ error() }}
+      </p>
+
+      <button
+        type="button"
+        class="button primary hr-button hr-workflow-button hr-button--primary"
+        (click)="load()"
+      >
+        Try again
+      </button>
+    </article>
+  } @else if (contact(); as details) {
+    <article class="panel hr-surface hr-feature-panel">
+      <header class="panel-heading">
+        <div class="support-icon" aria-hidden="true">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 14v-3a9 9 0 0 1 18 0v3"/>
+            <rect x="3" y="12" width="4" height="7" rx="2"/>
+            <rect x="17" y="12" width="4" height="7" rx="2"/>
+            <path d="M19 19c0 2-3 3-7 3"/>
+          </svg>
+        </div>
+
+        <div>
+          <h2>HR support</h2>
+          <p class="subtitle">
+            Organization support contacts
+          </p>
+        </div>
+      </header>
+
+      @if (
+        details.isConfigured &&
+        (details.supportEmail || details.supportPhone)
+      ) {
+        <div class="contact-grid">
+          <section class="contact-item">
+            <h3>Email support</h3>
+
+            @if (details.supportEmail) {
+              <p class="contact-value">
+                {{ details.supportEmail }}
+              </p>
+
+              @if (emailLink(details.supportEmail); as link) {
+                <a class="button primary hr-button hr-workflow-button hr-button--primary" [href]="link">
+                  Send email
+                </a>
+              }
+            } @else {
+              <p class="subtitle">
+                Support email has not been configured.
+              </p>
+            }
+          </section>
+
+          <section class="contact-item">
+            <h3>Phone support</h3>
+
+            @if (details.supportPhone) {
+              <p class="contact-value">
+                {{ details.supportPhone }}
+              </p>
+
+              @if (phoneLink(details.supportPhone); as link) {
+                <a class="button secondary hr-button hr-workflow-button hr-button--secondary" [href]="link">
+                  Call HR support
+                </a>
+              }
+            } @else {
+              <p class="subtitle">
+                Support phone has not been configured.
+              </p>
+            }
+          </section>
+        </div>
+
+        @if (details.message) {
+          <p class="information" role="status">
+            {{ details.message }}
+          </p>
+        }
+      } @else {
+        <div class="empty-state hr-feedback hr-feedback--empty">
+          <h3>Support contacts not configured</h3>
+
+          <p class="subtitle">
+            {{ details.message ||
+              'Your organization has not configured support contacts yet.' }}
+          </p>
+        </div>
+      }
+    </article>
+  }
+</section>

@@ -1,0 +1,322 @@
+<section class="attendance-page">
+  <header class="page-heading hr-feature-toolbar">
+    <div>
+      <p class="eyebrow">TIME & LEAVE / ATTENDANCE</p>
+      <h1 class="hr-page-heading hr-feature-heading">My Attendance</h1>
+      <p class="muted">
+        Manage your work sessions and review attendance history.
+      </p>
+    </div>
+
+    <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+      [disabled]="loading() || saving()"
+      (click)="refresh()">
+      Refresh
+    </button>
+  </header>
+
+  @if (error()) {
+    <div class="alert error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (notice()) {
+    <div class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</div>
+  }
+
+  @if (loading()) {
+    <p role="status" class="muted hr-feedback hr-feedback--loading">Loading attendance information...</p>
+  }
+
+  @if (employee(); as person) {
+    <div class="identity">
+      <strong>{{ person.fullName }}</strong>
+      <span>{{ person.employeeNumber }} · {{ person.department }}</span>
+    </div>
+
+    @if (!eligible()) {
+      <div class="alert error hr-feedback hr-feedback--error" role="alert">
+        Attendance is unavailable before your joining date
+        ({{ person.joiningDate }}).
+      </div>
+    }
+  }
+
+  <div class="summary-grid">
+    <article class="metric hr-surface hr-feature-panel">
+      <span>Today's status</span>
+      <strong>{{ statusLabel() }}</strong>
+      <small>{{ today() }} · Asia/Colombo</small>
+    </article>
+
+    <article class="metric hr-surface hr-feature-panel">
+      <span>Clock-in time</span>
+      <strong>
+        {{ (todaySession()?.clockInAtUtc |
+          date:'hh:mm a':'+0530') || '—' }}
+      </strong>
+      <small>Server-recorded time</small>
+    </article>
+
+    <article class="metric hr-surface hr-feature-panel">
+      <span>Clock-out time</span>
+      <strong>
+        {{ (todaySession()?.clockOutAtUtc |
+          date:'hh:mm a':'+0530') || '—' }}
+      </strong>
+      <small>Server-recorded time</small>
+    </article>
+
+    <article class="metric hr-surface hr-feature-panel">
+      <span>Completed duration</span>
+      <strong>
+        {{ duration(todaySession()?.workedDurationMinutes ?? null) }}
+      </strong>
+      <small>Calculated by the server</small>
+    </article>
+  </div>
+
+  <article class="panel hr-surface hr-feature-panel hr-session-panel">
+    <h2>Today's work session</h2>
+
+    <p class="muted">
+      Clock-in and clock-out times are recorded by the server.
+    </p>
+
+    <div class="actions hr-feature-actions hr-attendance-actions">
+      <label class="field">
+        Work location
+        <select class="hr-input hr-workflow-input"
+          [ngModel]="location()"
+          (ngModelChange)="location.set($event)"
+          [disabled]="!clockInAllowed()">
+          @for (option of locations; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+
+      <button class="primary hr-button hr-workflow-button hr-button--primary"
+        [disabled]="!clockInAllowed()"
+        (click)="clockIn()">
+        Clock In
+      </button>
+
+      <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+        [disabled]="!clockOutAllowed()"
+        (click)="clockOut()">
+        Clock Out
+      </button>
+    </div>
+
+    @if (saving()) {
+      <p role="status">Submitting attendance...</p>
+    }
+
+    @if (todaySession(); as session) {
+      <p class="muted">Recorded location: {{ session.location }}</p>
+
+      @if (session.isLate) {
+        <p class="warning">Late arrival recorded.</p>
+      }
+
+      @if (session.isAttendanceOnApprovedLeave) {
+        <p class="warning">
+          Attendance on approved leave has been recorded.
+        </p>
+      }
+
+      @if (!session.isWorkingDay) {
+        <p class="warning">
+          This session is on a non-working day.
+        </p>
+      }
+    }
+  </article>
+
+  <article class="panel hr-surface hr-feature-panel">
+    <div class="section-heading">
+      <div>
+        <h2>Attendance history</h2>
+        <p class="muted">
+          View your previous work sessions and exceptions.
+        </p>
+      </div>
+      @if (historyReady()) {
+        <span>{{ total() }} records</span>
+      }
+    </div>
+
+    <form class="filters hr-feature-filters" (ngSubmit)="applyFilters()">
+      <label class="field">
+        From date
+        <input class="hr-input hr-workflow-input" type="date" name="fromDate"
+          [max]="today()"
+          [ngModel]="fromDate()"
+          (ngModelChange)="fromDate.set($event)">
+      </label>
+
+      <label class="field">
+        To date
+        <input class="hr-input hr-workflow-input" type="date" name="toDate"
+          [max]="today()"
+          [ngModel]="toDate()"
+          (ngModelChange)="toDate.set($event)">
+      </label>
+
+      <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit"
+        [disabled]="loading() || saving()">
+        Apply filters
+      </button>
+
+      <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button"
+        [disabled]="loading() || saving()"
+        (click)="clearFilters()">
+        Clear
+      </button>
+    </form>
+
+    @if (!historyReady()) {
+      <p class="empty hr-feedback hr-feedback--empty">
+        Attendance history is not available yet.
+      </p>
+    } @else if (!rows().length) {
+      <p class="empty hr-feedback hr-feedback--empty">
+        No attendance records match your filters.
+      </p>
+    } @else {
+      <div class="table-wrap hr-table-wrapper hr-feature-table" tabindex="0"
+        aria-label="Attendance history table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Location</th>
+              <th scope="col">Clock in</th>
+              <th scope="col">Clock out</th>
+              <th scope="col">Duration</th>
+              <th scope="col">Status</th>
+              <th scope="col">Exceptions</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr>
+                <td>{{ row.businessDate }}</td>
+                <td>{{ row.location }}</td>
+                <td>
+                  {{ row.clockInAtUtc |
+                    date:'hh:mm a':'+0530' }}
+                </td>
+                <td>
+                  {{ (row.clockOutAtUtc |
+                    date:'hh:mm a':'+0530') || '—' }}
+                </td>
+                <td>{{ duration(row.workedDurationMinutes) }}</td>
+                <td>
+                  <span class="status hr-workflow-badge"
+                    [class.incomplete]="row.isIncomplete">
+                    {{ formatStatus(row.status) }}
+                  </span>
+                </td>
+                <td>
+                  @if (row.isLate) {
+                    <span class="warning">Late </span>
+                  }
+                  @if (row.isAttendanceOnApprovedLeave) {
+                    <span class="warning">Approved leave </span>
+                  }
+                  @if (!row.isWorkingDay) {
+                    <span>Non-working day </span>
+                  }
+                  @if (row.isIncomplete) {
+                    <span class="warning">Correction required</span>
+                  }
+                  @if (!row.isLate &&
+                    !row.isAttendanceOnApprovedLeave &&
+                    row.isWorkingDay &&
+                    !row.isIncomplete) {
+                    <span>—</span>
+                  }
+                </td>
+                <td>
+                  <button class="text-button hr-button hr-workflow-button hr-button--secondary"
+                    [disabled]="loading() || saving()"
+                    (click)="openDetails(row)">
+                    Details
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+          [disabled]="page() === 1 || loading() || saving()"
+          (click)="changePage(page() - 1)">
+          Previous
+        </button>
+
+        <span>Page {{ page() }}</span>
+
+        <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+          [disabled]="page() * pageSize >= total()
+            || loading() || saving()"
+          (click)="changePage(page() + 1)">
+          Next
+        </button>
+      </div>
+    }
+  </article>
+
+  @if (detail(); as record) {
+    <article class="panel hr-surface hr-feature-panel" aria-label="Attendance details">
+      <div class="section-heading">
+        <h2>Attendance details</h2>
+        <button class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="detail.set(null)">
+          Close
+        </button>
+      </div>
+
+      <dl class="details">
+        <div>
+          <dt>Business date</dt>
+          <dd>{{ record.businessDate }}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd>{{ formatStatus(record.status) }}</dd>
+        </div>
+        <div>
+          <dt>Location</dt>
+          <dd>{{ record.location }}</dd>
+        </div>
+        <div>
+          <dt>Clock in</dt>
+          <dd>{{ record.clockInAtUtc |
+            date:'medium':'+0530' }}</dd>
+        </div>
+        <div>
+          <dt>Clock out</dt>
+          <dd>{{ (record.clockOutAtUtc |
+            date:'medium':'+0530') || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Calendar version</dt>
+          <dd>{{ record.calendarPolicyVersionNumber }}</dd>
+        </div>
+        <div>
+          <dt>Working day</dt>
+          <dd>{{ record.isWorkingDay ? 'Yes' : 'No' }}</dd>
+        </div>
+        <div>
+          <dt>Late arrival</dt>
+          <dd>{{ record.isLate ? 'Yes' : 'No' }}</dd>
+        </div>
+      </dl>
+    </article>
+  }
+</section>

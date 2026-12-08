@@ -1,0 +1,61 @@
+:host { display: block; min-width: 0; }
+h1, h2, h3, p, dl, dd { margin: 0; overflow-wrap: anywhere; }
+h1 { font-size: clamp(1.6rem, 3vw, 2.25rem); letter-spacing: -0.035em; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1rem; }
+a + h1, .section { margin-top: 14px; }
+.link { display: inline-block; }
+.panel {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  background: var(--hr-surface);
+  box-shadow: var(--hr-shadow);
+}
+.heading, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.heading { justify-content: space-between; }
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 12px;
+}
+label { display: grid; gap: 4px; min-width: 0; }
+input, select, button {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--hr-border);
+  border-radius: 8px;
+  background: var(--hr-surface);
+  color: var(--hr-text);
+}
+button { font-weight: 600; }
+button:not(:disabled):hover { border-color: var(--hr-primary); }
+.primary { background: var(--hr-primary); color: var(--hr-surface); }
+.primary:hover { background: var(--hr-primary-hover); }
+.muted, dt { color: var(--hr-muted); }
+.error { color: var(--hr-danger); margin-bottom: 8px; }
+.badge { padding: 4px 9px; border: 1px solid currentColor; border-radius: 20px; color: var(--hr-muted); }
+.badge.completed { color: var(--hr-success); }
+.description, .facts { margin-top: 8px; }
+.tasks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; list-style: none; padding: 0; }
+progress { display: block; width: 100%; margin: 8px 0; accent-color: var(--hr-primary); }
+.review { border-top: 1px solid var(--hr-border); padding-top: 12px; }
+.review h4 { margin: 0; overflow-wrap: anywhere; }
+fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 42rem;
+  resize: vertical;
+  padding: 8px 12px;
+  border: 1px solid var(--hr-border);
+  border-radius: 8px;
+  background: var(--hr-surface);
+  color: var(--hr-text);
+  font: inherit;
+}
+.check { display: flex; align-items: center; gap: 8px; }
+.check input { min-height: auto; inline-size: 1.125rem; block-size: 1.125rem; flex-shrink: 0; accent-color: var(--hr-primary); }

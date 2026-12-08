@@ -1,0 +1,265 @@
+:host {
+  display: block;
+}
+
+.profile-page {
+  max-width: 1050px;
+  margin-inline: auto;
+  display: grid;
+  gap: 20px;
+}
+
+.eyebrow {
+  color: var(--hr-primary);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .12em;
+}
+
+.page-heading h1 {
+  margin: 8px 0;
+  font-size: clamp(25px, 3vw, 36px);
+  letter-spacing: -.035em;
+}
+
+.page-heading p,
+.section-heading p,
+.identity p {
+  margin: 0;
+  color: var(--hr-muted);
+}
+
+.panel {
+  min-width: 0;
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  box-shadow: var(--hr-shadow);
+  padding: clamp(16px, 3vw, 28px);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--hr-border);
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e6f5f1;
+  color: var(--hr-primary);
+  font-size: 24px;
+  font-weight: 750;
+}
+
+.identity-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 0 0 5px;
+}
+
+.section-heading {
+  margin: 24px 0 20px;
+}
+
+.account-heading {
+  margin-top: 0;
+}
+
+.section-heading p {
+  font-size: 13px;
+}
+
+.status {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 5px 12px;
+  background: #e6f5f1;
+  color: var(--hr-success);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status.inactive {
+  background: #fff4e5;
+  color: var(--hr-warning);
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.form-grid,
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--hr-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--hr-surface);
+  color: var(--hr-text);
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--hr-danger);
+}
+
+small {
+  color: var(--hr-muted);
+  font-size: 12px;
+}
+
+.field-error {
+  color: var(--hr-danger);
+  font-size: 12px;
+  margin: 0;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hr-border);
+}
+
+.primary-button,
+.secondary-button {
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.primary-button {
+  border: 1px solid var(--hr-primary);
+  background: var(--hr-primary);
+  color: white;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: var(--hr-primary-hover);
+}
+
+.secondary-button {
+  border: 1px solid var(--hr-border);
+  background: var(--hr-surface);
+  color: var(--hr-text);
+}
+
+.details-grid {
+  margin: 0;
+}
+
+dt {
+  color: var(--hr-muted);
+  font-size: 12px;
+}
+
+dd {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.message {
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.message.error {
+  background: #fff1f0;
+  color: var(--hr-danger);
+}
+
+.message.success {
+  background: #e6f5f1;
+  color: var(--hr-success);
+}
+
+.loading-state,
+.empty-state {
+  text-align: center;
+  color: var(--hr-muted);
+}
+
+.loading-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 100px;
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--hr-border);
+  border-top-color: var(--hr-primary);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 760px) {
+  .form-grid,
+  .details-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .form-actions button {
+    width: 100%;
+  }
+
+  .avatar {
+    width: 48px;
+    height: 48px;
+    font-size: 18px;
+  }
+}

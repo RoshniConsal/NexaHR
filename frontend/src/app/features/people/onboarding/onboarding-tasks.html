@@ -1,0 +1,65 @@
+@if (tasks().length === 0) {
+  <p class="panel section hr-surface hr-feature-panel" role="status">No onboarding tasks to show.</p>
+} @else {
+  <ul class="tasks section" aria-label="Onboarding tasks">
+    @for (task of tasks(); track task.taskId) {
+      <li class="panel" [id]="'onboarding-task-' + task.taskId">
+        <div class="heading">
+          <h3>{{ task.title }}</h3>
+          <span class="badge hr-workflow-badge" [class.completed]="task.status === 'Completed'">{{ task.status }}</span>
+        </div>
+        @if (showEmployeeLinks()) {
+          <a [routerLink]="['/workspace/people/employees', task.employeeId, 'onboarding']">
+            {{ employeeNames().get(task.employeeId) ?? 'View employee onboarding' }}
+          </a>
+        }
+        <p class="description">{{ task.description }}</p>
+        <dl class="facts">
+          <div><dt>Owner</dt><dd>{{ task.ownerRole === 'HRManager' ? 'HR' : 'Employee' }}</dd></div>
+          @if (hr() && task.ownerRole === 'HRManager') {
+            <div><dt>Assignment</dt><dd>{{ task.assignedUserId ? 'Assigned to an HR manager' : 'Unassigned' }}</dd></div>
+          }
+          <div><dt>Due date</dt><dd><time [attr.datetime]="task.dueDate">{{ date(task.dueDate) }}</time></dd></div>
+          @if (task.completedAtUtc; as completed) {
+            <div><dt>Completed (Colombo)</dt><dd><time [attr.datetime]="completed">{{ time(completed) }}</time></dd></div>
+          }
+          @if (task.policyVersion !== null) {
+            <div><dt>Policy version</dt><dd>{{ task.policyVersion }}</dd></div>
+          }
+          @if (task.policyAcknowledgedAtUtc; as acknowledged) {
+            <div><dt>Acknowledged (Colombo)</dt><dd><time [attr.datetime]="acknowledged">{{ time(acknowledged) }}</time></dd></div>
+          }
+        </dl>
+        @if ((hr() || task.ownerRole === 'Employee') && task.completionNote) {
+          <p class="description">Completion note: {{ task.completionNote }}</p>
+        }
+        @if (task.status === 'Pending') {
+          @switch (task.taskType) {
+            @case ('ProfileCompletion') { <p class="muted description">The employee must have a name and phone number on their profile before confirming completion.</p> }
+            @case ('PolicyAcknowledgement') {
+              <p class="muted description">This task is completed by acknowledging the exact published policy version.</p>
+              @if (policyOrigin(task); as origin) {
+                <a [routerLink]="['/workspace/people/policies', origin.policyId, 'versions', origin.version]"
+                  [info]="origin">Open policy version {{ origin.version }}</a>
+              }
+            }
+            @default {
+              @if (hr() && task.ownerRole === 'HRManager') {
+                <p class="muted description">HR must record a completion note.</p>
+              }
+            }
+          }
+        }
+        @if (canReview(task, profile())) {
+          <button class="section hr-button hr-workflow-button hr-button--secondary" type="button" #reviewButton [hidden]="activeReview() === task"
+            [disabled]="activeReview() !== null"
+            (click)="open(task)">Review completion<span class="sr-only"> for {{ task.title }}</span></button>
+          @if (activeReview() === task) {
+            <app-task-completion [task]="task" (closed)="close(reviewButton)"
+              (reloadRequested)="reloadRequested.emit()" (saved)="completed.emit($event)" />
+          }
+        }
+      </li>
+    }
+  </ul>
+}

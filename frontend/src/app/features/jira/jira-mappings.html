@@ -1,0 +1,289 @@
+<section class="jira-page">
+  <header class="page-header hr-feature-toolbar">
+    <div>
+      <p class="eyebrow">INTEGRATIONS / JIRA</p>
+      <h1 class="hr-page-heading hr-feature-heading">Employee mappings</h1>
+      <p class="muted">
+        Connect HR360 employees to verified Jira accounts.
+      </p>
+    </div>
+
+    @if (authorized()) {
+      <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button"
+        [disabled]="busy()" (click)="refresh()">
+        Refresh
+      </button>
+    }
+  </header>
+
+  @if (!authorized()) {
+    <div class="alert danger hr-feedback hr-feedback--error" role="alert">Access denied.</div>
+  } @else {
+    @if (error()) {
+      <div class="alert danger hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (notice()) {
+      <div class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</div>
+    }
+
+    @if (busy()) {
+      <div class="alert hr-feedback hr-feedback--loading" role="status">Processing request...</div>
+    }
+
+    @if (manageable()) {
+      <article class="panel hr-surface hr-feature-panel">
+        <h2>Select employee</h2>
+
+        <p class="muted">
+          Project: {{ connection()?.projectKey }}
+          · Configuration version:
+          {{ connection()?.configurationVersion }}
+        </p>
+
+        <div class="form-grid">
+          <label>
+            Search employees
+            <input class="hr-input hr-workflow-input" type="search"
+              placeholder="Name or employee number"
+              [ngModel]="employeeSearch()"
+              (ngModelChange)="employeeSearch.set($event)"
+              [disabled]="busy()">
+          </label>
+
+          <label>
+            Employee
+            <select class="hr-input hr-workflow-input" [ngModel]="employeeId()"
+              (ngModelChange)="selectEmployee($event)"
+              [disabled]="busy()">
+              <option value="">Select an employee</option>
+              @for (employee of filteredEmployees(); track employee.id) {
+                <option [value]="employee.id">
+                  {{ employee.fullName }} — {{ employee.employeeNumber }}
+                  {{ employee.isActive ? '' : '(Inactive)' }}
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+      </article>
+
+      @if (selectionReady()) {
+        <article class="panel hr-surface hr-feature-panel">
+          <h2>Current mapping</h2>
+
+          @if (selectedMapping(); as mapping) {
+            <dl class="details">
+              <div>
+                <dt>Jira account ID</dt>
+                <dd>{{ mapping.jiraAccountId }}</dd>
+              </div>
+              <div>
+                <dt>Verification method</dt>
+                <dd>{{ mapping.verificationMethod }}</dd>
+              </div>
+              <div>
+                <dt>Mapping version</dt>
+                <dd>{{ mapping.mappingVersion }}</dd>
+              </div>
+              <div>
+                <dt>Verified at (SL time)</dt>
+                <dd>{{ mapping.verifiedAtUtc |
+                  date:'dd MMM yyyy, HH:mm':'+0530' }}</dd>
+              </div>
+            </dl>
+
+            <div class="remove-box">
+              <p class="muted">
+                Removing this mapping may invalidate cached assignments.
+              </p>
+
+              <label class="confirmation">
+                <input type="checkbox"
+                  [ngModel]="removalConfirmed()"
+                  (ngModelChange)="removalConfirmed.set($event)"
+                  [disabled]="busy()">
+                Confirm removal of this employee mapping.
+              </label>
+
+              <button type="button" class="danger-button hr-button hr-workflow-button hr-button--secondary"
+                [disabled]="!canRemove()" (click)="remove()">
+                Remove mapping
+              </button>
+            </div>
+          } @else {
+            <p class="muted">No active Jira mapping for this employee.</p>
+          }
+        </article>
+
+        @if (selectedEmployee()?.isActive) {
+          <article class="panel hr-surface hr-feature-panel">
+            <h2>
+              {{ selectedMapping() ? 'Update mapping' : 'Create mapping' }}
+            </h2>
+
+            <label>
+              Verification method
+              <select class="hr-input hr-workflow-input" [ngModel]="method()"
+                (ngModelChange)="changeMethod($event)"
+                [disabled]="busy()">
+                <option value="AuthorizedLookup">Authorized Jira lookup</option>
+                <option value="ExternalVerification">External verification</option>
+              </select>
+            </label>
+
+            @if (method() === 'AuthorizedLookup') {
+              <div class="form-grid">
+                <label>
+                  Search method
+                  <select class="hr-input hr-workflow-input" [ngModel]="lookupMode()"
+                    (ngModelChange)="changeLookupMode($event)"
+                    [disabled]="busy()">
+                    <option value="query">Search accounts</option>
+                    <option value="accountId">Exact account ID</option>
+                  </select>
+                </label>
+
+                <label>
+                  Search value
+                  <input class="hr-input hr-workflow-input" type="search"
+                    [ngModel]="lookupText()"
+                    (ngModelChange)="changeLookup($event)"
+                    [disabled]="busy()">
+                </label>
+              </div>
+
+              <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+                [disabled]="busy()" (click)="lookup()">
+                Search Jira
+              </button>
+
+              @if (lookupDone() && !accounts().length) {
+                <p class="muted">No matching Jira accounts returned.</p>
+              }
+
+              <div class="account-list">
+                @for (account of accounts(); track account.accountId) {
+                  <div class="account-row">
+                    <div>
+                      <strong>{{ account.displayName }}</strong>
+                      <p class="muted">{{ account.accountId }}</p>
+                      <small>
+                        {{ account.isActive ? 'Active' : 'Inactive' }}
+                      </small>
+                    </div>
+                    <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+                      [disabled]="busy() || !account.isActive"
+                      (click)="chooseAccount(account)">
+                      {{ accountId() === account.accountId
+                        ? 'Selected' : 'Select' }}
+                    </button>
+                  </div>
+                }
+              </div>
+
+              @if (hasMore() && accounts().length &&
+                offset() + accounts().length <= 1000) {
+                <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+                  [disabled]="busy()"
+                  (click)="lookup(offset() + accounts().length)">
+                  Next accounts
+                </button>
+              }
+            } @else {
+              <label>
+                Verified Jira account ID
+                <input class="hr-input hr-workflow-input" type="text" maxlength="255"
+                  [ngModel]="accountId()"
+                  (ngModelChange)="changeAccountId($event)"
+                  [disabled]="busy()">
+              </label>
+
+              <label class="confirmation">
+                <input type="checkbox"
+                  [ngModel]="externalConfirmed()"
+                  (ngModelChange)="externalConfirmed.set($event); confirmed.set(false)"
+                  [disabled]="busy()">
+                I have independently verified this exact account
+                belongs to the selected employee.
+              </label>
+            }
+
+            @if (accountId()) {
+              <p class="muted">Selected account: {{ accountId() }}</p>
+            }
+
+            <label class="confirmation">
+              <input type="checkbox"
+                [ngModel]="confirmed()"
+                (ngModelChange)="confirmed.set($event)"
+                [disabled]="busy()">
+              Confirm this employee-to-Jira identity mapping.
+            </label>
+
+            <div class="actions hr-feature-actions">
+              <button type="button" class="primary hr-button hr-workflow-button hr-button--primary"
+                [disabled]="!canSave()" (click)="save()">
+                Save mapping
+              </button>
+            </div>
+          </article>
+        } @else {
+          <div class="alert warning">
+            Inactive employees cannot receive new or updated mappings.
+          </div>
+        }
+      }
+
+      <article class="panel hr-surface hr-feature-panel">
+        <h2>Employee mapping directory</h2>
+        <p class="muted">{{ total() }} mapping records returned</p>
+
+        @if (!mappings().length && !busy()) {
+          <p class="muted">No mapping records found.</p>
+        }
+
+        @for (mapping of mappings(); track mapping.mappingId) {
+          <div class="account-row">
+            <div>
+              <strong>{{ mapping.employeeNumber }}</strong>
+              <p>{{ mapping.jiraAccountId }}</p>
+              <small>
+                {{ mapping.isActive ? 'Active' : 'Inactive' }}
+                · Version {{ mapping.mappingVersion }}
+                · {{ mapping.verificationMethod }}
+              </small>
+            </div>
+
+            <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+              [disabled]="busy()"
+              (click)="selectEmployee(mapping.employeeId)">
+              View mapping
+            </button>
+          </div>
+        }
+
+        <div class="pagination">
+          <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="busy() || page() <= 1"
+            (click)="changePage(page() - 1)">
+            Previous
+          </button>
+
+          <span>Page {{ page() }}</span>
+
+          <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="busy() || page() * pageSize >= total()"
+            (click)="changePage(page() + 1)">
+            Next
+          </button>
+        </div>
+      </article>
+    } @else if (!busy() && connection()) {
+      <div class="alert warning">
+        An active Jira configuration and integration management
+        permission are required to manage employee mappings.
+      </div>
+    }
+  }
+</section>

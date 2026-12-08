@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace NexaHR.Application.DTOs.Vacancies;
 
@@ -37,4 +38,20 @@ public sealed class UpdateVacancyRequest
 
     [Required]
     public List<string> PreferredSkills { get; set; } = null!;
+
+    private List<VacancyInterviewCriterionRequest?>? _interviewCriteria;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<VacancyInterviewCriterionRequest?>? InterviewCriteria
+    {
+        get => _interviewCriteria;
+        set
+        {
+            _interviewCriteria = value;
+            HasInterviewCriteria = true;
+        }
+    }
+
+    [JsonIgnore]
+    public bool HasInterviewCriteria { get; private set; }
 }

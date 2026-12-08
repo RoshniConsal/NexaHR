@@ -46,7 +46,7 @@ public sealed class InterviewsController : ControllerBase
         {
             "Forbidden" => StatusCode(403, result),
             "NotFound" => NotFound(result),
-            "Conflict" => Conflict(result),
+            "Conflict" or "InterviewScorecardUnavailable" => Conflict(result),
             "ValidationError" => BadRequest(result),
 
             _ => StatusCode(500, new
