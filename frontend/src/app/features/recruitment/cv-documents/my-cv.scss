@@ -1,0 +1,294 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.cv-page {
+  display: grid;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.page-heading,
+.section-heading,
+.actions,
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(25px, 3vw, 32px);
+  color: var(--hr-navy);
+}
+
+h2 {
+  font-size: 19px;
+}
+
+.eyebrow {
+  color: var(--hr-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.muted,
+.page-heading p,
+.document-info p,
+.security-note {
+  color: var(--hr-muted);
+}
+
+.panel {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  box-shadow: var(--hr-shadow);
+  min-width: 0;
+}
+
+.file-zone {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px 16px;
+  border: 2px dashed var(--hr-border);
+  border-radius: 12px;
+  background: var(--hr-background);
+  text-align: center;
+}
+
+.file-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--hr-surface);
+  color: var(--hr-primary);
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.file-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input[type='file'] {
+  max-width: 100%;
+  width: 320px;
+  font: inherit;
+}
+
+input::file-selector-button {
+  padding: 8px 12px;
+  margin-right: 8px;
+  border: 1px solid var(--hr-border);
+  border-radius: 7px;
+  background: var(--hr-surface);
+  cursor: pointer;
+}
+
+.selected-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 15px;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  color: white;
+  background: var(--hr-primary);
+}
+
+.secondary {
+  color: var(--hr-text);
+  background: var(--hr-surface);
+  border-color: var(--hr-border);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.notice {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  color: var(--hr-danger);
+}
+.success {
+  color: var(--hr-success);
+}
+.warning {
+  color: var(--hr-warning);
+}
+
+.upload-status progress {
+  width: 100%;
+  accent-color: var(--hr-primary);
+}
+
+.security-note {
+  font-size: 13px;
+}
+
+.empty-state {
+  padding: 30px 12px;
+  text-align: center;
+  color: var(--hr-muted);
+}
+
+.version-list {
+  display: grid;
+  gap: 10px;
+}
+
+.version-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--hr-border);
+  border-radius: 10px;
+}
+
+.document-format {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 56px;
+  border-radius: 8px;
+  background: var(--hr-background);
+  color: var(--hr-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.document-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.document-info p {
+  font-size: 13px;
+}
+
+.status {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.clean {
+  color: var(--hr-success);
+  background: #ecfdf3;
+}
+
+.blocked {
+  color: var(--hr-warning);
+  background: #fffaeb;
+}
+
+.metadata {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.metadata dt {
+  color: var(--hr-muted);
+  font-size: 13px;
+}
+
+.metadata dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .panel {
+    padding: 16px;
+  }
+
+  .version-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .version-card .status,
+  .version-card .button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .metadata {
+    grid-template-columns: 1fr;
+  }
+
+  .pagination {
+    justify-content: center;
+  }
+}
+
+.content-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.preview-panel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .content-actions .button {
+    flex: 1 1 140px;
+  }
+}

@@ -372,6 +372,22 @@ public sealed class VacancyService : IVacancyService
                skills.All(s => IsValidText(s, 200));
     }
 
+    internal static bool ReplacesCriterion(VacancyCriterion criterion, bool replaceScorecard) =>
+        criterion.Kind is VacancyCriterionKinds.RequiredSkill or VacancyCriterionKinds.PreferredSkill ||
+        (replaceScorecard && criterion.Kind == VacancyCriterionKinds.InterviewCriterion);
+
+    private Task<List<VacancyInterviewCriterionRequest?>> LoadInterviewScorecardAsync(
+        Guid revisionId, CancellationToken cancellationToken)
+    {
+        return InterviewScorecard.ForRevision(_db.VacancyCriteria.AsNoTracking(), revisionId)
+            .Select(c => (VacancyInterviewCriterionRequest?)new VacancyInterviewCriterionRequest
+            {
+                Label = c.Label,
+                Weight = c.Weight
+            })
+            .ToListAsync(cancellationToken);
+    }
+
     private async Task<VacancyOperationResponse?> ValidateVacancyAsync(
         CreateVacancyRequest request,
         CancellationToken cancellationToken)
@@ -500,6 +516,10 @@ public sealed class VacancyService : IVacancyService
             if (validationError is not null)
                 return validationError;
 
+            var scorecardError = InterviewScorecard.Validate(request.InterviewCriteria, required: false);
+            if (scorecardError is not null)
+                return Fail("validation_error", scorecardError);
+
             var employmentType = request.EmploymentType.Trim();
             var workMode = request.WorkMode.Trim();
 
@@ -565,6 +585,8 @@ public sealed class VacancyService : IVacancyService
                     Weight = 1
                 });
             }
+
+            criteria.AddRange(InterviewScorecard.Build(revision.Id, request.InterviewCriteria!));
 
             _db.Vacancies.Add(vacancy);
             _db.VacancyRevisions.Add(revision);
@@ -942,6 +964,13 @@ public sealed class VacancyService : IVacancyService
                     validationError.Message);
             }
 
+            if (request.HasInterviewCriteria)
+            {
+                var scorecardError = InterviewScorecard.Validate(request.InterviewCriteria, required: false);
+                if (scorecardError is not null)
+                    return UpdateFail("validation_error", scorecardError);
+            }
+
             // Conservative capacity protection until
             // offer and employee activation integration.
             var approvedOpenings = await (
@@ -995,10 +1024,9 @@ public sealed class VacancyService : IVacancyService
 
                 _db.VacancyRevisions.Add(targetRevision);
 
-                // Preserve non-skill criteria in the new revision.
+                // Carry forward criteria outside the scope of this update.
                 foreach (var criterion in existingCriteria.Where(c =>
-                    c.Kind != VacancyCriterionKinds.RequiredSkill &&
-                    c.Kind != VacancyCriterionKinds.PreferredSkill))
+                    !ReplacesCriterion(c, request.HasInterviewCriteria)))
                 {
                     _db.VacancyCriteria.Add(
                         new VacancyCriterion
@@ -1049,35 +1077,37 @@ public sealed class VacancyService : IVacancyService
                 });
             }
 
+            if (request.HasInterviewCriteria)
+                desiredCriteria.AddRange(InterviewScorecard.Build(targetRevision.Id, request.InterviewCriteria!));
+
             if (createNewRevision)
             {
                 _db.VacancyCriteria.AddRange(desiredCriteria);
             }
             else
             {
-                var oldSkills = existingCriteria
+                var editableCriteria = existingCriteria
                     .Where(c =>
-                        c.Kind == VacancyCriterionKinds.RequiredSkill ||
-                        c.Kind == VacancyCriterionKinds.PreferredSkill)
+                        ReplacesCriterion(c, request.HasInterviewCriteria))
                     .ToList();
 
-                foreach (var oldSkill in oldSkills)
+                foreach (var oldCriterion in editableCriteria)
                 {
                     var matching = desiredCriteria.FirstOrDefault(c =>
-                        c.Kind == oldSkill.Kind &&
+                        c.Kind == oldCriterion.Kind &&
                         string.Equals(
                             c.Label,
-                            oldSkill.Label,
+                            oldCriterion.Label,
                             StringComparison.OrdinalIgnoreCase));
 
                     if (matching is null)
                     {
-                        _db.VacancyCriteria.Remove(oldSkill);
+                        _db.VacancyCriteria.Remove(oldCriterion);
                     }
                     else
                     {
-                        oldSkill.Label = matching.Label;
-                        oldSkill.Weight = matching.Weight;
+                        oldCriterion.Label = matching.Label;
+                        oldCriterion.Weight = matching.Weight;
 
                         desiredCriteria.Remove(matching);
                     }
@@ -1086,7 +1116,7 @@ public sealed class VacancyService : IVacancyService
                 _db.VacancyCriteria.AddRange(desiredCriteria);
 
                 // Ensure revision row version changes even
-                // when only skill criteria are modified.
+                // when only criteria are modified.
                 _db.Entry(targetRevision)
                     .Property(r => r.Title)
                     .IsModified = true;
@@ -1505,6 +1535,14 @@ public sealed class VacancyService : IVacancyService
                     currentRevision.Id)
                 .ToListAsync(cancellationToken);
 
+            var scorecardError = InterviewScorecard.Validate(criteria
+                .Where(c => c.Kind == VacancyCriterionKinds.InterviewCriterion)
+                .Select(c => new VacancyInterviewCriterionRequest { Label = c.Label, Weight = c.Weight })
+                .ToList(), required: true);
+
+            if (scorecardError is not null)
+                return SubmitFail("validation_error", scorecardError);
+
             var validationRequest = new CreateVacancyRequest
             {
                 DepartmentId = currentRevision.DepartmentId,
@@ -1791,6 +1829,14 @@ public sealed class VacancyService : IVacancyService
             var approved =
                 decisionType == VacancyDecisionTypes.Approved;
 
+            if (approved)
+            {
+                var scorecard = await LoadInterviewScorecardAsync(currentRevision.Id, cancellationToken);
+                var scorecardError = InterviewScorecard.Validate(scorecard, required: true);
+                if (scorecardError is not null)
+                    return DecideFail("validation_error", scorecardError);
+            }
+
             var decision = new VacancyDecision
             {
                 VacancyRevisionId = currentRevision.Id,
@@ -2031,6 +2077,11 @@ public sealed class VacancyService : IVacancyService
                     "invalid_state",
                     "The current revision requires CEO approval.");
             }
+
+            var scorecard = await LoadInterviewScorecardAsync(currentRevision.Id, cancellationToken);
+            var scorecardError = InterviewScorecard.Validate(scorecard, required: true);
+            if (scorecardError is not null)
+                return PublishFail("validation_error", scorecardError);
 
             var now = DateTime.UtcNow;
 

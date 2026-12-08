@@ -1,0 +1,203 @@
+<section class="retention-page">
+  <header class="heading hr-feature-toolbar">
+    <div>
+      <p class="eyebrow">Privacy governance</p>
+      <h1 class="hr-page-heading hr-feature-heading">Legal hold management</h1>
+      <p class="muted">
+        Manage retention protection for a specific data subject.
+      </p>
+    </div>
+
+    <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+      [disabled]="busy()" (click)="load()">
+      Refresh access
+    </button>
+  </header>
+
+  <div class="notice warning" role="status">
+    <strong>Existing hold lookup is unavailable.</strong>
+    This screen can update or release a hold only using
+    verified evidence returned during the current session.
+    Refreshing access or leaving this page clears that evidence.
+  </div>
+
+  @if (error()) {
+    <div class="notice error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (message()) {
+    <div class="notice" role="status">{{ message() }}</div>
+  }
+
+  @if (busy()) {
+    <p class="muted hr-feedback hr-feedback--loading" role="status">Processing request...</p>
+  }
+
+  @if (authorized()) {
+    @if (!hold() || hold()?.isActive) {
+      <article class="panel hr-surface hr-feature-panel">
+        <h2>
+          {{ hold() ? 'Update legal hold' : 'Place legal hold' }}
+        </h2>
+
+        <p class="muted">
+          Provide the exact subject identifier and an authorized
+          reason. Do not submit a new request to discover an
+          existing hold.
+        </p>
+
+        <form (ngSubmit)="saveHold()" novalidate>
+          <fieldset [disabled]="busy()">
+            <div class="form-grid">
+              <label>
+                Subject ID *
+                <input class="hr-input hr-workflow-input" type="text" name="subjectId"
+                  maxlength="36" required
+                  [readonly]="hold() !== null"
+                  [(ngModel)]="subjectId"
+                  (ngModelChange)="resetConfirmation()">
+                <small>Exact subject UUID</small>
+              </label>
+
+              <label>
+                Protection scope *
+                <select class="hr-input hr-workflow-input" name="scope" required
+                  [(ngModel)]="scope"
+                  (ngModelChange)="resetConfirmation()">
+                  <option value="">Select scope</option>
+                  @for (item of scopes; track item) {
+                    <option [value]="item">{{ item }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+
+            <label>
+              Authorization reason *
+              <textarea class="hr-input hr-workflow-input" name="reason" rows="4"
+                maxlength="1000" required
+                [(ngModel)]="reason"
+                (ngModelChange)="resetConfirmation()"></textarea>
+              <small>{{ reason.length }} / 1000</small>
+            </label>
+
+            <label class="confirmation">
+              <input type="checkbox" name="confirmed"
+                [(ngModel)]="confirmed">
+              I confirm that this legal hold request is authorized
+              for the specified subject and scope.
+            </label>
+
+            <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary"
+              [disabled]="!confirmed || busy()">
+              {{ hold() ? 'Update legal hold' : 'Place legal hold' }}
+            </button>
+          </fieldset>
+        </form>
+      </article>
+    }
+
+    @if (hold(); as evidence) {
+      <article class="panel hr-surface hr-feature-panel">
+        <div class="heading">
+          <h2>Verified legal hold evidence</h2>
+          <span class="status hr-workflow-badge">
+            {{ evidence.isActive ? 'Active' : 'Released' }}
+          </span>
+        </div>
+
+        <dl class="details">
+          <div>
+            <dt>Legal hold ID</dt>
+            <dd>{{ evidence.legalHoldId }}</dd>
+          </div>
+          <div>
+            <dt>Subject ID</dt>
+            <dd>{{ evidence.subjectId }}</dd>
+          </div>
+          <div>
+            <dt>Protection scope</dt>
+            <dd>{{ evidence.scope }}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{{ evidence.isActive ? 'Active' : 'Released' }}</dd>
+          </div>
+          <div>
+            <dt>Created at (UTC)</dt>
+            <dd>{{ evidence.createdAtUtc }}</dd>
+          </div>
+          <div>
+            <dt>Updated at (UTC)</dt>
+            <dd>{{ evidence.updatedAtUtc ?? 'Not available' }}</dd>
+          </div>
+          <div>
+            <dt>Released at (UTC)</dt>
+            <dd>{{ evidence.releasedAtUtc ?? 'Not released' }}</dd>
+          </div>
+        </dl>
+
+        <p class="muted">
+          Concurrency protection uses the verified backend version.
+        </p>
+      </article>
+
+      @if (evidence.isActive) {
+        <article class="panel hr-surface hr-feature-panel">
+          <h2>Release legal hold</h2>
+
+          <div class="notice warning">
+            Releasing this hold removes its active retention
+            protection. This action does not delete subject data.
+          </div>
+
+          <form (ngSubmit)="releaseHold()" novalidate>
+            <fieldset [disabled]="busy()">
+              <label>
+                Release reason *
+                <textarea class="hr-input hr-workflow-input" name="releaseReason" rows="4"
+                  maxlength="1000" required
+                  [(ngModel)]="releaseReason"
+                  (ngModelChange)="releaseConfirmed = false"></textarea>
+                <small>{{ releaseReason.length }} / 1000</small>
+              </label>
+
+              <label class="confirmation">
+                <input type="checkbox" name="releaseConfirmed"
+                  [(ngModel)]="releaseConfirmed">
+                I confirm that releasing this specific legal hold
+                is authorized.
+              </label>
+
+              <button type="submit" class="danger hr-button hr-workflow-button hr-button--danger"
+                [disabled]="!releaseConfirmed || busy()">
+                Release legal hold
+              </button>
+            </fieldset>
+          </form>
+        </article>
+      }
+
+      <article class="panel hr-surface hr-feature-panel">
+        <p class="muted">
+          Starting another request clears the current hold evidence.
+          It does not release or modify the existing hold.
+        </p>
+
+        <div class="actions hr-feature-actions">
+          <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="busy()" (click)="startNew()">
+            Start another request
+          </button>
+        </div>
+      </article>
+    }
+  } @else if (!busy()) {
+    <article class="panel hr-surface hr-feature-panel">
+      <h2>Governance access unavailable</h2>
+      <p class="muted">
+        Legal hold management requires an authorized HR Manager.
+      </p>
+    </article>
+  }
+</section>

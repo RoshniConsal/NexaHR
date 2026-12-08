@@ -1,0 +1,121 @@
+:host {
+  display: block;
+}
+
+form,
+.editor {
+  display: grid;
+  gap: 1rem;
+}
+
+fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  border: 1px solid var(--hr-border);
+  border-radius: 0.6rem;
+  padding: 0.75rem;
+}
+
+.editor {
+  border: 0;
+  padding: 0;
+}
+
+legend {
+  padding-inline: 0.35rem;
+  color: var(--hr-navy);
+  font-weight: 700;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.8rem;
+}
+
+.entry {
+  margin-block: 0.5rem;
+  background: var(--hr-background);
+  padding: 0.65rem;
+  border-radius: 0.5rem;
+}
+
+.entry button {
+  margin-top: 0.5rem;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  font-weight: 600;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--hr-border);
+  padding: 0.5rem;
+  background: var(--hr-surface);
+  color: var(--hr-text);
+  border-radius: 0.4rem;
+  font: inherit;
+}
+
+textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+[aria-invalid='true'] {
+  border-color: var(--hr-danger);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+button {
+  justify-self: start;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--hr-border);
+  border-radius: 0.55rem;
+  background: var(--hr-surface);
+  color: var(--hr-navy);
+  font-weight: 600;
+}
+
+.primary {
+  background: var(--hr-primary);
+  color: var(--hr-surface);
+}
+
+.muted {
+  color: var(--hr-muted);
+  margin: 0;
+}
+
+.error,
+.warning {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.error {
+  color: var(--hr-danger);
+}
+
+.warning {
+  color: var(--hr-warning);
+}

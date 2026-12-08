@@ -1,3 +1,4 @@
+using NexaHR.Infrastructure.Services.Vacancies;
 using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -120,20 +121,15 @@ public sealed partial class InterviewService
                     "Application vacancy revision is invalid.");
             }
 
-            var interviewCriteriaCount =
-                await _db.VacancyCriteria
-                    .CountAsync(
-                        x => x.VacancyRevisionId ==
-                            application.VacancyRevisionId &&
-                            x.Kind ==
-                                VacancyCriterionKinds.InterviewCriterion,
-                        cancellationToken);
+            var interviewCriteriaCount = await InterviewScorecard
+                .ForRevision(_db.VacancyCriteria, application.VacancyRevisionId)
+                .CountAsync(cancellationToken);
 
-            if (interviewCriteriaCount is < 1 or > 100)
+            if (!InterviewScorecard.HasSupportedCount(interviewCriteriaCount))
             {
                 return Fail<InterviewDetailsResponse>(
-                    "Conflict",
-                    "The vacancy does not have a supported interview scorecard.");
+                    "InterviewScorecardUnavailable",
+                    "The application's vacancy revision must have between 1 and 100 interview criteria.");
             }
 
             var latestStageEvent =

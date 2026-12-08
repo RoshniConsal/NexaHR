@@ -1,0 +1,356 @@
+<section class="leave-page">
+  <header class="page-header hr-feature-toolbar">
+    <div>
+      <span class="eyebrow">TIME & LEAVE</span>
+      <h1 class="hr-page-heading hr-feature-heading">Leave approvals</h1>
+      <p>Review requests and make independent decisions.</p>
+    </div>
+
+    <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+      [disabled]="busy()"
+      (click)="initialize()">
+      Refresh inbox
+    </button>
+  </header>
+
+  @if (!currentSession()) {
+    <article class="panel hr-surface hr-feature-panel">Access unavailable.</article>
+  } @else {
+    <div class="identity">
+      <strong>{{ role() === 'CEO' ? 'CEO approval inbox' : 'HR Manager approval inbox' }}</strong>
+      <span>{{ role() === 'CEO' ? 'HR Manager requests' : 'Employee requests' }}</span>
+    </div>
+
+    @if (error()) {
+      <div class="alert error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (notice()) {
+      <div class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</div>
+    }
+
+    @if (busy()) {
+      <p class="hr-feedback hr-feedback--loading" role="status">Processing request...</p>
+    }
+
+    <article class="panel hr-surface hr-feature-panel">
+      <div class="section-header">
+        <div>
+          <h2>Approval inbox</h2>
+          <p class="muted">{{ total() }} matching requests</p>
+        </div>
+
+        <label>
+          Status
+          <select class="hr-input hr-workflow-input"
+            [ngModel]="status()"
+            (ngModelChange)="status.set($event); load(1)"
+            [disabled]="busy()">
+            <option value="">Pending actions</option>
+            <option value="Pending">Pending leave</option>
+            <option value="Approved">Approved leave</option>
+            <option value="Rejected">Rejected leave</option>
+            <option value="Cancelled">Cancelled leave</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="table-wrap hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Leave approval queue">
+        <table>
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Leave type</th>
+              <th>Dates</th>
+              <th>Days</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr>
+                <td>
+                  <strong>{{ row.employeeName }}</strong>
+                  <small>{{ row.employeeNumber }}</small>
+                </td>
+                <td>{{ row.leaveTypeName }}</td>
+                <td>{{ row.startDate }} – {{ row.endDate }}</td>
+                <td>{{ row.requestedDays }}</td>
+                <td>
+                  <span class="status hr-workflow-badge"
+                    [attr.data-status]="row.status">
+                    {{ row.status }}
+                  </span>
+
+                  @if (row.requiresRevalidation) {
+                    <small>Revalidation required</small>
+                  }
+
+                  @if (row.latestCancellation; as item) {
+                    <small>Cancellation: {{ item.status }}</small>
+                  }
+                </td>
+                <td>
+                  <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+                    [disabled]="busy()"
+                    (click)="openDetail(row.id)">
+                    Review
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">No matching requests.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+          [disabled]="busy() || page() <= 1"
+          (click)="load(page() - 1)">
+          Previous
+        </button>
+
+        <span>Page {{ page() }}</span>
+
+        <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+          [disabled]="busy() || page() * pageSize >= total()"
+          (click)="load(page() + 1)">
+          Next
+        </button>
+      </div>
+    </article>
+
+    @if (detail(); as item) {
+      <article class="panel hr-surface hr-feature-panel">
+        <h2>Leave request details</h2>
+
+        <h3>{{ item.request.employeeName }}</h3>
+        <p>{{ item.request.leaveTypeName }}</p>
+        <p>{{ item.request.startDate }} – {{ item.request.endDate }}</p>
+        <p>Requested days: {{ item.request.requestedDays }}</p>
+        <p>Status: {{ item.request.status }}</p>
+        <p>Reason: {{ item.reason || 'Not provided' }}</p>
+
+        @if (item.request.requiresRevalidation) {
+          <p class="alert">
+            Calendar or policy changes require revalidation.
+          </p>
+        }
+
+        @if (item.decision; as decision) {
+          <div class="preview">
+            <h3>Previous decision</h3>
+            <p>{{ decision.decision }} by {{ decision.decidedByRole }}</p>
+            <p>{{ decision.decidedAtUtc | date:'medium':'+0530' }}</p>
+            <p>{{ decision.comment || 'No comment' }}</p>
+          </div>
+        }
+
+        <h3>Calculation history</h3>
+
+        @for (snapshot of item.calculationSnapshots; track snapshot.id) {
+          <details class="history">
+            <summary>
+              Revision {{ snapshot.revisionNumber }}
+              — {{ snapshot.calculatedDays }} days
+            </summary>
+
+            @for (day of snapshot.days; track day.date) {
+              <div class="day-row">
+                {{ day.date }}
+                <span>{{ day.isWorkingDay ? 'Working day' : 'Non-working day' }}</span>
+              </div>
+            }
+          </details>
+        }
+
+        @if (leaveDecisionAllowed()) {
+          <div class="actions hr-feature-actions">
+            <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+              [disabled]="busy()"
+              (click)="calculateImpact()">
+              Recalculate approval impact
+            </button>
+
+            <button class="danger hr-button hr-workflow-button hr-button--danger"
+              [disabled]="busy()"
+              (click)="choose('leave', 'Rejected')">
+              Reject request
+            </button>
+          </div>
+        }
+
+        @if (impact(); as result) {
+          <div class="preview">
+            <h3>Current approval impact</h3>
+
+            <div class="metrics">
+              <div>
+                <small>Submitted days</small>
+                <strong>{{ result.submittedDays }}</strong>
+              </div>
+
+              <div>
+                <small>Recalculated days</small>
+                <strong>{{ result.recalculatedDays }}</strong>
+              </div>
+
+              <div>
+                <small>Available balance</small>
+                <strong>{{ result.currentCalculation.availableBalanceDays ?? 'N/A' }}</strong>
+              </div>
+
+              <div>
+                <small>Projected balance</small>
+                <strong>{{ result.currentCalculation.projectedBalanceDays ?? 'N/A' }}</strong>
+              </div>
+            </div>
+
+            @if (result.calculationChanged) {
+              <p class="alert">The calculation has changed.</p>
+            }
+
+            @for (issue of result.currentCalculation.issues; track $index) {
+              <p class="alert error">{{ issue.message }}</p>
+            }
+
+            <p>{{ result.canApprove ? 'Eligible for approval' : 'Approval unavailable' }}</p>
+
+            <button class="hr-button hr-workflow-button hr-button--secondary"
+              [disabled]="busy() || !approvalReady()"
+              (click)="choose('leave', 'Approved')">
+              Approve request
+            </button>
+          </div>
+        }
+
+        <h3>Cancellation history</h3>
+
+        @for (record of item.cancellationHistory; track record.id) {
+          <div class="day-row">
+            <span>{{ record.status }}</span>
+
+            <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+              [disabled]="busy()"
+              (click)="openCancellation(record.id)">
+              Review cancellation
+            </button>
+          </div>
+        } @empty {
+          <p class="muted">No cancellation requests.</p>
+        }
+      </article>
+    }
+
+    @if (cancellation(); as item) {
+      <article class="panel hr-surface hr-feature-panel">
+        <h2>Cancellation review</h2>
+
+        <p>{{ item.leaveRequest.employeeName }}</p>
+        <p>{{ item.leaveRequest.leaveTypeName }}</p>
+        <p>Status: {{ item.cancellation.status }}</p>
+        <p>Reason: {{ item.reason }}</p>
+
+        @if (item.restorationPreview; as result) {
+          <div class="preview">
+            <h3>Balance restoration impact</h3>
+
+            <div class="metrics">
+              <div>
+                <small>Originally approved days</small>
+                <strong>{{ result.originallyApprovedDays }}</strong>
+              </div>
+
+              <div>
+                <small>Restorable days</small>
+                <strong>{{ result.restorableDays }}</strong>
+              </div>
+
+              <div>
+                <small>Current balance</small>
+                <strong>{{ result.currentBalanceDays ?? 'N/A' }}</strong>
+              </div>
+
+              <div>
+                <small>Projected balance</small>
+                <strong>{{ result.projectedBalanceDays ?? 'N/A' }}</strong>
+              </div>
+            </div>
+
+            @for (issue of result.issues; track $index) {
+              <p class="alert error">{{ issue.message }}</p>
+            }
+          </div>
+        }
+
+        @if (item.decision; as decision) {
+          <p>Decision: {{ decision.decision }}</p>
+          <p>Restored days: {{ decision.restoredDays }}</p>
+          <p>{{ decision.comment || 'No comment' }}</p>
+        }
+
+        @if (cancellationDecisionAllowed()) {
+          <div class="actions hr-feature-actions">
+            <button class="hr-button hr-workflow-button hr-button--secondary"
+              [disabled]="busy() || !cancellationApprovalReady()"
+              (click)="choose('cancellation', 'Approved')">
+              Approve cancellation
+            </button>
+
+            <button class="danger hr-button hr-workflow-button hr-button--danger"
+              [disabled]="busy()"
+              (click)="choose('cancellation', 'Rejected')">
+              Reject cancellation
+            </button>
+          </div>
+        }
+      </article>
+    }
+
+    @if (choice(); as decision) {
+      <article class="panel hr-surface hr-feature-panel">
+        <h2>Confirm decision</h2>
+
+        <p>
+          {{ decision === 'Approved' ? 'Approve' : 'Reject' }}
+          {{ target() === 'leave' ? 'leave request' : 'cancellation request' }}?
+        </p>
+
+        <label>
+          {{ decision === 'Rejected' ? 'Rejection reason (required)' : 'Comment (optional)' }}
+
+          <textarea class="hr-input hr-workflow-input" rows="4" maxlength="1000"
+            [ngModel]="comment()"
+            (ngModelChange)="comment.set($event)"
+            [disabled]="busy()"></textarea>
+        </label>
+
+        <p class="muted">
+          The server validates permissions, current balances
+          and record version before saving.
+        </p>
+
+        <div class="actions hr-feature-actions">
+          <button class="hr-button hr-workflow-button hr-button--secondary"
+            [class.danger]="decision === 'Rejected'"
+            [disabled]="busy() || (decision === 'Rejected' && !comment().trim())"
+            (click)="confirmDecision()">
+            Confirm decision
+          </button>
+
+          <button class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="busy()"
+            (click)="choice.set(null)">
+            Go back
+          </button>
+        </div>
+      </article>
+    }
+  }
+</section>

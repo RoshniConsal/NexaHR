@@ -1,0 +1,183 @@
+<a class="back" routerLink=".." queryParamsHandling="preserve">Back to interviews</a>
+<header class="page-header hr-toolbar hr-feature-toolbar">
+  <div>
+    <h1 class="hr-page-heading hr-feature-heading">Interview details</h1>
+    <p>Schedule times are in Asia/Colombo.</p>
+  </div>
+</header>
+
+@if (success()) {
+  <p class="success" role="status">{{ success() }}</p>
+}
+
+@let result = view();
+@switch (result.state) {
+  @case ('loading') {
+    <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading interview details…</p>
+  }
+  @case ('error') {
+    <div class="panel hr-surface hr-feature-panel">
+      <p class="error hr-validation hr-workflow-validation" role="alert">{{ result.message }}</p>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @let detail = result.data;
+    @let item = detail.schedule;
+    <section class="panel hr-surface hr-feature-panel" aria-labelledby="details-heading">
+      <div class="detail-header">
+        <div>
+          <h2 id="details-heading">{{ item.jobTitle }}</h2>
+          <p class="muted">Round {{ item.roundNumber }} · {{ item.label }}</p>
+        </div>
+        <span class="status hr-workflow-badge" [attr.data-status]="item.status">{{ item.status }}</span>
+      </div>
+      <dl class="detail-grid">
+        <div><dt>Starts</dt><dd><time [attr.datetime]="item.startsAtUtc">{{ date(item.startsAtUtc) }} · {{ time(item.startsAtUtc) }}</time></dd></div>
+        <div><dt>Ends</dt><dd><time [attr.datetime]="item.endsAtUtc">{{ date(item.endsAtUtc) }} · {{ time(item.endsAtUtc) }}</time></dd></div>
+        <div><dt>Mode</dt><dd>{{ item.mode }}</dd></div>
+        <div>
+          <dt>{{ item.mode === 'Online' ? 'Online meeting' : 'Location' }}</dt>
+          <dd>
+            @if (meetingUrl(); as url) {
+              <a [href]="url" target="_blank" rel="noopener noreferrer">Open meeting (new tab)</a>
+            } @else if (item.mode === 'Online') {
+              Meeting link unavailable
+            } @else {
+              {{ item.location }}
+            }
+          </dd>
+        </div>
+        <div><dt>Created</dt><dd><time [attr.datetime]="detail.createdAtUtc">{{ date(detail.createdAtUtc) }} · {{ time(detail.createdAtUtc) }}</time></dd></div>
+        @if (detail.completedAtUtc; as completed) {
+          <div><dt>Completed</dt><dd><time [attr.datetime]="completed">{{ date(completed) }} · {{ time(completed) }}</time></dd></div>
+        }
+        @if (detail.cancelledAtUtc; as cancelled) {
+          <div><dt>Cancelled</dt><dd><time [attr.datetime]="cancelled">{{ date(cancelled) }} · {{ time(cancelled) }}</time></dd></div>
+        }
+      </dl>
+    </section>
+
+    @if (eligibilityUnavailable()) {
+      <div class="panel workflow hr-surface hr-feature-panel">
+        <p class="error hr-validation hr-workflow-validation" role="alert">Interview change eligibility could not be verified.</p>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload interview</button>
+      </div>
+    }
+
+    @if (canCancel()) {
+      <section class="panel workflow hr-surface hr-feature-panel" aria-labelledby="actions-heading">
+        <h2 id="actions-heading">Interview changes</h2>
+        @if (!action()) {
+          <div class="actions hr-feature-actions">
+            @if (canReschedule()) {
+              <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="selectAction('reschedule')">Reschedule interview</button>
+            }
+            <button type="button" class="danger hr-button hr-workflow-button hr-button--danger" (click)="selectAction('cancel')">Cancel interview</button>
+            @if (canAssess()) {
+              <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="selectAction('feedback')">
+                {{ hr()?.currentFeedback ? 'Revise private feedback' : 'Record private feedback' }}
+              </button>
+            }
+            @if (canComplete()) {
+              <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" (click)="selectAction('complete')">Complete interview</button>
+            }
+          </div>
+        }
+        @if (failure(); as problem) {
+          <p class="error hr-validation hr-workflow-validation" role="alert">{{ problem.message }}</p>
+          @if (problem.conflict) {
+            <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload latest interview</button>
+          }
+        }
+        @if (action() === 'reschedule') {
+          <app-interview-schedule-form [current]="item" [submitting]="submitting()"
+            [blocked]="failure()?.conflict === true" (submitSchedule)="reschedule($event)" />
+        }
+        @if (action() === 'cancel') {
+          <form [formGroup]="cancellation" (ngSubmit)="cancel()" novalidate>
+            <fieldset class="interview-fields" [disabled]="submitting() || failure()?.conflict">
+              <legend>Confirm cancellation</legend>
+              <p class="scope">This interview will be marked as cancelled and retained in the application record.</p>
+              <div class="filter-grid">
+                <label>Cancellation reason
+                  <textarea class="hr-input hr-workflow-input" formControlName="reason" rows="3" maxlength="1000" required></textarea>
+                </label>
+              </div>
+              <label class="confirmation">
+                <input type="checkbox" formControlName="confirmed" required> I confirm that this interview should be cancelled.
+              </label>
+              @if (validation()) {
+                <p class="error hr-validation hr-workflow-validation" role="alert">{{ validation() }}</p>
+              }
+              <div class="actions hr-feature-actions">
+                <button class="danger hr-button hr-workflow-button hr-button--danger" type="submit">{{ submitting() ? 'Cancelling…' : 'Confirm cancellation' }}</button>
+              </div>
+            </fieldset>
+          </form>
+        }
+        @if (action() === 'feedback' && hr(); as assessment) {
+          <app-interview-feedback-form [details]="assessment" [submitting]="submitting()"
+            [blocked]="failure()?.conflict === true" (saveFeedback)="saveFeedback($event)" />
+        }
+        @if (action() === 'complete') {
+          <form [formGroup]="completion" (ngSubmit)="complete()" novalidate>
+            <fieldset class="interview-fields" [disabled]="submitting() || failure()?.conflict">
+              <legend>Confirm interview completion</legend>
+              <p class="scope">This will mark the interview as completed using feedback version {{ hr()?.currentFeedbackVersion }}. The feedback will remain private and further edits to this round will be unavailable.</p>
+              <label class="confirmation">
+                <input type="checkbox" formControlName="confirmed" required> I confirm that the interview should be marked as completed.
+              </label>
+              @if (validation()) {
+                <p class="error hr-validation hr-workflow-validation" role="alert">{{ validation() }}</p>
+              }
+              <div class="actions hr-feature-actions">
+                <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">{{ submitting() ? 'Completing…' : 'Confirm completion' }}</button>
+              </div>
+            </fieldset>
+          </form>
+        }
+        @if (action() && !failure()?.conflict) {
+          <div class="actions hr-feature-actions">
+            <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="submitting()" (click)="selectAction(null)">Close form</button>
+          </div>
+        }
+      </section>
+    }
+
+    @if (hr(); as privateDetails) {
+      <section class="panel private-details hr-surface hr-feature-panel" aria-labelledby="hr-heading">
+        <h2 id="hr-heading">HR details</h2>
+        <dl class="detail-grid">
+          <div><dt>Candidate</dt><dd>{{ privateDetails.candidateName }}</dd></div>
+          @if (privateDetails.interviewers; as interviewers) {
+            <div><dt>Interviewers</dt><dd>{{ interviewers }}</dd></div>
+          }
+        </dl>
+        @if (privateDetails.currentFeedback; as feedback) {
+          <h3>Private feedback · Version {{ feedback.version }}</h3>
+          <p><strong>Recommendation</strong> · {{ feedback.recommendation }}</p>
+          <p class="feedback-text">{{ feedback.summary }}</p>
+          <ul class="ratings hr-evidence-records">
+            @for (rating of feedback.ratings; track rating.vacancyCriterionId) {
+              <li><strong>{{ rating.criterionLabel }} · {{ rating.rating }}/5</strong><p class="feedback-text">{{ rating.evidenceComment }}</p></li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    <section class="panel workflow hr-surface hr-feature-panel" aria-labelledby="history-heading">
+      <h2 id="history-heading">Interview history</h2>
+      <button class="history-toggle" type="button" aria-controls="interview-history-content"
+        [attr.aria-expanded]="historyOpen()" (click)="historyOpen.set(!historyOpen())">
+        {{ historyOpen() ? 'Hide history' : 'Show history' }}
+      </button>
+      <div id="interview-history-content">
+        @if (historyOpen()) {
+          <app-interview-history [interviewId]="item.interviewId" />
+        }
+      </div>
+    </section>
+  }
+}

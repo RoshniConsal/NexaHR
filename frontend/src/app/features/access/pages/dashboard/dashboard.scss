@@ -1,0 +1,94 @@
+:host { display: block; min-width: 0; }
+
+.dashboard { display: grid; gap: 1.15rem; }
+h1, h2, h3, p { margin: 0; }
+.dashboard-header p { margin-top: .3rem; color: var(--hr-muted); }
+.dashboard-header svg { flex: none; }
+.dashboard-header .hr-button { align-self: center; }
+
+.welcome-panel {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.1rem, 3vw, 2rem);
+  border-radius: var(--hr-radius);
+  color: white;
+  background: linear-gradient(115deg, var(--hr-navy) 30%, #204453 100%);
+  overflow-wrap: anywhere;
+}
+
+.welcome-label {
+  display: inline-block;
+  padding: .2rem .55rem;
+  border: 1px solid #a3e5d65c;
+  border-radius: 999px;
+  color: #d3f4ed;
+  font-size: .75rem;
+  font-weight: 650;
+}
+
+.welcome-panel h2 { margin-top: .5rem; font-size: clamp(1.3rem, 3vw, 1.85rem); line-height: 1.2; letter-spacing: -.025em; }
+.timestamp { display: grid; gap: .15rem; font-size: var(--hr-text-sm); text-align: end; }
+.timestamp span { color: #c6d8e4; }
+.section-heading h2 { font-size: 1.125rem; letter-spacing: -.015em; }
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .85rem;
+}
+
+.metric { padding: .95rem; min-width: 0; overflow-wrap: anywhere; }
+.metric-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.metric-icon, .pending-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
+  border-radius: .65rem;
+  background: var(--hr-accent-soft);
+  color: var(--hr-primary);
+}
+
+.metric h3 { margin-top: .65rem; font-size: .925rem; font-weight: 650; }
+.metric-value { display: block; margin: .15rem 0; font-size: 1.9rem; font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+.metric-value.missing { color: var(--hr-muted); font-size: 1.075rem; letter-spacing: normal; }
+.metric p, .pending-content p, .pending-description { color: var(--hr-muted); font-size: var(--hr-text-sm); }
+.metric small, .cached-note { color: var(--hr-warning); font-size: var(--hr-text-sm); }
+.metric small { display: block; margin-top: .35rem; }
+
+.integration-notice p { margin-top: .2rem; font-size: var(--hr-text-sm); }
+.error-panel .hr-button { margin-top: .6rem; }
+
+.pending-panel { display: grid; gap: .85rem; padding: clamp(.95rem, 2vw, 1.35rem); }
+.pending-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; padding: .6rem .8rem; background: var(--hr-accent-soft); border-radius: var(--hr-radius-sm); color: var(--hr-primary-hover); }
+.pending-summary > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.pending-summary strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.pending-summary small { font-size: var(--hr-text-sm); }
+.pending-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .65rem; }
+.pending-item { position: relative; display: flex; align-items: center; gap: .65rem; min-width: 0; padding: .75rem; border: 1px solid var(--hr-border); border-radius: var(--hr-radius-sm); overflow-wrap: anywhere; }
+.pending-content { flex: 1; min-width: 0; }
+.pending-content h3 { font-size: .9rem; line-height: 1.3; }
+.pending-content a { color: var(--hr-text); text-decoration: none; }
+.pending-content a::after { content: ''; position: absolute; inset: 0; border-radius: var(--hr-radius-sm); }
+.action-link:hover, .action-link:focus-within { border-color: var(--hr-primary); background: #f7fcfa; }
+.action-link:focus-within { outline: 2px solid var(--hr-primary); outline-offset: 2px; }
+.action-arrow { color: var(--hr-primary); }
+.pending-count { flex: none; color: var(--hr-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.pending-count.has-work { padding: .15rem .5rem; border-radius: 999px; background: var(--hr-accent-soft); color: var(--hr-primary-hover); }
+
+@media (min-width: 1081px) {
+  .metric-grid--hr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 761px) and (max-width: 1080px) {
+  .metric-grid, .pending-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 520px) {
+  .welcome-panel { align-items: start; flex-direction: column; }
+  .timestamp { text-align: start; }
+  .metric-grid, .pending-list { grid-template-columns: minmax(0, 1fr); }
+}

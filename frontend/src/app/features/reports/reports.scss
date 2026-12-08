@@ -1,0 +1,59 @@
+:host { display: block; min-inline-size: 0; overflow-wrap: anywhere; }
+h1, h2, p, dd, dl, figure { margin: 0; }
+h1 { font-size: clamp(1.6rem, 3vw, 2.25rem); letter-spacing: -0.035em; }
+h2 { font-size: 1.2rem; }
+.muted { color: var(--hr-muted); }
+.error { color: var(--hr-danger); margin-block: 8px; }
+.page-header p, .metadata { margin-block-start: 6px; }
+.panel, .table-scroll {
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  box-shadow: var(--hr-shadow);
+}
+.panel { padding: clamp(12px, 2.5vw, 20px); }
+.report-nav, .actions, .applied, .results-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.report-nav, .filters { margin-block: 16px; }
+.report-nav button[aria-pressed='true'], .primary {
+  background: var(--hr-primary);
+  color: var(--hr-surface);
+  border-color: var(--hr-primary);
+}
+.filter-grid, .metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
+  margin-block: 12px;
+}
+.filter-grid label { display: grid; gap: 4px; min-inline-size: 0; font-weight: 600; }
+input, select, button {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--hr-border);
+  border-radius: 8px;
+  background: var(--hr-surface);
+  color: var(--hr-text);
+  font: inherit;
+}
+button { font-weight: 600; }
+button:not(:disabled):hover { border-color: var(--hr-primary); }
+button:disabled { opacity: 0.6; }
+.actions, .applied, .results-heading { margin-block: 12px; }
+.applied span { padding: 4px 8px; border: 1px solid var(--hr-border); border-radius: 12px; }
+.metric dt, figcaption { font-weight: 600; }
+.metric strong { display: block; margin-block: 6px; color: var(--hr-primary); font-size: 1.4rem; }
+.share meter { display: block; width: min(100%, 32rem); margin-block: 8px; accent-color: var(--hr-primary); }
+.table-scroll { overflow-x: auto; max-inline-size: 100%; }
+table { width: 100%; border-collapse: collapse; text-align: start; }
+th, td { min-inline-size: 6.5rem; padding: 10px 12px; text-align: start; vertical-align: top; border-bottom: 1px solid var(--hr-border); }
+tbody tr:last-child td { border-bottom: 0; }
+.pagination { justify-content: flex-end; }
+.overview-heading { justify-content: space-between; }

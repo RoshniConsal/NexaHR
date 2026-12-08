@@ -1,0 +1,186 @@
+<section class="jira-page">
+  <header class="page-header hr-feature-toolbar">
+    <div>
+      <p class="eyebrow">INTEGRATIONS / JIRA</p>
+      <h1 class="hr-page-heading hr-feature-heading">Jira connection</h1>
+      <p class="muted">
+        Manage the read-only Jira integration for HR360.
+      </p>
+    </div>
+
+    @if (authorized()) {
+      <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button"
+        [disabled]="busy()" (click)="refresh()">
+        Refresh status
+      </button>
+    }
+  </header>
+
+  @if (!authorized()) {
+    <div class="alert danger hr-feedback hr-feedback--error" role="alert">
+      Access denied. HR Manager access is required.
+    </div>
+  } @else {
+    @if (error()) {
+      <div class="alert danger hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (notice()) {
+      <div class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">
+        Loading Jira connection status...
+      </div>
+    }
+
+    @if (connection(); as item) {
+      <div class="summary-grid">
+        <article class="panel metric hr-surface hr-feature-panel">
+          <span>Connection status</span>
+          <strong>{{ item.connectionStatus }}</strong>
+          <small>
+            {{ item.isConfigured ? 'Configured' : 'Not configured' }}
+          </small>
+        </article>
+
+        <article class="panel metric hr-surface hr-feature-panel">
+          <span>Project</span>
+          <strong>{{ item.projectKey || 'Not configured' }}</strong>
+          <small>
+            Configuration version:
+            {{ item.configurationVersion ?? '—' }}
+          </small>
+        </article>
+
+        <article class="panel metric hr-surface hr-feature-panel">
+          <span>Last synchronization</span>
+          <strong>{{ item.lastSyncStatus || 'Not available' }}</strong>
+          <small>
+            @if (item.lastSuccessfulSyncAtUtc) {
+              {{ item.lastSuccessfulSyncAtUtc |
+                date:'dd MMM yyyy, HH:mm':'+0530' }}
+              SL time
+            } @else {
+              No successful synchronization recorded.
+            }
+          </small>
+        </article>
+      </div>
+
+      @if (item.isStale) {
+        <div class="alert warning" role="status">
+          Jira data may be outdated. Check the latest synchronization
+          result before relying on cached tasks.
+        </div>
+      }
+
+      <article class="panel hr-surface hr-feature-panel">
+        <h2>Connection details</h2>
+
+        <dl class="details">
+          <div>
+            <dt>Site URL</dt>
+            <dd>{{ item.siteUrl || 'Not configured' }}</dd>
+          </div>
+
+          <div>
+            <dt>Project ID</dt>
+            <dd>{{ item.projectId || 'Not available' }}</dd>
+          </div>
+
+          <div>
+            <dt>Last sync completed</dt>
+            <dd>
+              @if (item.lastSyncCompletedAtUtc) {
+                {{ item.lastSyncCompletedAtUtc |
+                  date:'dd MMM yyyy, HH:mm':'+0530' }}
+                SL time
+              } @else {
+                Not available
+              }
+            </dd>
+          </div>
+
+          <div>
+            <dt>Last sync error</dt>
+            <dd>{{ item.lastSyncErrorCode || 'None reported' }}</dd>
+          </div>
+        </dl>
+      </article>
+
+      @if (manageable()) {
+        <article class="panel hr-surface hr-feature-panel">
+          <h2>Connection configuration</h2>
+
+          <p class="muted">
+            Configure the Jira site and project.
+            Credentials are managed securely on the server.
+          </p>
+
+          <form (ngSubmit)="save()">
+            <div class="form-grid">
+              <label>
+                Jira site URL
+                <input class="hr-input hr-workflow-input" type="url"
+                  name="siteUrl"
+                  maxlength="500"
+                  placeholder="https://company.atlassian.net"
+                  [ngModel]="siteUrl()"
+                  (ngModelChange)="changeSiteUrl($event)"
+                  [disabled]="busy()" required>
+              </label>
+
+              <label>
+                Project key
+                <input class="hr-input hr-workflow-input" type="text"
+                  name="projectKey"
+                  maxlength="100"
+                  placeholder="HR"
+                  [ngModel]="projectKey()"
+                  (ngModelChange)="changeProjectKey($event)"
+                  [disabled]="busy()" required>
+              </label>
+            </div>
+
+            <div class="alert warning">
+              Changing the Jira configuration may affect existing
+              mappings and synchronized task data.
+            </div>
+
+            <label class="confirmation">
+              <input type="checkbox"
+                name="confirmed"
+                [ngModel]="confirmed()"
+                (ngModelChange)="confirmed.set($event)"
+                [disabled]="busy()">
+              I confirm the Jira site and project configuration.
+            </label>
+
+            <div class="actions hr-feature-actions">
+              <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit"
+                [disabled]="!canSave()">
+                {{ saving() ? 'Saving...' : 'Save configuration' }}
+              </button>
+            </div>
+          </form>
+        </article>
+      } @else {
+        <div class="alert warning">
+          You have read-only access to connection information.
+          Integration management permission is required to make changes.
+        </div>
+      }
+    }
+
+    <article class="panel security-note hr-surface hr-feature-panel">
+      <h2>Read-only integration</h2>
+      <p>
+        HR360 retrieves permitted Jira task information.
+        Jira issues are not created, edited or deleted from HR360.
+        Authentication credentials remain on the backend.
+      </p>
+    </article>
+  }
+</section>

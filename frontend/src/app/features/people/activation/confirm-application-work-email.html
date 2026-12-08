@@ -1,0 +1,21 @@
+<main class="public-page">
+  <section class="panel public-card hr-surface hr-feature-panel hr-card hr-public-card" aria-labelledby="confirm-heading">
+    <p class="brand">{{ brand.name }}</p>
+    <h1 class="hr-page-heading hr-feature-heading" id="confirm-heading">Confirm work email</h1>
+    @if (state() === 'verified') {
+      <p class="notice" role="status">Your work email is confirmed. HR can continue the employee activation process.</p>
+    } @else {
+      @if (state() !== 'invalid') {
+        <p class="intro">Confirm the address linked to the verification email. You can do this without signing in.</p>
+      }
+      @if (error()) {
+        <p class="error state hr-validation hr-workflow-validation hr-feedback hr-feedback--error" role="alert">{{ error() }}</p>
+      }
+      @if (state() === 'ready' || state() === 'confirming') {
+        <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" [disabled]="state() === 'confirming'" (click)="confirm()">
+          {{ state() === 'confirming' ? 'Confirming…' : 'Confirm Work Email' }}
+        </button>
+      }
+    }
+  </section>
+</main>

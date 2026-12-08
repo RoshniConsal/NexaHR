@@ -1,0 +1,228 @@
+<section class="page">
+  <header class="heading hr-feature-toolbar">
+    <div>
+      <p class="eyebrow">TIME &amp; LEAVE</p>
+      <h1 class="hr-page-heading hr-feature-heading">Work calendar &amp; holidays</h1>
+      <p class="muted">Working days, attendance policy and scheduled revisions.</p>
+    </div>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="busy()" (click)="refresh()">
+      Refresh
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="alert error hr-feedback hr-feedback--error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</p>
+  }
+  @if (busy()) {
+    <p class="hr-feedback hr-feedback--loading" role="status">Processing calendar request...</p>
+  }
+
+  @if (authorized()) {
+    @if (current(); as calendar) {
+      <section class="panel hr-surface hr-feature-panel">
+        <h2>Currently effective calendar</h2>
+        <div class="metrics">
+          <article><small>Version</small><strong>{{ calendar.versionNumber }}</strong></article>
+          <article><small>Effective from</small><strong>{{ calendar.effectiveFrom }}</strong></article>
+          <article><small>Start time</small><strong>{{ calendar.standardStartTime }}</strong></article>
+          <article><small>Grace period</small><strong>{{ calendar.graceMinutes }} min</strong></article>
+        </div>
+        <p><strong>Working days:</strong> {{ dayLabel(calendar.workingDays) }}</p>
+        <p class="muted">Time zone: {{ calendar.businessTimeZone }}</p>
+      </section>
+    }
+
+    @if (canReadHolidays()) {
+      <section class="panel hr-surface hr-feature-panel">
+        <h2>Company holidays</h2>
+        <div class="actions hr-feature-actions">
+          <label>Calendar year
+            <input class="hr-input hr-workflow-input" type="number" min="1" max="9999"
+              [ngModel]="year()" (ngModelChange)="year.set($event)"
+              [disabled]="busy()">
+          </label>
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="busy()" (click)="loadHolidays()">
+            Load holidays
+          </button>
+        </div>
+        @if (holidayError()) {
+          <p class="alert error hr-feedback hr-feedback--error" role="alert">{{ holidayError() }}</p>
+        } @else if (!busy() && !holidays().length) {
+          <p class="muted">No holidays returned for the selected year.</p>
+        }
+        <div class="table-scroll hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Holidays">
+          <table>
+            <thead><tr><th>Date</th><th>Holiday</th><th>Calendar version</th></tr></thead>
+            <tbody>
+              @for (holiday of holidays(); track holiday.holidayId) {
+                <tr>
+                  <td>{{ holiday.holidayDate }}</td>
+                  <td>{{ holiday.name }}</td>
+                  <td>{{ holiday.calendarVersionNumber }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (canEdit() && latest(); as latestVersion) {
+      <section class="panel hr-surface hr-feature-panel">
+        <h2>Schedule a calendar revision</h2>
+        <p class="muted">
+          Changes are based on latest version {{ latestVersion.versionNumber }}.
+          Historical attendance is preserved.
+        </p>
+
+        <fieldset [disabled]="busy()">
+          <label>Revision type
+            <select class="hr-input hr-workflow-input" [ngModel]="mode()" (ngModelChange)="selectMode($event)">
+              <option value="calendar">Work calendar settings</option>
+              <option value="create">Add holiday</option>
+              <option value="update">Update holiday</option>
+              <option value="delete">Remove holiday</option>
+            </select>
+          </label>
+
+          @if (mode() === 'calendar') {
+            <h3>Working days</h3>
+            <div class="days">
+              @for (day of weekdays; track day; let index = $index) {
+                <label class="day">
+                  <input type="checkbox"
+                    [checked]="days().includes($any(index))"
+                    (change)="toggleDay(index)">
+                  {{ day }}
+                </label>
+              }
+            </div>
+            <div class="fields">
+              <label>Standard start time
+                <input class="hr-input hr-workflow-input" type="time" step="1"
+                  [ngModel]="start()" (ngModelChange)="start.set($event)">
+              </label>
+              <label>Grace minutes
+                <input class="hr-input hr-workflow-input" type="number" min="0" max="1439"
+                  [ngModel]="grace()" (ngModelChange)="grace.set($event)">
+              </label>
+            </div>
+          } @else {
+            @if (mode() !== 'create') {
+              <label>Holiday from latest version
+                <select class="hr-input hr-workflow-input" [ngModel]="selectedHoliday()"
+                  (ngModelChange)="selectHoliday($event)">
+                  <option value="">Select holiday</option>
+                  @for (holiday of latestVersion.holidays; track holiday.holidayId) {
+                    <option [value]="holiday.holidayId">
+                      {{ holiday.holidayDate }} — {{ holiday.name }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
+            @if (mode() !== 'delete') {
+              <div class="fields">
+                <label>Holiday date
+                  <input class="hr-input hr-workflow-input" type="date" [ngModel]="holidayDate()"
+                    (ngModelChange)="holidayDate.set($event)">
+                </label>
+                <label>Holiday name
+                  <input class="hr-input hr-workflow-input" maxlength="200" [ngModel]="holidayName()"
+                    (ngModelChange)="holidayName.set($event)">
+                </label>
+              </div>
+            }
+          }
+
+          <label>Future effective date
+            <input class="hr-input hr-workflow-input" type="date" [ngModel]="effective()"
+              (ngModelChange)="effective.set($event)">
+          </label>
+          <label>Change reason
+            <textarea class="hr-input hr-workflow-input" rows="3" maxlength="500"
+              [ngModel]="reason()" (ngModelChange)="reason.set($event)">
+            </textarea>
+          </label>
+          <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" (click)="previewChanges()">
+            Preview impact
+          </button>
+        </fieldset>
+
+        @if (preview(); as impact) {
+          <div class="preview">
+            <h3>Impact preview</h3>
+            <p>Effective date: {{ impact.effectiveFrom }}</p>
+            <p><strong>{{ impact.affectedPendingRequestCount }}</strong>
+              affected pending requests</p>
+
+            @for (warning of impact.warnings; track $index) {
+              <p class="alert warning">{{ warning }}</p>
+            }
+
+            <div class="table-scroll hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Affected leave requests">
+              <table>
+                <thead>
+                  <tr><th>Type</th><th>Dates</th><th>Previous days</th>
+                    <th>Proposed days</th><th>Impact</th></tr>
+                </thead>
+                <tbody>
+                  @for (item of impact.affectedPendingRequests; track $index) {
+                    <tr>
+                      <td>{{ item.requestType }}</td>
+                      <td>{{ item.startDate }} – {{ item.endDate }}</td>
+                      <td>{{ item.previousCalculatedDays ?? 'N/A' }}</td>
+                      <td>{{ item.proposedCalculatedDays ?? 'N/A' }}</td>
+                      <td>{{ item.impactReason }}
+                        @if (item.requiresRevalidation) {
+                          <small>Revalidation required</small>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (!canSave()) {
+              <p class="muted">Preview again if the draft has changed.</p>
+            }
+
+            <button type="button" class="primary hr-button hr-workflow-button hr-button--primary"
+              [disabled]="!canSave()" (click)="save()">
+              Confirm and save revision
+            </button>
+          </div>
+        }
+      </section>
+
+      <section class="panel hr-surface hr-feature-panel">
+        <h2>Calendar version history</h2>
+        <div class="table-scroll hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Calendar version history">
+          <table>
+            <thead>
+              <tr><th>Version</th><th>Effective date</th><th>Working days</th>
+                <th>Start</th><th>Grace</th><th>Reason</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              @for (version of versions(); track version.id) {
+                <tr>
+                  <td>{{ version.versionNumber }}</td>
+                  <td>{{ version.effectiveFrom }}</td>
+                  <td>{{ dayLabel(version.workingDays) }}</td>
+                  <td>{{ version.standardStartTime }}</td>
+                  <td>{{ version.graceMinutes }} min</td>
+                  <td>{{ version.changeReason }}</td>
+                  <td>{{ version.isCurrentlyEffective ? 'Current' : 'Not current' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+</section>

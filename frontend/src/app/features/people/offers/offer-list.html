@@ -1,0 +1,91 @@
+<a class="back" routerLink="..">Back to People</a>
+<header class="page-header hr-toolbar hr-feature-toolbar">
+  <div>
+    <h1 class="hr-page-heading hr-feature-heading">Offers</h1>
+    <p>{{ profile()?.role === 'HRManager' ? 'Review issued offers and candidate responses across recruitment.' : 'Review offers issued for your applications.' }}</p>
+  </div>
+  <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Refresh</button>
+</header>
+
+@if (profile()?.role === 'HRManager' && scope().applicationId; as applicationId) {
+  <p class="section-note"><a [routerLink]="['/workspace/people/applications', applicationId, 'offers', 'issue']"
+    [queryParams]="scope()">Review offer issuance for this application</a></p>
+}
+
+<form class="panel filters hr-surface hr-feature-panel hr-feature-filters" [formGroup]="form" (ngSubmit)="applyFilters()" aria-labelledby="filter-heading">
+  <h2 id="filter-heading">Filter offers</h2>
+  @if (scope().applicationId || scope().vacancyId) {
+    <p class="muted">Showing offers for the selected
+      {{ scope().applicationId && scope().vacancyId ? 'application and vacancy' : scope().applicationId ? 'application' : 'vacancy' }}.
+    </p>
+  }
+  <div class="facts">
+    <label>Status
+      <select class="hr-input hr-workflow-input" formControlName="status">
+        <option value="">All statuses</option>
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ statusLabels[status] }}</option>
+        }
+      </select>
+    </label>
+    <label>Page size
+      <select class="hr-input hr-workflow-input" formControlName="pageSize">
+        <option [ngValue]="10">10</option>
+        <option [ngValue]="20">20</option>
+        <option [ngValue]="50">50</option>
+        <option [ngValue]="100">100</option>
+        @if (scope().pageSize !== 10 && scope().pageSize !== 20 && scope().pageSize !== 50 && scope().pageSize !== 100) {
+          <option [ngValue]="scope().pageSize">{{ scope().pageSize }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  <div class="actions hr-feature-actions">
+    <button class="primary hr-button hr-workflow-button hr-button--primary" type="submit">Apply filters</button>
+    <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="clearFilters()">Clear filters</button>
+  </div>
+</form>
+
+@let result = view();
+<section class="section" aria-labelledby="offers-heading" [attr.aria-busy]="result.state === 'loading'">
+  <h2 id="offers-heading">Issued offers</h2>
+  <p class="muted section-note">Response deadlines are shown in Asia/Colombo.</p>
+  @switch (result.state) {
+    @case ('loading') { <p class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading offers…</p> }
+    @case ('error') {
+      <div class="panel hr-surface hr-feature-panel">
+        <p class="error hr-validation hr-workflow-validation" role="alert">{{ result.message }}</p>
+        <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (result.data.items.length) {
+        <ul class="rows">
+          @for (item of result.data.items; track item.offerId) {
+            <li class="panel offer-row">
+              <div>
+                <h3>{{ item.position }}</h3>
+                <p class="muted">Version {{ item.currentVersion }}</p>
+              </div>
+              <span class="status hr-workflow-badge" [attr.data-status]="item.status">{{ statusLabels[item.status] }}</span>
+              <dl class="row-facts">
+                <div><dt>Proposed joining</dt><dd><time [attr.datetime]="item.proposedJoiningDate">{{ date(item.proposedJoiningDate) }}</time></dd></div>
+                <div><dt>Response deadline</dt><dd><time [attr.datetime]="item.responseDeadlineUtc">{{ timestamp(item.responseDeadlineUtc) }}</time></dd></div>
+              </dl>
+              <a [routerLink]="[item.offerId]" [queryParams]="scope()" [attr.aria-label]="'View offer for ' + item.position">View details</a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="panel hr-surface hr-feature-panel" role="status">No offers match this page and its filters.</p>
+      }
+      @if (result.data.page > 1 || pageCount(result.data) > 1) {
+        <nav class="pagination" aria-label="Offer pages">
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="result.data.page <= 1" (click)="goToPage(result.data.page - 1)">Previous</button>
+          <span>Page {{ result.data.page }} of {{ pageCount(result.data) }}</span>
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="result.data.page >= pageCount(result.data)" (click)="goToPage(result.data.page + 1)">Next</button>
+        </nav>
+      }
+    }
+  }
+</section>

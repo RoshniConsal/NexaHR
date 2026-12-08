@@ -1,0 +1,130 @@
+<a [routerLink]="policyId() ? ['/workspace/people/policies', policyId()] : ['/workspace/people/policies']"
+  [queryParams]="listQuery()">{{ policyId() ? 'Back to policy details' : 'Back to policies' }}</a>
+<h1 class="hr-page-heading hr-feature-heading">{{ heading }}</h1>
+
+@if (error()) {
+  <div class="panel section feedback hr-surface hr-feature-panel hr-feedback hr-feedback--error" #banner role="alert" tabindex="-1">
+    <p class="error hr-validation hr-workflow-validation">{{ error() }}</p>
+    @if (recovery() === 'reload') {
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload policy</button>
+    } @else if (recovery() === 'find') {
+      <a routerLink="/workspace/people/policies" [queryParams]="{ search: form.controls.title.value.trim() }">Find draft in policies</a>
+      <p>Compare the draft content and audiences before deciding whether to create another draft. Policy titles can repeat.</p>
+    }
+  </div>
+}
+
+@if (authorized() && published(); as version) {
+  <section class="panel section feedback hr-surface hr-feature-panel" #banner role="status" tabindex="-1">
+    <h2>Version {{ version.version }} published</h2>
+    <p>{{ version.title }}</p>
+    <a [routerLink]="['/workspace/people/policies', version.policyId, 'versions', version.version]"
+      [queryParams]="listQuery()">Open published version {{ version.version }}</a>
+  </section>
+}
+
+@if (authorized()) {
+  @let read = view();
+  @if (mode !== 'create' && read.state === 'loading') {
+    <p class="panel section hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading policy…</p>
+  }
+  @if (mode !== 'create' && read.state === 'error') {
+    <div class="panel section hr-surface hr-feature-panel"><p role="alert" class="error hr-validation hr-workflow-validation">{{ read.message }}</p>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Try again</button></div>
+  }
+  @if (read.state === 'ready') {
+    <p class="panel section hr-surface hr-feature-panel">
+      @if (read.data.currentPublishedVersion; as current) { Current published version {{ current }}. }
+      @else { This policy has no published version. }
+      @if (read.data.draft) { An unpublished draft is available. }
+    </p>
+  }
+  @if (mode !== 'publish' && (mode === 'create' || read.state === 'ready')) {
+    <form class="panel section hr-surface hr-feature-panel" [formGroup]="form" (ngSubmit)="save()" novalidate [attr.aria-busy]="busy()">
+      <fieldset [disabled]="busy() || !!recovery()">
+        <legend>Unpublished draft</legend>
+        @if (mode === 'edit' && read.state === 'ready' && !read.data.draft) {
+          <p class="muted">Start an unpublished draft from the published text. Select the audiences for the new draft.</p>
+        }
+        <label class="section" for="draft-title">Policy title</label>
+        <input class="hr-input hr-workflow-input" id="draft-title" formControlName="title" required maxlength="200"
+          [attr.aria-invalid]="attempted() && form.controls.title.invalid" aria-describedby="title-count title-error" />
+        <p class="muted" id="title-count">{{ form.controls.title.value.length }} / 200 characters</p>
+        <p class="error hr-validation hr-workflow-validation" id="title-error">@if (attempted() && form.controls.title.invalid) { Enter a title of 1–200 characters. }</p>
+
+        <label class="section" for="draft-content">Policy content</label>
+        <textarea class="hr-input hr-workflow-input" id="draft-content" formControlName="content" required maxlength="50000" rows="12"
+          [attr.aria-invalid]="attempted() && form.controls.content.invalid" aria-describedby="content-count content-error"></textarea>
+        <p class="muted" id="content-count">{{ form.controls.content.value.length }} / 50,000 characters</p>
+        <p class="error hr-validation hr-workflow-validation" id="content-error">@if (attempted() && form.controls.content.invalid) { Enter content of 1–50,000 characters. }</p>
+
+        <fieldset class="section" aria-describedby="audience-error">
+          <legend>Publication audiences</legend>
+          <label class="check"><input type="checkbox" formControlName="visibleToEmployees" /> Employees</label>
+          <label class="check"><input type="checkbox" formControlName="visibleToHr" /> HR managers</label>
+          <label class="check"><input type="checkbox" formControlName="visibleToCeo" /> CEO</label>
+          <label class="check section"><input type="checkbox" formControlName="requiresAcknowledgement" /> Require acknowledgement</label>
+          <p class="error hr-validation hr-workflow-validation" id="audience-error">@if (attempted()) { {{ audienceError() }} }</p>
+        </fieldset>
+        @if (read.state === 'ready' && !canUseRowVersion(read.data.rowVersion)) {
+          <p class="error hr-validation hr-workflow-validation" role="alert">The current policy revision is unavailable. Reload before saving.</p>
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload policy</button>
+        } @else {
+          <button type="submit" class="primary section hr-button hr-workflow-button hr-button--primary">{{ busy() ? 'Saving…' : 'Save draft' }}</button>
+        }
+      </fieldset>
+      @if (busy()) { <p class="section" role="status">Saving the unpublished draft…</p> }
+    </form>
+  }
+  @if (mode === 'publish' && read.state === 'ready' && !published()) {
+    @if (read.data.draft; as draft) {
+      <article class="panel section hr-surface hr-feature-panel">
+        <h2>Unpublished draft</h2>
+        <h3>{{ draft.title }}</h3>
+        <p class="content">{{ draft.content }}</p>
+        <dl class="section">
+          <div><dt>Employees</dt><dd>{{ draft.visibleToEmployees ? 'Visible' : 'Hidden' }}</dd></div>
+          <div><dt>HR managers</dt><dd>{{ draft.visibleToHr ? 'Visible' : 'Hidden' }}</dd></div>
+          <div><dt>CEO</dt><dd>{{ draft.visibleToCeo ? 'Visible' : 'Hidden' }}</dd></div>
+          <div><dt>Acknowledgement</dt><dd>{{ draft.requiresAcknowledgement ? 'Required for eligible readers' : 'Not required' }}</dd></div>
+        </dl>
+        <p class="section">Publication makes this draft the current immutable version for the selected audiences. Earlier published versions are preserved.</p>
+        @if (draft.requiresAcknowledgement && draft.visibleToEmployees) {
+          <p class="section">The backend can add a new versioned acknowledgement task for eligible employees with pending onboarding.</p>
+        }
+        @if (!canPublish(read.data)) {
+          <p class="error section hr-validation hr-workflow-validation" role="alert">The current draft is unavailable for publication. Check its fields and reload the policy.</p>
+          <button class="hr-button hr-workflow-button hr-button--secondary" type="button" (click)="reload()">Reload policy</button>
+        } @else if (!reviewing()) {
+          <button type="button" class="primary section hr-button hr-workflow-button hr-button--primary" #reviewTrigger [disabled]="!!recovery()" (click)="openReview()">Review publication</button>
+        } @else {
+          <section class="section" aria-labelledby="publish-review">
+            <h3 id="publish-review" #reviewHeading tabindex="-1">Confirm publication</h3>
+            <fieldset [disabled]="busy()">
+              <label class="check section"><input type="checkbox" [formControl]="confirmed" />
+                I have reviewed the draft and selected audiences.</label>
+              <div class="actions hr-feature-actions">
+                <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" [disabled]="busy()" (click)="publish()">{{ busy() ? 'Publishing…' : 'Publish policy' }}</button>
+                <button class="hr-button hr-workflow-button hr-button--secondary" type="button" [disabled]="busy()" (click)="cancelReview()">Cancel review</button>
+              </div>
+            </fieldset>
+            @if (busy()) { <p class="section" role="status">Publishing the policy…</p> }
+          </section>
+        }
+      </article>
+    } @else {
+      <p class="panel section hr-surface hr-feature-panel">No unpublished draft is available to publish.</p>
+    }
+  }
+  @if (mode === 'publish' && read.state === 'ready' && (published() || !read.data.draft)) {
+    <section class="panel section hr-surface hr-feature-panel" aria-label="Publication history">
+      <h2>Publication history</h2>
+      <ul class="rows">
+        @for (version of read.data.versions; track version.version) {
+          <li><a [routerLink]="['/workspace/people/policies', read.data.id, 'versions', version.version]"
+            [queryParams]="listQuery()">Version {{ version.version }} · {{ version.title }}</a></li>
+        } @empty { <li>No published versions are available.</li> }
+      </ul>
+    </section>
+  }
+}

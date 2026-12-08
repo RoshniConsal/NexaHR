@@ -1,0 +1,293 @@
+@if (allowed()) {
+  <section class="leave-page">
+    <header class="page-heading hr-feature-toolbar">
+      <div>
+        <span class="eyebrow">TIME & LEAVE / BALANCES</span>
+        <h1 class="hr-page-heading hr-feature-heading">{{ isHR() ? 'Leave entitlements' : 'My leave balances' }}</h1>
+        <p>Yearly allowances, available balances and transaction history.</p>
+      </div>
+      <button class="hr-button hr-workflow-button hr-button--secondary" type="button"
+              [disabled]="busy()"
+              (click)="employeeId() ? load() : initialize()">
+        Refresh
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="alert error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (notice()) {
+      <div class="alert success hr-feedback hr-feedback--success" role="status">{{ notice() }}</div>
+    }
+
+    <section class="panel hr-surface hr-feature-panel">
+      <div class="form-grid">
+        @if (isHR()) {
+          <label>
+            Employee
+            <select class="hr-input hr-workflow-input" [ngModel]="employeeId()"
+                    (ngModelChange)="changeEmployee($event)"
+                    [disabled]="busy()">
+              <option value="">Select employee</option>
+              @for (row of employees(); track row.id) {
+                <option [value]="row.id">
+                  {{ row.employeeNumber }} — {{ row.fullName }}
+                  {{ row.isActive ? '' : '(Inactive)' }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+
+        <label>
+          Leave year
+          <input class="hr-input hr-workflow-input" type="number"
+                 min="1"
+                 max="9999"
+                 step="1"
+                 [ngModel]="year()"
+                 (ngModelChange)="changeYear($event)"
+                 [disabled]="busy()">
+        </label>
+      </div>
+
+      @if (employee(); as person) {
+        <p>
+          <strong>{{ person.fullName }}</strong>
+          · {{ person.employeeNumber }}
+          · {{ person.department }}
+        </p>
+
+        @if (isHR() && !eligible()) {
+          <p class="warning">
+            Changes are unavailable for this employee or year.
+          </p>
+        }
+      }
+    </section>
+
+    @if (loading()) {
+      <p class="hr-feedback hr-feedback--loading" role="status">Loading leave information...</p>
+    }
+
+    @if (employee() && !loading() && !error()) {
+      <section class="balance-grid">
+        @for (row of balances(); track row.leaveTypeId) {
+          <article class="panel balance-card hr-surface hr-feature-panel">
+            <div class="toolbar">
+              <strong>{{ row.leaveTypeName }}</strong>
+              <span class="status hr-workflow-badge" [class.active]="row.isActive">
+                {{ row.isActive ? 'Active' : 'Archived' }}
+              </span>
+            </div>
+
+            @if (!row.isPaid) {
+              <h2>Unpaid leave</h2>
+              <p>No paid allowance required.</p>
+            } @else if (!row.hasEntitlement) {
+              <h2>Not configured</h2>
+              <p>Opening allowance has not been assigned.</p>
+            } @else {
+              <div class="balance-value hr-metric-value">
+                {{ row.remainingDays }} <small>days available</small>
+              </div>
+              <p>Opening allowance: {{ row.openingAllowanceDays }} days</p>
+            }
+
+            @if (canOpen(row)) {
+              <button class="primary hr-button hr-workflow-button hr-button--primary"
+                      [disabled]="busy()"
+                      (click)="openEditor(row, 'opening')">
+                Set opening allowance
+              </button>
+            }
+
+            @if (canAdjust(row)) {
+              <button class="hr-button hr-workflow-button hr-button--secondary" [disabled]="busy()"
+                      (click)="openEditor(row, 'adjustment')">
+                Adjust balance
+              </button>
+            }
+          </article>
+        } @empty {
+          <p>No leave balances returned for this year.</p>
+        }
+      </section>
+
+      @if (mode(); as editor) {
+        <section class="panel hr-surface hr-feature-panel">
+          <h2>
+            {{ editor === 'opening'
+              ? 'Set opening allowance'
+              : 'Adjust balance' }}
+          </h2>
+
+          <p>{{ selected()?.leaveTypeName }} · {{ year() }}</p>
+
+          <form (ngSubmit)="save()">
+            <label>
+              {{ editor === 'opening'
+                ? 'Opening allowance (days)'
+                : 'Adjustment (+ or − days)' }}
+              <input class="hr-input hr-workflow-input" type="number"
+                     name="days"
+                     step="1"
+                     required
+                     [ngModel]="days()"
+                     (ngModelChange)="changeDays($event)"
+                     [disabled]="saving()">
+            </label>
+
+            <label>
+              Reason
+              <textarea class="hr-input hr-workflow-input" name="reason"
+                        rows="3"
+                        maxlength="500"
+                        required
+                        [ngModel]="reason()"
+                        (ngModelChange)="changeReason($event)"
+                        [disabled]="saving()"></textarea>
+            </label>
+
+            @if (proposedBalance() !== null) {
+              <p class="success">
+                Proposed balance:
+                <strong>{{ proposedBalance() }} days</strong>
+              </p>
+            } @else {
+              <p class="warning">
+                Enter a valid whole-day allowance or adjustment.
+              </p>
+            }
+
+            <label class="checkbox">
+              <input type="checkbox"
+                     name="confirmed"
+                     [ngModel]="confirmed()"
+                     (ngModelChange)="confirmed.set($event)"
+                     [disabled]="saving()">
+              Confirm this change for the selected employee and year.
+            </label>
+
+            <div class="actions hr-feature-actions">
+              <button class="hr-button hr-workflow-button hr-button--secondary" type="button"
+                      [disabled]="saving()"
+                      (click)="closeEditor()">Cancel</button>
+              <button class="primary hr-button hr-workflow-button hr-button--primary"
+                      type="submit"
+                      [disabled]="!valid() || busy()">
+                {{ saving() ? 'Saving...' : 'Confirm change' }}
+              </button>
+            </div>
+          </form>
+        </section>
+      }
+
+      <section class="panel hr-surface hr-feature-panel">
+        <h2>Yearly entitlement records</h2>
+
+        <div class="table-wrap hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Yearly entitlement records">
+          <table>
+            <thead>
+              <tr>
+                <th>Leave type</th>
+                <th>Year</th>
+                <th>Opening days</th>
+                <th>Remaining days</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of entitlements(); track row.id) {
+                <tr>
+                  <td>{{ row.leaveTypeName }}</td>
+                  <td>{{ row.leaveYear }}</td>
+                  <td>{{ row.openingAllowanceDays }}</td>
+                  <td>{{ row.remainingDays }}</td>
+                  <td>{{ row.isLeaveTypeActive ? 'Active' : 'Archived' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5">No entitlement records.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel hr-surface hr-feature-panel">
+        <div class="toolbar">
+          <h2>Leave balance ledger</h2>
+
+          <label>
+            Leave type
+            <select class="hr-input hr-workflow-input" [ngModel]="ledgerType()"
+                    (ngModelChange)="changeLedgerType($event)"
+                    [disabled]="busy()">
+              <option value="">All leave types</option>
+              @for (row of balances(); track row.leaveTypeId) {
+                <option [value]="row.leaveTypeId">
+                  {{ row.leaveTypeName }}
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="table-wrap hr-table-wrapper hr-feature-table" tabindex="0" role="region" aria-label="Leave balance ledger">
+          <table>
+            <thead>
+              <tr>
+                <th>Date (Colombo)</th>
+                <th>Leave type</th>
+                <th>Transaction</th>
+                <th>Change</th>
+                <th>Before</th>
+                <th>After</th>
+                @if (isHR()) {
+                  <th>Reason</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of ledger(); track row.id) {
+                <tr>
+                  <td>{{ row.createdAtUtc |
+                    date:'dd MMM yyyy, HH:mm':'+0530' }}</td>
+                  <td>{{ typeName(row.leaveTypeId) }}</td>
+                  <td>{{ row.entryType }}</td>
+                  <td>
+                    {{ row.daysDelta > 0 ? '+' : '' }}{{ row.daysDelta }}
+                  </td>
+                  <td>{{ row.balanceBeforeDays }}</td>
+                  <td>{{ row.balanceAfterDays }}</td>
+                  @if (isHR()) {
+                    <td>{{ row.reason || '—' }}</td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="isHR() ? 7 : 6">
+                    No ledger transactions found.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="toolbar pagination">
+          <span>{{ total() }} transactions · Page {{ page() }}</span>
+          <div class="actions hr-feature-actions">
+            <button class="hr-button hr-workflow-button hr-button--secondary" [disabled]="busy() || page() <= 1"
+                    (click)="movePage(-1)">Previous</button>
+            <button class="hr-button hr-workflow-button hr-button--secondary" [disabled]="busy() || page() * pageSize >= total()"
+                    (click)="movePage(1)">Next</button>
+          </div>
+        </div>
+      </section>
+    }
+  </section>
+} @else {
+  <p role="alert">Access denied.</p>
+}

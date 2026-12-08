@@ -1,0 +1,415 @@
+<section class="departments-page">
+  <header class="page-heading hr-feature-toolbar">
+    <div>
+      <p class="eyebrow">Administration</p>
+      <h1 class="hr-page-heading hr-feature-heading">Departments</h1>
+      <p class="subtitle">
+        Manage your organization's department structure.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="button secondary hr-button hr-workflow-button hr-button--secondary"
+      [disabled]="loading() || saving()"
+      (click)="retry()"
+    >
+      Refresh departments
+    </button>
+
+    @if (canManage()) {
+      <button
+        type="button"
+        class="button primary hr-button hr-workflow-button hr-button--primary"
+        [disabled]="loading() || saving() || refreshRequired() || !!error()"
+        (click)="beginCreate()"
+      >
+        + Add department
+      </button>
+    }
+  </header>
+
+  @if (actionSuccess()) {
+    <p class="notice success hr-feedback hr-feedback--success" role="status">
+      {{ actionSuccess() }}
+    </p>
+  }
+
+  @if (actionError()) {
+    <p class="notice error hr-feedback hr-feedback--error" role="alert">
+      {{ actionError() }}
+    </p>
+  }
+
+  @if (refreshRequired()) {
+    <p class="notice" role="status">
+      Refresh departments before making further changes.
+    </p>
+  }
+
+  @if (action() === 'create' || action() === 'edit') {
+    <article class="panel hr-surface hr-feature-panel">
+      <h2>
+        {{ action() === 'create'
+          ? 'Create department'
+          : 'Edit department' }}
+      </h2>
+
+      <form class="action-form" (ngSubmit)="submitAction()">
+        <fieldset [disabled]="saving() || !canManage()">
+          <label for="department-name">Department name *</label>
+          <input class="hr-input hr-workflow-input"
+            id="department-name"
+            name="departmentName"
+            type="text"
+            [(ngModel)]="name"
+            minlength="2"
+            maxlength="150"
+            required
+          />
+
+          <label for="department-description">Description</label>
+          <textarea class="hr-input hr-workflow-input"
+            id="department-description"
+            name="departmentDescription"
+            [(ngModel)]="description"
+            maxlength="500"
+            rows="4"
+          ></textarea>
+
+          @if (action() === 'edit') {
+            <p class="subtitle">
+              Clearing the description removes its existing value.
+            </p>
+          }
+
+          <div class="actions form-actions hr-feature-actions">
+            <button
+              type="button"
+              class="button secondary hr-button hr-workflow-button hr-button--secondary"
+              (click)="cancelAction()"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="button primary hr-button hr-workflow-button hr-button--primary"
+              [disabled]="saving() || refreshRequired()"
+            >
+              {{ saving() ? 'Saving...' : 'Save department' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </article>
+  }
+
+  <article class="panel hr-surface hr-feature-panel">
+    <header class="panel-heading">
+      <div>
+        <h2>Department directory</h2>
+
+        @if (!loading() && !error()) {
+          <p class="subtitle">
+            {{ totalCount() }} matching departments
+          </p>
+        }
+      </div>
+    </header>
+
+    <form
+      class="filters hr-feature-filters"
+      (ngSubmit)="load()"
+    >
+      <div class="search-field">
+        <label for="department-search">
+          Search departments
+        </label>
+
+        <input class="hr-input hr-workflow-input"
+          id="department-search"
+          name="search"
+          type="search"
+          maxlength="150"
+          placeholder="Search by department name"
+          [(ngModel)]="search"
+          [disabled]="loading() || saving()"
+        />
+      </div>
+
+      <label class="checkbox-field">
+        <input
+          type="checkbox"
+          name="includeArchived"
+          [(ngModel)]="includeArchived"
+          [disabled]="loading() || saving()"
+        />
+        Include archived
+      </label>
+
+      <button
+        type="submit"
+        class="button primary hr-button hr-workflow-button hr-button--primary"
+        [disabled]="loading() || saving()"
+      >
+        Search
+      </button>
+
+      <button
+        type="button"
+        class="button secondary hr-button hr-workflow-button hr-button--secondary"
+        [disabled]="loading() || saving()"
+        (click)="clearFilters()"
+      >
+        Clear
+      </button>
+    </form>
+
+    @if (loading()) {
+      <div class="state hr-feedback hr-feedback--loading" role="status">
+        Loading departments...
+      </div>
+    } @else if (error()) {
+      <div class="state">
+        <p class="error hr-feedback hr-feedback--error" role="alert">
+          {{ error() }}
+        </p>
+
+        <button
+          type="button"
+          class="button secondary hr-button hr-workflow-button hr-button--secondary"
+          (click)="retry()"
+        >
+          Try again
+        </button>
+      </div>
+    } @else if (departments().length === 0) {
+      <div class="state">
+        <h3>No departments found</h3>
+        <p class="subtitle">
+          No departments match the current filters.
+        </p>
+      </div>
+    } @else {
+      <div
+        class="table-wrapper"
+        tabindex="0"
+        aria-label="Department directory"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Department</th>
+              <th scope="col">Status</th>
+              <th scope="col">Created</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (
+              department of departments();
+              track department.departmentId
+            ) {
+              <tr>
+                <td>
+                  <strong>{{ department.name }}</strong>
+                  <p class="description">
+                    {{ department.description || 'No description' }}
+                  </p>
+                </td>
+
+                <td>
+                  <span
+                    class="status hr-workflow-badge"
+                    [class.active]="!department.isArchived"
+                  >
+                    {{ department.isArchived
+                      ? 'Archived'
+                      : 'Active' }}
+                  </span>
+                </td>
+
+                <td>
+                  {{ department.createdAtUtc ? (department.createdAtUtc | date:'mediumDate') : 'Not available' }}
+                </td>
+
+                <td>
+                  <button
+                    type="button"
+                    class="button secondary hr-button hr-workflow-button hr-button--secondary"
+                    [disabled]="saving()"
+                    (click)="openDepartment(department)"
+                  >
+                    View details
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (!loading() && !error() && totalCount() > 0) {
+      <footer class="pagination">
+        <p class="subtitle">
+          Page {{ page() }} of {{ totalPages() }}
+        </p>
+
+        <div class="actions hr-feature-actions">
+          <button
+            type="button"
+            class="button secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="saving() || page() <= 1"
+            (click)="goToPage(page() - 1)"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            class="button secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="saving() || page() >= totalPages()"
+            (click)="goToPage(page() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </footer>
+    }
+  </article>
+
+  @if (selectedDepartment(); as department) {
+    <article class="panel hr-surface hr-feature-panel">
+      <header class="panel-heading">
+        <div>
+          <p class="eyebrow">Department details</p>
+          <h2>{{ department.name }}</h2>
+        </div>
+
+        <button
+          type="button"
+          class="button secondary hr-button hr-workflow-button hr-button--secondary"
+          [disabled]="saving()"
+          (click)="closeDepartment()"
+        >
+          Close
+        </button>
+      </header>
+
+      <dl class="details">
+        <div>
+          <dt>Department name</dt>
+          <dd>{{ department.name }}</dd>
+        </div>
+
+        <div>
+          <dt>Status</dt>
+          <dd>
+            {{ department.isArchived ? 'Archived' : 'Active' }}
+          </dd>
+        </div>
+
+        <div class="full-width">
+          <dt>Description</dt>
+          <dd>{{ department.description || 'Not provided' }}</dd>
+        </div>
+
+        <div>
+          <dt>Created</dt>
+          <dd>{{ department.createdAtUtc ? (department.createdAtUtc | date:'medium') : 'Not available' }}</dd>
+        </div>
+
+        <div>
+          <dt>Last updated</dt>
+          <dd>
+            {{ department.updatedAtUtc
+              ? (department.updatedAtUtc | date:'medium')
+              : 'Not available' }}
+          </dd>
+        </div>
+
+        @if (department.isArchived) {
+          <div>
+            <dt>Archived</dt>
+            <dd>
+              {{ department.archivedAtUtc
+                ? (department.archivedAtUtc | date:'medium')
+                : 'Not available' }}
+            </dd>
+          </div>
+        }
+      </dl>
+
+      <p class="subtitle">
+        Information reflects the last successful directory load.
+      </p>
+
+      @if (canModify(department) && !action()) {
+        <div class="actions form-actions hr-feature-actions">
+          <button
+            type="button"
+            class="button secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="saving() || refreshRequired()"
+            (click)="beginEdit()"
+          >
+            Edit department
+          </button>
+
+          <button
+            type="button"
+            class="button danger hr-button hr-workflow-button hr-button--danger"
+            [disabled]="saving() || refreshRequired()"
+            (click)="beginArchive()"
+          >
+            Archive department
+          </button>
+        </div>
+      }
+
+      @if (action() === 'archive') {
+        <form class="action-form" (ngSubmit)="submitAction()">
+          <fieldset [disabled]="saving() || !canManage()">
+            <h3>Confirm department archive</h3>
+
+            <p class="subtitle">
+              Archiving removes this department from the active
+              directory. Existing restricted references may
+              prevent this operation.
+            </p>
+
+            <label for="archive-reason">Archive reason *</label>
+            <textarea class="hr-input hr-workflow-input"
+              id="archive-reason"
+              name="archiveReason"
+              [(ngModel)]="reason"
+              minlength="3"
+              maxlength="500"
+              rows="4"
+              required
+            ></textarea>
+
+            <div class="actions form-actions hr-feature-actions">
+              <button
+                type="button"
+                class="button secondary hr-button hr-workflow-button hr-button--secondary"
+                (click)="cancelAction()"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                class="button danger hr-button hr-workflow-button hr-button--danger"
+                [disabled]="saving() || refreshRequired()"
+              >
+                {{ saving() ? 'Archiving...' : 'Confirm archive' }}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      }
+    </article>
+  }
+</section>

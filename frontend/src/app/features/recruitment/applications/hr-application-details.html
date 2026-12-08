@@ -1,0 +1,371 @@
+@if (hasSession()) {
+  <section class="details-page">
+    <header class="page-heading hr-toolbar hr-feature-toolbar">
+      <div>
+        <a class="back-link" routerLink="/workspace/recruitment/applications">
+          &larr; All applications
+        </a>
+
+        <p class="eyebrow">Recruitment</p>
+        <h1 class="hr-page-heading hr-feature-heading">Application details</h1>
+        <p class="muted">Review candidate information and recruitment history.</p>
+      </div>
+
+      <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="load()" [disabled]="loading() || saving()">
+        Refresh
+      </button>
+    </header>
+
+    @if (loading()) {
+      <div class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading application details...</div>
+    } @else if (error()) {
+      <div class="panel error hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
+        <p>{{ error() }}</p>
+
+        <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="load()">Retry</button>
+      </div>
+    } @else if (application(); as item) {
+      <section class="panel candidate-summary hr-surface hr-feature-panel">
+        <div>
+          <p class="eyebrow">Candidate</p>
+          <h2>{{ item.candidateName || 'Name unavailable' }}</h2>
+          <p class="muted">{{ item.jobTitle }}</p>
+          <p class="muted">{{ item.departmentName }}</p>
+        </div>
+
+        <span class="stage hr-workflow-badge" [attr.data-tone]="stageTone(item.stage)">
+          {{ stageLabel(item.stage) }}
+        </span>
+      </section>
+
+      <div class="details-grid">
+        <div class="main-column">
+          <section class="panel hr-surface hr-feature-panel">
+            <h2>Application information</h2>
+
+            <dl class="fields">
+              <div>
+                <dt>Vacancy</dt>
+                <dd>{{ item.jobTitle }}</dd>
+              </div>
+
+              <div>
+                <dt>Department</dt>
+                <dd>{{ item.departmentName }}</dd>
+              </div>
+
+              <div>
+                <dt>Applied on</dt>
+                <dd>{{ item.appliedAtUtc | date: 'medium' }}</dd>
+              </div>
+
+              <div>
+                <dt>Last updated</dt>
+                <dd>
+                  {{ item.updatedAtUtc ? (item.updatedAtUtc | date: 'medium') : 'Not updated' }}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Current stage</dt>
+                <dd>{{ stageLabel(item.stage) }}</dd>
+              </div>
+
+              <div>
+                <dt>Application ID</dt>
+                <dd class="identifier">{{ item.applicationId }}</dd>
+              </div>
+
+              <div>
+                <dt>Candidate ID</dt>
+                <dd class="identifier">{{ item.candidateUserId }}</dd>
+              </div>
+
+              <div>
+                <dt>Vacancy ID</dt>
+                <dd class="identifier">{{ item.vacancyId }}</dd>
+              </div>
+
+              <div>
+                <dt>Submitted vacancy revision</dt>
+                <dd class="identifier">{{ item.vacancyRevisionId }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="panel hr-surface hr-feature-panel">
+            <h2>Hiring workflows</h2>
+            <div class="cv-actions">
+              <a
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
+                [routerLink]="['/workspace/people/applications', item.applicationId, 'interviews', 'schedule']"
+              >
+                Schedule interview
+              </a>
+              <a
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
+                [routerLink]="['/workspace/people/applications', item.applicationId, 'offers', 'issue']"
+              >
+                Review offer issuance
+              </a>
+            </div>
+          </section>
+
+          <section class="panel transition-panel hr-surface hr-feature-panel">
+            <h2>Recruitment stage actions</h2>
+
+            <p class="muted">Current stage: {{ stageLabel(item.stage) }}</p>
+
+            @if (transitionMessage()) {
+              <p class="transition-success" role="status">
+                {{ transitionMessage() }}
+              </p>
+            }
+
+            @if (transitionError()) {
+              <p class="cv-error" role="alert">
+                {{ transitionError() }}
+              </p>
+            }
+
+            @if (reloadRequired()) {
+              <p class="notice">Refresh the application before making another stage change.</p>
+
+              <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="load()" [disabled]="saving()">
+                Refresh application
+              </button>
+            }
+
+            @if (allowedTargets().length === 0) {
+              <p class="notice">
+                No direct stage transitions are available. Interview, offer and activation changes
+                use their dedicated workflows.
+              </p>
+            } @else {
+              <div class="cv-actions">
+                @for (target of allowedTargets(); track target) {
+                  <button
+                    type="button"
+                    class="secondary hr-button hr-workflow-button hr-button--secondary"
+                    [class.reject-action]="target === 'Rejected'"
+                    [disabled]="!transitionReady() || transitionTarget() !== null"
+                    (click)="selectTransition(target)"
+                  >
+                    Move to {{ stageLabel(target) }}
+                  </button>
+                }
+              </div>
+            }
+
+            @if (transitionTarget(); as target) {
+              <div class="transition-form">
+                <h2>Confirm stage transition</h2>
+
+                <p>
+                  {{ stageLabel(item.stage) }}
+                  &rarr; {{ stageLabel(target) }}
+                </p>
+
+                @if (reviewRequired()) {
+                  <p class="notice">
+                    The backend requires a valid, confirmed latest CV review and approved vacancy
+                    criteria for this action.
+                  </p>
+                }
+
+                @if (isOfferReturn()) {
+                  <p class="notice">
+                    Return to review is permitted only after the relevant offer has expired, been
+                    withdrawn or been declined, with valid offer history. The backend verifies these
+                    conditions.
+                  </p>
+                }
+
+                <label for="transition-reason">
+                  Reason
+                  {{ reasonRequired() ? '(required)' : '(optional)' }}
+                </label>
+
+                <textarea class="hr-input hr-workflow-input"
+                  id="transition-reason"
+                  rows="3"
+                  maxlength="2000"
+                  [disabled]="saving() || reloadRequired()"
+                  [ngModel]="transitionReason()"
+                  (ngModelChange)="transitionReason.set($event); transitionConfirmed.set(false)"
+                  [attr.aria-required]="reasonRequired()"
+                >
+                </textarea>
+
+                <small class="muted">
+                  {{ transitionReason().length }}/2000 characters. Use a single-line reason without
+                  control characters.
+                </small>
+
+                <label class="transition-confirm">
+                  <input
+                    type="checkbox"
+                    [checked]="transitionConfirmed()"
+                    [disabled]="saving() || reloadRequired()"
+                    (change)="transitionConfirmed.set($any($event.target).checked)"
+                  />
+                  <span> I confirm this recruitment stage change. </span>
+                </label>
+
+                <div class="cv-actions">
+                  <button
+                    type="button"
+                    class="transition-primary hr-button hr-workflow-button hr-button--primary"
+                    [class.reject-primary]="target === 'Rejected'"
+                    [disabled]="!canSubmitTransition()"
+                    (click)="submitTransition()"
+                  >
+                    {{ saving() ? 'Saving...' : 'Confirm stage change' }}
+                  </button>
+
+                  <button
+                    type="button"
+                    class="secondary hr-button hr-workflow-button hr-button--secondary"
+                    [disabled]="saving()"
+                    (click)="cancelTransition()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            }
+          </section>
+
+          <section class="panel hr-surface hr-feature-panel">
+            <h2>Submitted CV</h2>
+
+            <p class="muted">This document is linked to the submitted application.</p>
+
+            <dl class="fields">
+              <div>
+                <dt>CV document ID</dt>
+                <dd class="identifier">{{ item.documentId }}</dd>
+              </div>
+            </dl>
+
+            <p class="notice">
+              Only the CV version submitted with this application can be accessed here. PDF files
+              support browser preview. DOCX files are downloaded.
+            </p>
+
+            <div class="cv-actions">
+              <a class="secondary hr-button hr-workflow-button hr-button--secondary" [routerLink]="['cv-review']">CV Review</a>
+              <a class="secondary hr-button hr-workflow-button hr-button--secondary" [routerLink]="['matching']">Matching</a>
+              <a class="secondary hr-button hr-workflow-button hr-button--secondary" [routerLink]="['ai-analysis']">AI analysis</a>
+              <button
+                type="button"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
+                (click)="openSubmittedCv()"
+                [disabled]="!canAccessSubmittedCv() || contentLoading()"
+              >
+                Open submitted CV
+              </button>
+
+              <button
+                type="button"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
+                (click)="downloadSubmittedCv()"
+                [disabled]="!canAccessSubmittedCv() || contentLoading()"
+              >
+                Download CV
+              </button>
+            </div>
+
+            @if (contentLoading()) {
+              <p class="muted" role="status">Retrieving authorized CV content...</p>
+            }
+
+            @if (contentError()) {
+              <p class="cv-error" role="alert">
+                {{ contentError() }}
+              </p>
+            }
+
+            @if (contentMessage()) {
+              <p class="notice" role="status">
+                {{ contentMessage() }}
+              </p>
+            }
+
+            @if (previewPdf(); as pdf) {
+              <section class="cv-preview">
+                <div class="cv-preview-heading">
+                  <h2>Submitted PDF preview</h2>
+
+                  <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary" (click)="closePreview()">
+                    Close preview
+                  </button>
+                </div>
+
+                <app-pdf-preview [pdf]="pdf" />
+
+                <p class="muted">
+                  Use Download CV to open a copy outside the preview.
+                </p>
+              </section>
+            }
+          </section>
+        </div>
+
+        <aside class="side-column">
+          <section class="panel hr-surface hr-feature-panel">
+            <h2>Application timeline</h2>
+
+            @if (timeline(); as history) {
+              @if (history.events.length === 0) {
+                <p class="muted">No timeline events available.</p>
+              } @else {
+                <ol class="timeline hr-workflow-timeline">
+                  @for (event of history.events; track event.eventId) {
+                    <li>
+                      <strong>{{ stageLabel(event.toStage) }}</strong>
+
+                      <small class="muted">
+                        {{ event.atUtc | date: 'medium' }}
+                      </small>
+
+                      @if (event.fromStage) {
+                        <p class="muted">
+                          Previous stage:
+                          {{ stageLabel(event.fromStage) }}
+                        </p>
+                      }
+
+                      @if (event.actorRole) {
+                        <p>
+                          <span class="field-label">Actor role:</span>
+                          {{ event.actorRole }}
+                        </p>
+                      }
+
+                      @if (event.actorUserId) {
+                        <p class="identifier">
+                          <span class="field-label">Actor ID:</span>
+                          {{ event.actorUserId }}
+                        </p>
+                      }
+
+                      @if (event.reason) {
+                        <div class="event-reason">
+                          <span class="field-label">Reason</span>
+                          <p>{{ event.reason }}</p>
+                        </div>
+                      }
+                    </li>
+                  }
+                </ol>
+              }
+            }
+          </section>
+        </aside>
+      </div>
+    }
+  </section>
+} @else {
+  <p role="alert">HR Manager access is required.</p>
+}

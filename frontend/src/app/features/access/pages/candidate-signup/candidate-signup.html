@@ -1,0 +1,197 @@
+<main class="access-page">
+  <aside class="brand-panel">
+    <a routerLink="/careers" class="brand" aria-label="HR360 careers">
+      HR<span>360</span>
+    </a>
+
+    <div class="brand-content">
+      <p class="eyebrow">BUILD YOUR FUTURE</p>
+      <h1 class="hr-page-heading hr-feature-heading">Your career.<br>Your next step.</h1>
+
+      <p class="brand-description">
+        Discover opportunities and manage your recruitment
+        journey in one place.
+      </p>
+
+      <ul class="benefits">
+        <li>Explore career opportunities</li>
+        <li>Manage your applications</li>
+        <li>Track your recruitment progress</li>
+      </ul>
+    </div>
+
+    <p class="brand-footer">HR360 · Candidate portal</p>
+  </aside>
+
+  <section class="form-panel">
+    <div class="form-container">
+      <p class="form-eyebrow">CANDIDATE PORTAL</p>
+
+      @if (completed()) {
+        <div class="success-panel" role="status">
+          <span class="success-icon" aria-hidden="true">✓</span>
+          <h2>Account created</h2>
+          <p>{{ successMessage() }}</p>
+          <p>
+            Check your inbox and spam folder for the verification
+            email. Delivery may take some time.
+          </p>
+
+          <a class="primary-button hr-button hr-workflow-button hr-button--primary" routerLink="/login">
+            Back to sign in
+          </a>
+
+          <a class="careers-link" routerLink="/resend-verification">
+            Request a new verification link
+          </a>
+        </div>
+      } @else {
+        <h2>Candidate Sign Up</h2>
+
+        <p class="subtitle">
+          Create your account to explore opportunities.
+        </p>
+
+        @if (error()) {
+          <div class="error-banner hr-feedback hr-feedback--error" role="alert">
+            {{ error() }}
+          </div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <fieldset [disabled]="busy()">
+            <div class="field">
+              <label for="full-name">Full name</label>
+
+              <input class="hr-input hr-workflow-input"
+                id="full-name"
+                type="text"
+                formControlName="fullName"
+                autocomplete="name"
+                maxlength="200"
+                placeholder="Enter your full name"
+                [attr.aria-invalid]="form.controls.fullName.touched && form.controls.fullName.invalid"
+                aria-describedby="full-name-error"
+              >
+
+              <div id="full-name-error">
+                @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+                  <p class="field-error hr-validation hr-workflow-validation">
+                    Enter a full name containing 2–200 characters.
+                  </p>
+                }
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="email">Email address</label>
+
+              <input class="hr-input hr-workflow-input"
+                id="email"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                maxlength="256"
+                placeholder="you@example.com"
+                [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+                aria-describedby="email-error"
+              >
+
+              <div id="email-error">
+                @if (form.controls.email.touched && form.controls.email.invalid) {
+                  <p class="field-error hr-validation hr-workflow-validation">Enter a valid email address.</p>
+                }
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="password">Password</label>
+
+              <div class="password-field">
+                <input class="hr-input hr-workflow-input"
+                  id="password"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  maxlength="128"
+                  placeholder="Create your password"
+                  [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+                  aria-describedby="password-hint password-error"
+                >
+
+                <button
+                  type="button"
+                  class="visibility-button hr-button hr-workflow-button hr-button--secondary"
+                  [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                  (click)="showPassword.set(!showPassword())"
+                >
+                  {{ showPassword() ? 'Hide' : 'Show' }}
+                </button>
+              </div>
+
+              <p id="password-hint" class="hint">
+                Use 8–128 characters, including uppercase,
+                lowercase, a number and a symbol.
+              </p>
+
+              <div id="password-error">
+                @if (form.controls.password.touched && form.controls.password.invalid) {
+                  <p class="field-error hr-validation hr-workflow-validation">
+                    Your password must meet the requirements above.
+                  </p>
+                }
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="confirm-password">Confirm password</label>
+
+              <div class="password-field">
+                <input class="hr-input hr-workflow-input"
+                  id="confirm-password"
+                  [type]="showConfirmation() ? 'text' : 'password'"
+                  formControlName="confirmPassword"
+                  autocomplete="new-password"
+                  maxlength="128"
+                  placeholder="Re-enter your password"
+                  [attr.aria-invalid]="form.controls.confirmPassword.touched && (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'))"
+                  aria-describedby="confirmation-error"
+                >
+
+                <button
+                  type="button"
+                  class="visibility-button hr-button hr-workflow-button hr-button--secondary"
+                  [attr.aria-label]="showConfirmation() ? 'Hide confirmation' : 'Show confirmation'"
+                  (click)="showConfirmation.set(!showConfirmation())"
+                >
+                  {{ showConfirmation() ? 'Hide' : 'Show' }}
+                </button>
+              </div>
+
+              <div id="confirmation-error">
+                @if (form.controls.confirmPassword.touched && (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'))) {
+                  <p class="field-error hr-validation hr-workflow-validation">
+                    Enter the same password again.
+                  </p>
+                }
+              </div>
+            </div>
+
+            <button class="primary-button hr-button hr-workflow-button hr-button--primary" type="submit">
+              {{ busy() ? 'Creating account…' : 'Create candidate account' }}
+            </button>
+          </fieldset>
+        </form>
+
+        <p class="signin-link">
+          Already have an account?
+          <a routerLink="/login">Sign in</a>
+        </p>
+
+        <a class="careers-link" routerLink="/careers">
+          Browse career opportunities
+        </a>
+      }
+    </div>
+  </section>
+</main>

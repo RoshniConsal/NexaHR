@@ -1,0 +1,459 @@
+<section class="invitations-page">
+  <header>
+    <span class="eyebrow">Administration</span>
+    <h1 class="hr-page-heading hr-feature-heading">Invitations</h1>
+    <p>Manage and track account invitations across HR360.</p>
+  </header>
+
+
+  <div class="detail-actions">
+    <button
+      type="button"
+      class="secondary hr-button hr-workflow-button hr-button--secondary"
+      [disabled]="loading() || saving()"
+      (click)="refreshList()"
+    >Refresh invitations</button>
+
+    <button
+      type="button"
+      class="primary hr-button hr-workflow-button hr-button--primary"
+      [disabled]="loading() || saving() || refreshRequired() || !isHrManager()"
+      (click)="beginIssue()"
+    >+ Issue invitation</button>
+  </div>
+
+  @if (actionSuccess()) {
+    <p class="success-message" role="status">
+      {{ actionSuccess() }}
+    </p>
+  }
+
+  @if (actionError()) {
+    <p class="error-message" role="alert">
+      {{ actionError() }}
+    </p>
+  }
+
+  @if (refreshRequired()) {
+    <p class="permission-note">
+      Refresh invitations successfully before attempting another change.
+    </p>
+  }
+
+  @if (action() === 'issue') {
+    <section class="panel detail-panel hr-surface hr-feature-panel">
+      <h2>Issue invitation</h2>
+
+      <form class="action-form" (ngSubmit)="submitAction()">
+        <label>
+          Email address
+          <input class="hr-input hr-workflow-input"
+            type="email"
+            name="issueEmail"
+            [(ngModel)]="issueEmail"
+            required
+            maxlength="256"
+            autocomplete="email"
+            [disabled]="saving()"
+          />
+        </label>
+
+        <label>
+          Account role
+          <select class="hr-input hr-workflow-input"
+            name="issueRole"
+            [(ngModel)]="issueRole"
+            required
+            [disabled]="saving()"
+          >
+            <option value="">Select role</option>
+
+            @for (item of allowedRoles(); track item) {
+              <option [value]="item">
+                {{ roleLabel(item) }}
+              </option>
+            }
+          </select>
+        </label>
+
+        @if (privilegeLoading()) {
+          <small>Checking elevated permissions…</small>
+        }
+
+        <p class="permission-note">
+          Invitations expire after seven days.
+          Email delivery is separate from invitation creation.
+        </p>
+
+        <div class="detail-actions">
+          <button
+            type="button"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="saving()"
+            (click)="cancelAction()"
+          >Cancel</button>
+
+          <button
+            type="submit"
+            class="primary hr-button hr-workflow-button hr-button--primary"
+            [disabled]="saving() || !issueEmail.trim() || !issueRole"
+          >
+            {{ saving() ? 'Creating…' : 'Create invitation' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="summary-card">
+    <span>Matching invitations</span>
+
+    <strong>
+      @if (loading() || error()) {
+        —
+      } @else {
+        {{ totalCount() }}
+      }
+    </strong>
+
+    <small>Based on your access and selected filters</small>
+  </section>
+
+  <section class="panel hr-surface hr-feature-panel">
+    <div class="panel-heading">
+      <h2>Account invitations</h2>
+      <p>Search and review invitation records.</p>
+    </div>
+
+    <form class="filters hr-feature-filters" (ngSubmit)="load()">
+      <label>
+        Search
+        <input class="hr-input hr-workflow-input"
+          name="search"
+          [(ngModel)]="search"
+          maxlength="256"
+          placeholder="Search by email"
+          [disabled]="loading() || saving()"
+        />
+      </label>
+
+      <label>
+        Role
+        <select class="hr-input hr-workflow-input"
+          name="role"
+          [(ngModel)]="role"
+          [disabled]="loading() || saving()"
+        >
+          <option value="">All roles</option>
+          <option value="Candidate">Candidate</option>
+          <option value="Employee">Employee</option>
+          <option value="HRManager">HR Manager</option>
+          <option value="CEO">CEO</option>
+        </select>
+      </label>
+
+      <label>
+        Status
+        <select class="hr-input hr-workflow-input"
+          name="status"
+          [(ngModel)]="status"
+          [disabled]="loading() || saving()"
+        >
+          <option value="">All statuses</option>
+
+          @for (item of statuses; track item) {
+            <option [value]="item">{{ item }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="filter-actions">
+        <button
+          type="submit"
+          class="primary hr-button hr-workflow-button hr-button--primary"
+          [disabled]="loading() || saving()"
+        >Search</button>
+
+        <button
+          type="button"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
+          [disabled]="loading() || saving()"
+          (click)="clearFilters()"
+        >Clear</button>
+      </div>
+    </form>
+
+    @if (loading()) {
+      <div class="state hr-feedback hr-feedback--loading" role="status">
+        Loading invitations…
+      </div>
+    } @else if (error()) {
+      <div class="state error hr-feedback hr-feedback--error" role="alert">
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
+          (click)="retry()"
+        >Retry</button>
+      </div>
+    } @else if (!invitations().length) {
+      <div class="state">
+        <h3>No invitations found</h3>
+        <p>Try changing your search or filters.</p>
+      </div>
+    } @else {
+      <div
+        class="table-wrap hr-table-wrapper hr-feature-table"
+        tabindex="0"
+        role="region"
+        aria-label="Account invitations table"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Email address</th>
+              <th scope="col">Role</th>
+              <th scope="col">Status</th>
+              <th scope="col">Issued</th>
+              <th scope="col">Expires</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (
+              invitation of invitations();
+              track invitation.invitationId
+            ) {
+              <tr>
+                <td>
+                  <strong class="email">
+                    {{ invitation.email }}
+                  </strong>
+                </td>
+
+                <td>{{ roleLabel(invitation.role) }}</td>
+
+                <td>
+                  <span
+                    class="status hr-workflow-badge"
+                    [class.pending]="invitation.status === 'Pending'"
+                    [class.accepted]="invitation.status === 'Accepted'"
+                    [class.expired]="invitation.status === 'Expired'"
+                    [class.revoked]="invitation.status === 'Revoked'"
+                  >
+                    {{ invitation.status }}
+                  </span>
+                </td>
+
+                <td>
+                  {{ invitation.createdAtUtc | date:'dd MMM yyyy' }}
+                </td>
+
+                <td>
+                  {{ invitation.expiresAtUtc | date:'dd MMM yyyy' }}
+                </td>
+
+                <td>
+                  <button
+                    type="button"
+                    class="secondary hr-button hr-workflow-button hr-button--secondary"
+                    [disabled]="saving()"\n                    (click)="openInvitation(invitation.invitationId)"
+                    [attr.aria-label]="'View invitation for ' + invitation.email"
+                  >View details</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (!loading() && !error() && totalCount() > 0) {
+      <footer class="pagination">
+        <span>
+          Page {{ page() }} of {{ totalPages() }}
+        </span>
+
+        <div>
+          <button
+            type="button"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="saving() || page() <= 1"
+            (click)="goToPage(page() - 1)"
+          >Previous</button>
+
+          <button
+            type="button"
+            class="secondary hr-button hr-workflow-button hr-button--secondary"
+            [disabled]="saving() || page() >= totalPages()"
+            (click)="goToPage(page() + 1)"
+          >Next</button>
+        </div>
+      </footer>
+    }
+  </section>
+
+  @if (selectedInvitation(); as invitation) {
+    <section
+      class="panel detail-panel hr-surface hr-feature-panel"
+      aria-labelledby="invitation-details"
+    >
+      <div class="detail-heading">
+        <div>
+          <h2 id="invitation-details">Invitation details</h2>
+          <p class="email">{{ invitation.email }}</p>
+        </div>
+
+        <button
+          type="button"
+          class="secondary hr-button hr-workflow-button hr-button--secondary"
+          [disabled]="saving()"\n          (click)="closeInvitation()"
+        >Close</button>
+      </div>
+
+      <dl class="detail-grid">
+        <div>
+          <dt>Email address</dt>
+          <dd>{{ invitation.email }}</dd>
+        </div>
+
+        <div>
+          <dt>Invited role</dt>
+          <dd>{{ roleLabel(invitation.role) }}</dd>
+        </div>
+
+        <div>
+          <dt>Status</dt>
+          <dd>{{ invitation.status }}</dd>
+        </div>
+
+        <div>
+          <dt>Issued at</dt>
+          <dd>{{ invitation.createdAtUtc | date:'medium' }}</dd>
+        </div>
+
+        <div>
+          <dt>Expires at</dt>
+          <dd>{{ invitation.expiresAtUtc | date:'medium' }}</dd>
+        </div>
+
+        <div>
+          <dt>Accepted at</dt>
+          <dd>
+            {{ invitation.acceptedAtUtc
+              ? (invitation.acceptedAtUtc | date:'medium')
+              : '—' }}
+          </dd>
+        </div>
+
+        <div>
+          <dt>Revoked at</dt>
+          <dd>
+            {{ invitation.revokedAtUtc
+              ? (invitation.revokedAtUtc | date:'medium')
+              : '—' }}
+          </dd>
+        </div>
+
+        <div>
+          <dt>Revocation reason</dt>
+          <dd>{{ invitation.revocationReason || '—' }}</dd>
+        </div>
+
+        <div>
+          <dt>Reissued invitation</dt>
+          <dd>
+            {{ invitation.reissuedFromInvitationId
+              ? 'Yes' : 'No' }}
+          </dd>
+        </div>
+      </dl>
+
+
+      @if (action() === 'reissue' || action() === 'revoke') {
+        <form
+          class="action-form"
+          (ngSubmit)="submitAction()"
+        >
+          <h3>
+            {{ action() === 'reissue'
+              ? 'Confirm reissue'
+              : 'Confirm revocation' }}
+          </h3>
+
+          <p>
+            {{ action() === 'reissue'
+              ? 'A replacement invitation will be created and previous unused invitations may be revoked.'
+              : 'The revoked invitation can no longer be accepted.' }}
+          </p>
+
+          <label>
+            Reason (required)
+            <textarea class="hr-input hr-workflow-input"
+              name="reason"
+              [(ngModel)]="reason"
+              required
+              minlength="3"
+              maxlength="500"
+              rows="4"
+              [disabled]="saving()"
+            ></textarea>
+          </label>
+
+          <small>{{ reason.length }}/500 characters</small>
+
+          <div class="detail-actions">
+            <button
+              type="button"
+              class="secondary hr-button hr-workflow-button hr-button--secondary"
+              [disabled]="saving()"
+              (click)="cancelAction()"
+            >Cancel</button>
+
+            <button class="hr-button hr-workflow-button hr-button--primary"
+              type="submit"
+              [class.primary]="action() === 'reissue'"
+              [class.danger]="action() === 'revoke'"
+              [disabled]="saving() || reason.trim().length < 3 || reason.length > 500"
+            >
+              {{ saving() ? 'Saving…' : 'Confirm action' }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="detail-actions">
+          @if (canReissue(invitation)) {
+            <button
+              type="button"
+              class="secondary hr-button hr-workflow-button hr-button--secondary"
+              [disabled]="saving() || loading() || refreshRequired()"
+              (click)="beginAction('reissue')"
+            >Reissue invitation</button>
+          }
+
+          @if (canRevoke(invitation)) {
+            <button
+              type="button"
+              class="danger hr-button hr-workflow-button hr-button--danger"
+              [disabled]="saving() || loading() || refreshRequired()"
+              (click)="beginAction('revoke')"
+            >Revoke invitation</button>
+          }
+        </div>
+
+        @if (invitation.status === 'Accepted') {
+          <p class="permission-note">
+            Accepted invitations cannot be reissued or revoked.
+          </p>
+        }
+      }
+
+      <p class="permission-note">
+        Invitation details reflect the last loaded server records.
+        Refresh the list to retrieve current information.
+      </p>
+    </section>
+  }
+</section>

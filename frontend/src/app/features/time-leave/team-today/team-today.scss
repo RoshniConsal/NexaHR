@@ -1,0 +1,217 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.team-page {
+  display: grid;
+  gap: 18px;
+  color: var(--hr-text);
+}
+
+.heading, .filters, .context, .pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.heading {
+  justify-content: space-between;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -.035em;
+}
+
+h2 {
+  font-size: 18px;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--hr-primary);
+  letter-spacing: .08em;
+  margin-bottom: 6px;
+}
+
+.muted, small, .context {
+  color: var(--hr-muted);
+}
+
+.context {
+  font-size: 13px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.metric, .panel {
+  min-width: 0;
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  box-shadow: var(--hr-shadow);
+  padding: 20px;
+}
+
+.metric {
+  display: grid;
+  gap: 8px;
+  border-top: 3px solid var(--hr-primary);
+}
+
+.metric span {
+  color: var(--hr-muted);
+  font-size: 13px;
+}
+
+.metric strong {
+  font-size: 27px;
+}
+
+.filters {
+  align-items: flex-end;
+  margin-top: 20px;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input, select, button {
+  box-sizing: border-box;
+  font: inherit;
+  border-radius: 8px;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid var(--hr-border);
+}
+
+input, select, .secondary {
+  background: var(--hr-surface);
+  color: var(--hr-text);
+}
+
+button {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.primary {
+  color: white;
+  background: var(--hr-primary);
+  border-color: var(--hr-primary);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th, td {
+  text-align: left;
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--hr-border);
+  white-space: nowrap;
+}
+
+th {
+  background: var(--hr-background);
+  color: var(--hr-muted);
+}
+
+td small {
+  display: block;
+}
+
+.status {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: var(--hr-background);
+  font-size: 12px;
+}
+
+.status[data-status="ClockedIn"],
+.status[data-status="ClockedOut"] {
+  background: #ecfdf3;
+  color: var(--hr-success);
+}
+
+.status[data-status="OnApprovedLeave"],
+.status[data-status="NotClockedIn"] {
+  background: #fffbeb;
+  color: var(--hr-warning);
+}
+
+.warning {
+  color: var(--hr-warning);
+}
+
+.error {
+  padding: 14px;
+  color: var(--hr-danger);
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+
+.empty {
+  padding: 28px 10px;
+  text-align: center;
+  color: var(--hr-muted);
+}
+
+.pagination {
+  margin-top: 16px;
+  justify-content: flex-end;
+  font-size: 13px;
+}
+
+@media (max-width: 1050px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .metric, .panel {
+    padding: 14px;
+  }
+
+  .metrics {
+    gap: 10px;
+  }
+
+  .filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  input, select {
+    width: 100%;
+  }
+}

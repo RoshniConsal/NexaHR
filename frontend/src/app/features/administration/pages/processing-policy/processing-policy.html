@@ -1,0 +1,300 @@
+<section class="policy-page">
+  <header class="heading hr-feature-toolbar">
+    <div>
+      <p class="eyebrow">Privacy governance</p>
+      <h1 class="hr-page-heading hr-feature-heading">Processing policy</h1>
+      <p class="muted">
+        Review data protection, retention rules and approval evidence.
+      </p>
+    </div>
+
+    <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+      [disabled]="loading() || saving()"
+      (click)="load()">
+      Refresh policy
+    </button>
+  </header>
+
+  <div class="notice warning" role="status">
+    <strong>Real data processing is disabled.</strong>
+    Policy configuration does not authorize or execute
+    deletion or anonymisation.
+  </div>
+
+  @if (error()) {
+    <div class="notice error hr-feedback hr-feedback--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (success()) {
+    <div class="notice success hr-feedback hr-feedback--success" role="status">{{ success() }}</div>
+  }
+
+  @if (loading()) {
+    <article class="panel hr-surface hr-feature-panel" role="status">
+      Loading processing policy...
+    </article>
+  } @else if (visiblePolicy(); as policy) {
+    <article class="panel hr-surface hr-feature-panel">
+      <div class="heading">
+        <h2>Policy overview</h2>
+        <span class="status hr-workflow-badge">
+          {{ policy.isConfigured ? 'Configured' : 'Not configured' }}
+        </span>
+      </div>
+
+      <dl class="details">
+        <div>
+          <dt>Current version</dt>
+          <dd>{{ policy.version ?? 'Not configured' }}</dd>
+        </div>
+        <div>
+          <dt>Access level</dt>
+          <dd>{{ policy.isRestricted ? 'Restricted view' : 'Governance view' }}</dd>
+        </div>
+        <div>
+          <dt>Real data processing</dt>
+          <dd>Disabled</dd>
+        </div>
+      </dl>
+    </article>
+
+    @if (policy.isRestricted) {
+      <article class="panel hr-surface hr-feature-panel">
+        <h2>Restricted policy access</h2>
+        <p class="muted">
+          Detailed governance information is available only
+          to authorized HR Managers.
+        </p>
+      </article>
+    } @else if (!editing()) {
+
+      @if (canEdit() && !saving() && !refreshRequired()) {
+        <nav class="panel governance-navigation"
+             aria-label="Privacy governance tools">
+
+          <h2>Governance tools</h2>
+
+          <p class="muted">
+            Review retention evidence and manage legal holds.
+            Real data processing remains disabled.
+          </p>
+
+          <div class="governance-links">
+            <a routerLink="/workspace/administration/retention-management">
+              Retention Management
+            </a>
+
+            <a routerLink="/workspace/administration/legal-holds">
+              Legal Holds
+            </a>
+          </div>
+        </nav>
+      }
+
+      @if (policy.isConfigured) {
+        <article class="panel hr-surface hr-feature-panel">
+          <h2>Retention configuration</h2>
+          <dl class="details">
+            <div>
+              <dt>Candidate records</dt>
+              <dd>{{ policy.candidateRetentionDays }} days</dd>
+              <dd>{{ policy.candidateRetentionAction }}</dd>
+            </div>
+            <div>
+              <dt>Employment records</dt>
+              <dd>{{ policy.employmentRetentionDays }} days</dd>
+              <dd>{{ policy.employmentRetentionAction }}</dd>
+            </div>
+            <div>
+              <dt>Audit records</dt>
+              <dd>{{ policy.auditRetentionDays }} days</dd>
+              <dd>{{ policy.auditRetentionAction }}</dd>
+            </div>
+          </dl>
+        </article>
+
+        <article class="panel hr-surface hr-feature-panel">
+          <h2>Processing and provider information</h2>
+          <dl class="details">
+            @for (field of textFields; track field.key) {
+              <div>
+                <dt>{{ field.label }}</dt>
+                <dd>{{ policy[field.key] ?? 'Not available' }}</dd>
+              </div>
+            }
+
+            <div>
+              <dt>Provider training allowed</dt>
+              <dd>
+                {{ policy.providerTrainingAllowed === null
+                  ? 'Not specified'
+                  : policy.providerTrainingAllowed ? 'Yes' : 'No' }}
+              </dd>
+            </div>
+          </dl>
+        </article>
+
+        <article class="panel hr-surface hr-feature-panel">
+          <h2>Approval evidence</h2>
+          <dl class="details">
+            <div>
+              <dt>Approving user ID</dt>
+              <dd>{{ policy.approvedByUserId ?? 'Not available' }}</dd>
+            </div>
+            <div>
+              <dt>Approved at (UTC)</dt>
+              <dd>{{ policy.approvedAtUtc ?? 'Not available' }}</dd>
+            </div>
+            <div>
+              <dt>Recorded by</dt>
+              <dd>{{ policy.recordedByUserId ?? 'Not available' }}</dd>
+            </div>
+            <div>
+              <dt>Created at (UTC)</dt>
+              <dd>{{ policy.createdAtUtc ?? 'Not available' }}</dd>
+            </div>
+          </dl>
+        </article>
+      }
+
+      @if (canEdit()) {
+        <div class="actions hr-feature-actions">
+          <button type="button" class="primary hr-button hr-workflow-button hr-button--primary"
+            (click)="beginEdit()">
+            {{ policy.isConfigured ? 'Create new policy version' : 'Configure policy' }}
+          </button>
+        </div>
+      }
+    } @else if (canEdit()) {
+      <form class="panel hr-surface hr-feature-panel" (ngSubmit)="submit()" novalidate>
+        <h2>Configure processing policy</h2>
+        <p class="muted">
+          Provide current retention rules and explicit approval evidence.
+        </p>
+
+        <fieldset [disabled]="saving()">
+          <h3>Retention rules</h3>
+
+          <div class="form-grid">
+            <label>
+              Candidate retention days *
+              <input class="hr-input hr-workflow-input" type="number" name="candidateDays"
+                min="1" max="36500" step="1" required
+                [(ngModel)]="draft.candidateRetentionDays">
+            </label>
+
+            <label>
+              Candidate retention action *
+              <select class="hr-input hr-workflow-input" name="candidateAction"
+                [(ngModel)]="draft.candidateRetentionAction" required>
+                <option value="">Select action</option>
+                <option value="Delete">Delete</option>
+                <option value="Anonymise">Anonymise</option>
+              </select>
+            </label>
+
+            <label>
+              Employment retention days *
+              <input class="hr-input hr-workflow-input" type="number" name="employmentDays"
+                min="1" max="36500" step="1" required
+                [(ngModel)]="draft.employmentRetentionDays">
+            </label>
+
+            <label>
+              Employment retention action *
+              <select class="hr-input hr-workflow-input" name="employmentAction"
+                [(ngModel)]="draft.employmentRetentionAction" required>
+                <option value="">Select action</option>
+                <option value="Delete">Delete</option>
+                <option value="Anonymise">Anonymise</option>
+              </select>
+            </label>
+
+            <label>
+              Audit retention days *
+              <input class="hr-input hr-workflow-input" type="number" name="auditDays"
+                min="1" max="36500" step="1" required
+                [(ngModel)]="draft.auditRetentionDays">
+            </label>
+
+            <label>
+              Audit retention action *
+              <select class="hr-input hr-workflow-input" name="auditAction"
+                [(ngModel)]="draft.auditRetentionAction" required>
+                <option value="">Select action</option>
+                <option value="Delete">Delete</option>
+                <option value="Anonymise">Anonymise</option>
+              </select>
+            </label>
+          </div>
+
+          <h3>Processing and provider details</h3>
+
+          <div class="form-grid">
+            @for (field of textFields; track field.key) {
+              <label>
+                {{ field.label }} *
+                <textarea class="hr-input hr-workflow-input"
+                  [name]="field.key"
+                  [maxlength]="field.max"
+                  [(ngModel)]="draft[field.key]"
+                  rows="3" required></textarea>
+                <small>{{ draft[field.key].length }} / {{ field.max }}</small>
+              </label>
+            }
+
+            <label>
+              Provider training allowed *
+              <select class="hr-input hr-workflow-input" name="training"
+                [(ngModel)]="draft.providerTrainingAllowed">
+                <option [ngValue]="null">Select an option</option>
+                <option [ngValue]="false">No</option>
+                <option [ngValue]="true">Yes</option>
+              </select>
+            </label>
+          </div>
+
+          <h3>Approval evidence</h3>
+
+          <div class="form-grid">
+            <label>
+              Approving user ID *
+              <input class="hr-input hr-workflow-input" name="approver" type="text"
+                maxlength="36" required
+                [(ngModel)]="draft.approvedByUserId">
+            </label>
+
+            <label>
+              Approval date and time (UTC) *
+              <input class="hr-input hr-workflow-input" name="approvedAt" type="datetime-local"
+                required [(ngModel)]="draft.approvedAtUtc">
+              <small>Enter UTC time, not local time.</small>
+            </label>
+          </div>
+
+          <label class="confirmation">
+            <input type="checkbox" name="confirmed"
+              [(ngModel)]="confirmed">
+            I confirm that the supplied approval evidence is accurate.
+          </label>
+
+          <footer class="actions">
+            <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+              (click)="cancel()">Cancel</button>
+            <button type="submit" class="primary hr-button hr-workflow-button hr-button--primary"
+              [disabled]="saving() || !confirmed">
+              {{ saving() ? 'Saving...' : 'Save policy version' }}
+            </button>
+          </footer>
+        </fieldset>
+      </form>
+    }
+  } @else {
+    <article class="panel hr-surface hr-feature-panel">
+      <h2>Policy unavailable</h2>
+      <p class="muted">Reload to retrieve the latest authorized policy.</p>
+      <button type="button" class="secondary hr-button hr-workflow-button hr-button--secondary"
+        (click)="load()">Try again</button>
+    </article>
+  }
+</section>

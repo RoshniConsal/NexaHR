@@ -1,0 +1,63 @@
+:host { display: block; min-width: 0; }
+h1, h2, p, dl, dd { margin: 0; overflow-wrap: anywhere; }
+h1 { font-size: clamp(1.6rem, 3vw, 2.25rem); letter-spacing: -0.035em; }
+h2 { font-size: 1.2rem; }
+.back { display: inline-block; margin-bottom: 14px; }
+.intro { color: var(--hr-muted); margin: 6px 0 20px; }
+.panel {
+  min-width: 0;
+  padding: clamp(14px, 3vw, 24px);
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius);
+  box-shadow: var(--hr-shadow);
+}
+.section, .section-note { margin-top: 14px; }
+.state { margin: 0 0 14px; }
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+dt, .muted { color: var(--hr-muted); }
+dt { font-size: 0.875rem; }
+.status {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 20px;
+  font-weight: 600;
+  color: var(--hr-warning);
+}
+.confirmed, .notice { color: var(--hr-success); }
+.notice, .error { margin: 8px 0; }
+.error { color: var(--hr-danger); }
+fieldset { min-width: 0; margin: 16px 0 0; padding: 0; border: 0; }
+legend { font-weight: 600; padding: 0; }
+.field { display: grid; gap: 6px; margin: 8px 0; max-width: 32rem; }
+.check { display: block; margin-top: 8px; }
+input[type='email'], input[type='text'], button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--hr-border);
+  border-radius: 8px;
+  background: var(--hr-surface);
+  color: var(--hr-text);
+}
+button { font-weight: 600; }
+button:not(:disabled):hover { border-color: var(--hr-primary); }
+.primary { background: var(--hr-primary); color: var(--hr-surface); }
+.primary:hover { background: var(--hr-primary-hover); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.public-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 16px;
+  background: var(--hr-background);
+}
+.public-card { width: min(100%, 33rem); border-top: 4px solid var(--hr-navy); }
+.brand { margin-bottom: 14px; color: var(--hr-primary); font-weight: 700; }

@@ -1,0 +1,280 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--hr-text);
+}
+
+.departments-page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+.page-heading, .panel-heading, .pagination, .actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+h1, h2, h3, p, dl, dd {
+  margin: 0;
+}
+
+h1 {
+  color: var(--hr-navy);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1rem; }
+
+.eyebrow {
+  color: var(--hr-primary);
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: .4rem;
+}
+
+.subtitle, .description {
+  color: var(--hr-muted);
+  font-size: .85rem;
+  line-height: 1.6;
+  margin-top: .35rem;
+  overflow-wrap: anywhere;
+}
+
+.panel {
+  min-width: 0;
+  background: var(--hr-surface);
+  border: 1px solid var(--hr-border);
+  border-radius: var(--hr-radius, 14px);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  box-shadow: var(--hr-shadow);
+}
+
+.panel-heading {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--hr-border);
+}
+
+.filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: .85rem;
+  padding-block: 1.25rem;
+}
+
+.search-field {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+label, dt {
+  display: block;
+  font-size: .85rem;
+  font-weight: 600;
+  margin-bottom: .45rem;
+}
+
+input[type='search'] {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--hr-border);
+  border-radius: 8px;
+  padding: .7rem;
+  background: var(--hr-surface);
+  color: var(--hr-text);
+  font: inherit;
+}
+
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 40px;
+  margin: 0;
+}
+
+input[type='checkbox'] {
+  accent-color: var(--hr-primary);
+}
+
+.button {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: .7rem 1rem;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--hr-primary);
+  color: white;
+}
+
+.secondary {
+  background: var(--hr-surface);
+  border-color: var(--hr-border);
+  color: var(--hr-text);
+}
+
+.button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+:where(button, input, .table-wrapper):focus-visible {
+  outline: 2px solid var(--hr-primary);
+  outline-offset: 2px;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 580px;
+  text-align: left;
+  font-size: .875rem;
+}
+
+th, td {
+  padding: .85rem;
+  border-bottom: 1px solid var(--hr-border);
+  vertical-align: middle;
+}
+
+th {
+  color: var(--hr-muted);
+  background: var(--hr-bg);
+}
+
+td:first-child {
+  max-width: 360px;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  display: inline-block;
+  padding: .3rem .65rem;
+  border-radius: 999px;
+  background: var(--hr-bg);
+  color: var(--hr-muted);
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.status.active {
+  background: #ecfdf3;
+  color: var(--hr-success);
+}
+
+.pagination {
+  padding-top: 1rem;
+}
+
+.state {
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+.state .button {
+  margin-top: 1rem;
+}
+
+.error { color: var(--hr-danger); }
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding-block: 1.25rem;
+}
+
+dt { color: var(--hr-muted); }
+
+dd { overflow-wrap: anywhere; }
+
+.full-width { grid-column: 1 / -1; }
+
+@media (max-width: 640px) {
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-heading > .button {
+    width: 100%;
+  }
+
+  .filters > .button {
+    flex: 1;
+  }
+}
+
+.action-form {
+  margin-top: 1rem;
+}
+
+.action-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.action-form label {
+  margin-top: 1rem;
+}
+
+.action-form input,
+.action-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: .7rem;
+  border: 1px solid var(--hr-border);
+  border-radius: 8px;
+  color: var(--hr-text);
+  background: var(--hr-surface);
+  font: inherit;
+}
+
+.action-form textarea {
+  resize: vertical;
+}
+
+.form-actions {
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.danger {
+  color: var(--hr-danger);
+  border-color: currentColor;
+  background: var(--hr-surface);
+}
+
+.notice {
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: .85rem;
+  font-size: .875rem;
+}
+
+.success {
+  color: var(--hr-success);
+}
+
+textarea:focus-visible {
+  outline: 2px solid var(--hr-primary);
+  outline-offset: 2px;
+}

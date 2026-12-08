@@ -1,0 +1,398 @@
+<section class="details-page">
+  <a class="back" routerLink="/workspace/recruitment/vacancies"> ← Back to vacancies </a>
+
+  @if (loading()) {
+    <section class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--loading" role="status">Loading vacancy details...</section>
+  } @else if (error()) {
+    <section class="panel hr-surface hr-feature-panel hr-feedback hr-feedback--error" role="alert">
+      <p class="error hr-validation hr-workflow-validation">{{ error() }}</p>
+      <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button" (click)="load()">Try again</button>
+    </section>
+  } @else if (vacancy(); as item) {
+    <header class="heading hr-toolbar hr-feature-toolbar">
+      <div>
+        <span class="eyebrow">RECRUITMENT</span>
+        <h1 class="hr-page-heading hr-feature-heading">{{ item.title }}</h1>
+        <p>{{ item.departmentName }} · {{ item.location }} · Revision {{ item.revision }}</p>
+      </div>
+
+      <span class="status hr-workflow-badge" [attr.data-status]="item.status">
+        {{ statusLabel(item.status) }}
+      </span>
+    </header>
+
+    @if (canEdit()) {
+      <div class="actions hr-feature-actions">
+        <a
+          class="secondary edit-link hr-button hr-workflow-button hr-button--secondary"
+          [routerLink]="['/workspace/recruitment/vacancies', item.vacancyId, 'edit']"
+        >
+          Edit vacancy
+        </a>
+      </div>
+    }
+
+    @if (canDecide() || canPublish() || canClose() || lifecycleAction()) {
+      <section class="panel lifecycle-panel hr-surface hr-feature-panel">
+        <h2>Vacancy actions</h2>
+
+        @if (!lifecycleAction()) {
+          <div class="actions hr-feature-actions">
+            @if (canDecide()) {
+              <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" (click)="openLifecycleAction('approve')">
+                Approve revision
+              </button>
+
+              <button type="button" class="danger-outline" (click)="openLifecycleAction('reject')">
+                Reject revision
+              </button>
+            }
+
+            @if (canPublish()) {
+              <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" (click)="openLifecycleAction('publish')">
+                Publish vacancy
+              </button>
+            }
+
+            @if (canClose()) {
+              <button type="button" class="danger-outline" (click)="openLifecycleAction('close')">
+                Close vacancy
+              </button>
+            }
+          </div>
+        }
+
+        @if (lifecycleAction(); as action) {
+          <section class="notice lifecycle-confirmation">
+            <h3>{{ lifecycleLabels[action] }}</h3>
+
+            <p>{{ item.title }} · Revision {{ item.revision }}</p>
+
+            @switch (action) {
+              @case ('approve') {
+                <p>Approve this exact revision. Approval does not publish the vacancy.</p>
+              }
+
+              @case ('reject') {
+                <p>Reject this exact revision. HR must revise and resubmit it.</p>
+              }
+
+              @case ('publish') {
+                <p>Publish this CEO-approved revision to public careers.</p>
+              }
+
+              @case ('close') {
+                <p>Close this published vacancy. It will no longer accept new applications.</p>
+              }
+            }
+
+            @if (action === 'approve' || action === 'reject' || action === 'close') {
+              <label for="lifecycle-comment">
+                {{
+                  action === 'approve'
+                    ? 'Approval comment (optional)'
+                    : action === 'reject'
+                      ? 'Rejection reason *'
+                      : 'Closure reason *'
+                }}
+              </label>
+
+              <textarea class="hr-input hr-workflow-input"
+                id="lifecycle-comment"
+                rows="4"
+                maxlength="2000"
+                [ngModel]="lifecycleComment()"
+                (ngModelChange)="lifecycleComment.set($event)"
+                [disabled]="saving()"
+                [required]="action !== 'approve'"
+              ></textarea>
+
+              <small> {{ lifecycleComment().length }} / 2000 </small>
+            }
+
+            <div class="actions hr-feature-actions">
+              <button
+                type="button"
+                class="secondary hr-button hr-workflow-button hr-button--secondary"
+                [disabled]="saving()"
+                (click)="cancelLifecycleAction()"
+              >
+                Cancel
+              </button>
+
+              <button class="hr-button hr-workflow-button hr-button--secondary"
+                type="button"
+                [class.primary]="action === 'approve' || action === 'publish'"
+                [class.danger-outline]="action === 'reject' || action === 'close'"
+                [disabled]="saving()"
+                (click)="confirmLifecycleAction()"
+              >
+                {{
+                  saving() ? 'Processing...' : 'Confirm ' + lifecycleLabels[action].toLowerCase()
+                }}
+              </button>
+            </div>
+          </section>
+        }
+      </section>
+    }
+
+    @if (success()) {
+      <div class="notice success" role="status">
+        {{ success() }}
+      </div>
+    }
+
+    @if (actionError()) {
+      <div class="notice error" role="alert">
+        {{ actionError() }}
+      </div>
+    }
+
+    @if (stale()) {
+      <section class="notice" role="alert">
+        <p>Reload the latest vacancy before making further changes.</p>
+        <button class="secondary hr-button hr-workflow-button hr-button--secondary" type="button" (click)="load()">Reload vacancy</button>
+      </section>
+    }
+
+    <section class="panel hr-surface hr-feature-panel">
+      <h2>Vacancy overview</h2>
+
+      <dl class="overview">
+        <div>
+          <dt>Department</dt>
+          <dd>{{ item.departmentName }}</dd>
+        </div>
+        <div>
+          <dt>Employment type</dt>
+          <dd>{{ employmentLabels[item.employmentType] }}</dd>
+        </div>
+        <div>
+          <dt>Work mode</dt>
+          <dd>{{ item.workMode }}</dd>
+        </div>
+        <div>
+          <dt>Openings</dt>
+          <dd>{{ item.openings }}</dd>
+        </div>
+        <div>
+          <dt>Minimum experience</dt>
+          <dd>
+            @if (item.minimumExperienceYears !== null) {
+              {{ item.minimumExperienceYears }}
+              {{ item.minimumExperienceYears === 1 ? 'year' : 'years' }}
+            } @else {
+              Not specified
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Closing date</dt>
+          <dd>
+            {{ item.closingDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="panel hr-surface hr-feature-panel">
+      <h2>Job description</h2>
+      <p class="preserve">{{ item.description }}</p>
+
+      <h2>Hiring reason</h2>
+      <p class="muted">Internal information</p>
+      <p class="preserve">{{ item.hiringReason }}</p>
+    </section>
+
+    <section class="panel hr-surface hr-feature-panel">
+      <h2>Job requirements</h2>
+
+      <div class="overview">
+        <div>
+          <h3>Required skills</h3>
+          <div class="skills">
+            @for (skill of item.requiredSkills; track skill) {
+              <span>{{ skill }}</span>
+            } @empty {
+              <p>No required skills specified.</p>
+            }
+          </div>
+        </div>
+
+        <div>
+          <h3>Preferred skills</h3>
+          <div class="skills">
+            @for (skill of item.preferredSkills; track skill) {
+              <span>{{ skill }}</span>
+            } @empty {
+              <p>No preferred skills specified.</p>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hr-surface hr-feature-panel">
+      <h2>Interview Scorecard</h2>
+      @if (interviewCriteria(item.criteria); as scorecard) {
+        @if (scorecard.length) {
+          <ul>
+            @for (criterion of scorecard; track criterion.criterionId) {
+              <li>{{ criterion.label }}</li>
+            }
+          </ul>
+        } @else {
+          <p>This revision has no interview scorecard. Add criteria to an editable revision before seeking approval.</p>
+        }
+      }
+    </section>
+
+    <section class="panel hr-surface hr-feature-panel">
+      <h2>Approval and publication</h2>
+
+      @if (item.submittedAtUtc) {
+        <p>
+          Submitted:
+          {{ item.submittedAtUtc | date: 'medium' }}
+        </p>
+      } @else {
+        <p>Current revision has not been submitted.</p>
+      }
+
+      @if (item.decision; as decision) {
+        <h3>CEO decision: {{ decision.decision }}</h3>
+        <p>{{ decision.atUtc | date: 'medium' }}</p>
+        @if (decision.comment) {
+          <p class="preserve">{{ decision.comment }}</p>
+        }
+      }
+
+      @if (item.publishedAtUtc) {
+        <p>
+          Recorded publication:
+          {{ item.publishedAtUtc | date: 'medium' }}
+        </p>
+      }
+
+      @if (item.closureReason) {
+        <h3>Closure reason</h3>
+        <p class="preserve">{{ item.closureReason }}</p>
+      }
+
+      @if (canSubmit() && !confirming()) {
+        <button class="primary hr-button hr-workflow-button hr-button--primary" type="button" (click)="requestSubmission()">
+          Submit for CEO approval
+        </button>
+      }
+
+      @if (confirming()) {
+        <div class="notice">
+          <h3>Confirm submission</h3>
+          <p>
+            Submit revision {{ item.revision }} for CEO approval? This revision cannot be edited
+            while approval is pending.
+          </p>
+
+          <div class="actions hr-feature-actions">
+            <button
+              type="button"
+              class="secondary hr-button hr-workflow-button hr-button--secondary"
+              [disabled]="saving()"
+              (click)="cancelSubmission()"
+            >
+              Cancel
+            </button>
+
+            <button type="button" class="primary hr-button hr-workflow-button hr-button--primary" [disabled]="saving()" (click)="submit()">
+              {{ saving() ? 'Submitting...' : 'Confirm submission' }}
+            </button>
+          </div>
+        </div>
+      }
+    </section>
+
+    @if (history(); as revisions) {
+      <section class="panel hr-surface hr-feature-panel">
+        <h2>Revision history</h2>
+        <p>
+          {{ revisions.totalRevisions }} recorded
+          {{ revisions.totalRevisions === 1 ? 'revision' : 'revisions' }}
+        </p>
+
+        @for (revision of revisions.revisions; track revision.vacancyRevisionId) {
+          <details class="revision">
+            <summary>
+              <strong>Revision {{ revision.revision }}</strong>
+              @if (revision.isCurrent) {
+                <span class="tag hr-workflow-badge">Current</span>
+              }
+              @if (revision.isPublishedRevision) {
+                <span class="tag hr-workflow-badge">Published revision</span>
+              }
+            </summary>
+
+            <div class="revision-content">
+              <h3>{{ revision.title }}</h3>
+              <p>{{ revision.departmentName }} · {{ revision.location }}</p>
+              <p>
+                {{ employmentLabels[revision.employmentType] }}
+                · {{ revision.workMode }}
+              </p>
+              <p>Openings: {{ revision.openings }}</p>
+              <p>
+                Minimum experience:
+                {{ revision.minimumExperienceYears ?? 'Not specified' }}
+              </p>
+              <p>
+                Closing date:
+                {{ revision.closingDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+              </p>
+              <p>Created: {{ revision.createdAtUtc | date: 'medium' }}</p>
+              <p>
+                Submitted:
+                {{
+                  revision.submittedAtUtc
+                    ? (revision.submittedAtUtc | date: 'medium')
+                    : 'Not submitted'
+                }}
+              </p>
+
+              <h3>Description</h3>
+              <p class="preserve">{{ revision.description }}</p>
+
+              <h3>Hiring reason</h3>
+              <p class="preserve">{{ revision.hiringReason }}</p>
+
+              <h3>Required skills</h3>
+              <p>{{ revision.requiredSkills.join(', ') || 'None' }}</p>
+
+              <h3>Preferred skills</h3>
+              <p>{{ revision.preferredSkills.join(', ') || 'None' }}</p>
+
+              <h3>Interview Scorecard</h3>
+              @for (criterion of interviewCriteria(revision.criteria); track criterion.criterionId) {
+                <p>{{ criterion.label }}</p>
+              } @empty {
+                <p>No interview criteria recorded.</p>
+              }
+
+              <h3>Other recorded criteria</h3>
+              @for (criterion of otherCriteria(revision.criteria); track criterion.criterionId) {
+                <p>{{ criterion.label }} · {{ criterion.kind }} · Weight {{ criterion.weight }}</p>
+              } @empty {
+                <p>No criteria recorded.</p>
+              }
+
+              @if (revision.decision; as decision) {
+                <h3>CEO decision: {{ decision.decision }}</h3>
+                <p>{{ decision.atUtc | date: 'medium' }}</p>
+                <p class="preserve">{{ decision.comment || 'No comment' }}</p>
+              }
+            </div>
+          </details>
+        }
+      </section>
+    }
+  }
+</section>
