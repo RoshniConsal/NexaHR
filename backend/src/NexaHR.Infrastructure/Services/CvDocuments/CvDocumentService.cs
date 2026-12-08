@@ -101,6 +101,7 @@ public sealed class CvDocumentService
                 path,
                 cancellationToken);
 
+            cancellationToken.ThrowIfCancellationRequested();
             var scannedAtUtc = DateTime.UtcNow;
 
             var scanStatus = scan.Status switch

@@ -145,6 +145,8 @@ builder.Services.AddScoped<CvExtractionProcessor>();
 builder.Services.AddHostedService<CvExtractionWorker>();
 builder.Services.AddScoped<ICvFileStorage, CvFileStorage>();
 builder.Services.AddScoped<ICvFileValidator, CvFileValidator>();
+builder.Services.AddOptions<ClamAvScannerOptions>()
+    .Bind(builder.Configuration.GetSection(ClamAvScannerOptions.SectionName));
 builder.Services.AddScoped<ICvMalwareScanner, ClamAvMalwareScanner>();
 
 // Package 3: Employee Management
