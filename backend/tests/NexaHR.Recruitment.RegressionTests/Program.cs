@@ -25,6 +25,10 @@ var tests = new (string Name, Action Run)[]
     ("Interview criteria leave deterministic skill matching unchanged", Matching),
 };
 
+tests = tests
+    .Concat(InitialAccountSetupRegressionChecks.Tests)
+    .ToArray();
+
 var failures = 0;
 foreach (var (name, run) in tests)
 {
