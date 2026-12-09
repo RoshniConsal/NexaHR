@@ -100,11 +100,11 @@
             <p class="consent-text">{{ policy.consentText }}</p>
           }
 
-          @if (!policy.realDataProcessingEnabled) {
-            <p class="notice">
-              Production AI processing is not enabled. Recording consent does not enable it.
-            </p>
-          }
+          <p class="notice">
+            AI analysis may be requested by authorized HR personnel only when the approved
+            policy, current candidate consent and backend authorization requirements are
+            satisfied. Recording consent does not itself start AI analysis.
+          </p>
 
           @if (policy.canGrant && !policy.granted) {
             <label class="check-row">

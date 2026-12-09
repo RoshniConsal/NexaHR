@@ -171,7 +171,7 @@ public sealed class CvExtractionService : ICvExtractionService
                 Version = checked((latest?.Version ?? 0) + 1),
                 SourceSha256Hash = document.Sha256Hash,
                 ParserVersion =
-                    CvStructuredFieldExtractorV2.ParserVersion,
+                    CvStructuredFieldExtractorV3.ParserVersion,
                 Status = CvExtractionStatuses.Queued,
                 CreatedAtUtc = DateTime.UtcNow
             };

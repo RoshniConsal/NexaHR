@@ -558,10 +558,22 @@ describe('Candidate application tracking', () => {
     expect(component.canChangeConsent(true)).toBe(false);
   });
 
-  it('does not claim production AI is enabled', () => {
+  it('explains AI authorization without claiming processing is disabled', () => {
     const fixture = startDetails();
 
-    expect(fixture.nativeElement.textContent).toContain('Production AI processing is not enabled');
+    const text = fixture.nativeElement.textContent;
+
+    expect(text).toContain(
+      'AI analysis may be requested by authorized HR personnel',
+    );
+
+    expect(text).toContain(
+      'Recording consent does not itself start AI analysis.',
+    );
+
+    expect(text).not.toContain(
+      'Production AI processing is not enabled',
+    );
   });
 
   it('blocks competing consent changes during withdrawal', () => {

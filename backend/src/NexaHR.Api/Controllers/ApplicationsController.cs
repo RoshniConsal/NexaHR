@@ -17,13 +17,16 @@ public sealed class ApplicationsController : ControllerBase
 {
     private readonly IApplicationService _service;
     private readonly IWebHostEnvironment _environment;
+    private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
 
     public ApplicationsController(
         IApplicationService service,
-        IWebHostEnvironment environment)
+        IWebHostEnvironment environment,
+        Microsoft.Extensions.Configuration.IConfiguration configuration)
     {
         _service = service;
         _environment = environment;
+        _configuration = configuration;
     }
 
     // API-072: Role-filtered application list.
@@ -178,7 +181,14 @@ public sealed class ApplicationsController : ControllerBase
         [FromBody] SubmitApplicationRequest request,
         CancellationToken cancellationToken)
     {
-        if (!_environment.IsDevelopment())
+        var submissionSetting = _configuration[
+            "Recruitment:ApplicationSubmission:Enabled"];
+
+        var submissionEnabled = submissionSetting is null
+            ? _environment.IsDevelopment()
+            : bool.TryParse(submissionSetting, out var enabled) && enabled;
+
+        if (!submissionEnabled)
         {
             return StatusCode(503, new
             {

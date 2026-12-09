@@ -274,13 +274,16 @@ if (initializeAccounts)
 
     try
     {
-        // Share the email worker's configuration validation.
+        // Use the same validation rules as the email worker.
+        // Validate before collecting passwords or creating accounts.
         if (!SmtpEmailSettings.TryCreate(
                 app.Configuration, out _, out var emailError))
         {
             Console.Error.WriteLine(
                 "Initial account setup requires valid email configuration.");
+
             Console.Error.WriteLine(emailError);
+
             Environment.ExitCode = 1;
             return;
         }
@@ -474,6 +477,13 @@ if (initializeAccounts)
 
         Console.Error.WriteLine(
             "Another operation may have completed. Verify database state before retrying.");
+
+        Environment.ExitCode = 1;
+    }
+    catch (NexaHR.Api.InitialAccountInputException exception)
+    {
+        Console.Error.WriteLine(
+            $"Initial account input rejected: {exception.Message}");
 
         Environment.ExitCode = 1;
     }
