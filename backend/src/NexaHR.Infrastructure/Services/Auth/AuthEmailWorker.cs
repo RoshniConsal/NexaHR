@@ -14,6 +14,8 @@ namespace NexaHR.Infrastructure.Services.Auth;
 
 public sealed class AuthEmailWorker : BackgroundService
 {
+    private const int MaximumDeliveryAttempts = 5;
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IConfiguration _configuration;
     private readonly IDataProtector _protector;
@@ -36,10 +38,26 @@ public sealed class AuthEmailWorker : BackgroundService
     protected override async Task ExecuteAsync(
         CancellationToken stoppingToken)
     {
-        if (!_configuration.GetValue<bool>("Email:Enabled"))
+        if (string.Equals(
+                _configuration["Email:Enabled"],
+                "false",
+                StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(
+                _configuration["Email:Enabled"]))
         {
             _logger.LogInformation(
                 "Authentication email worker disabled.");
+
+            return;
+        }
+
+        if (!SmtpEmailSettings.TryCreate(
+                _configuration, out var settings, out var error)
+            || settings is null)
+        {
+            _logger.LogWarning(
+                "Authentication email worker not started. {Reason}",
+                error);
 
             return;
         }
@@ -48,7 +66,7 @@ public sealed class AuthEmailWorker : BackgroundService
         {
             try
             {
-                await ProcessEmailsAsync(stoppingToken);
+                await ProcessEmailsAsync(settings, stoppingToken);
             }
             catch (OperationCanceledException)
                 when (stoppingToken.IsCancellationRequested)
@@ -68,6 +86,7 @@ public sealed class AuthEmailWorker : BackgroundService
     }
 
     private async Task ProcessEmailsAsync(
+        SmtpEmailSettings settings,
         CancellationToken cancellationToken)
     {
         using var scope = _scopeFactory.CreateScope();
@@ -77,12 +96,28 @@ public sealed class AuthEmailWorker : BackgroundService
 
         var now = DateTime.UtcNow;
 
+        await db.AuthEmailOutbox
+            .Where(e =>
+                e.SentAtUtc == null &&
+                e.ProtectedToken != string.Empty &&
+                (e.ExpiresAtUtc <= now ||
+                 e.AttemptCount >= MaximumDeliveryAttempts))
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(
+                        e => e.ProtectedToken,
+                        string.Empty)
+                    .SetProperty(
+                        e => e.NextAttemptAtUtc,
+                        (DateTime?)null),
+                cancellationToken);
+
         var messages = await db.AuthEmailOutbox
             .Where(e =>
                 e.SentAtUtc == null &&
                 e.ProtectedToken != string.Empty &&
                 e.ExpiresAtUtc > now &&
-                e.AttemptCount < 5 &&
+                e.AttemptCount < MaximumDeliveryAttempts &&
                 (e.NextAttemptAtUtc == null ||
                  e.NextAttemptAtUtc <= now))
             .OrderBy(e => e.CreatedAtUtc)
@@ -91,8 +126,17 @@ public sealed class AuthEmailWorker : BackgroundService
 
         foreach (var entry in messages)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             if (entry.ExpiresAtUtc <= DateTime.UtcNow)
+            {
+                entry.ProtectedToken = string.Empty;
+                entry.NextAttemptAtUtc = null;
+
+                await db.SaveChangesAsync(cancellationToken);
+
                 continue;
+            }
 
             try
             {
@@ -222,7 +266,20 @@ public sealed class AuthEmailWorker : BackgroundService
                     }
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (entry.ExpiresAtUtc <= DateTime.UtcNow)
+                {
+                    entry.ProtectedToken = string.Empty;
+                    entry.NextAttemptAtUtc = null;
+
+                    await db.SaveChangesAsync(cancellationToken);
+
+                    continue;
+                }
+
                 await SendEmailAsync(
+                    settings,
                     entry.RecipientEmail,
                     entry.EmailType,
                     token,
@@ -237,16 +294,40 @@ public sealed class AuthEmailWorker : BackgroundService
             {
                 throw;
             }
-            catch (Exception)
+            catch (Exception exception)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 entry.AttemptCount++;
 
-                entry.NextAttemptAtUtc =
-                    DateTime.UtcNow.AddMinutes(
-                        Math.Pow(2, entry.AttemptCount));
+                var retryAt = DateTime.UtcNow.AddMinutes(
+                    Math.Pow(2, entry.AttemptCount));
+
+                if (entry.AttemptCount >= MaximumDeliveryAttempts
+                    || retryAt >= entry.ExpiresAtUtc)
+                {
+                    entry.ProtectedToken = string.Empty;
+                    entry.NextAttemptAtUtc = null;
+                }
+                else
+                {
+                    entry.NextAttemptAtUtc = retryAt;
+                }
+
+                var category = exception switch
+                {
+                    TimeoutException => "DeliveryTimeout",
+                    SmtpException => "SmtpFailure",
+                    System.Security.Cryptography.CryptographicException
+                        => "TokenProtectionFailure",
+                    FormatException => "InvalidMessageFormat",
+                    _ => "ProcessingFailure"
+                };
 
                 _logger.LogWarning(
-                    "Authentication email delivery failed. Attempt {Attempt}.",
+                    "Authentication email delivery failed. " +
+                    "Category {Category}. Attempt {Attempt}.",
+                    category,
                     entry.AttemptCount);
             }
 
@@ -255,32 +336,12 @@ public sealed class AuthEmailWorker : BackgroundService
     }
 
     private async Task SendEmailAsync(
+        SmtpEmailSettings settings,
         string email,
         string emailType,
         string token,
         CancellationToken cancellationToken)
     {
-        var host = _configuration["Email:SmtpHost"]
-            ?? throw new InvalidOperationException(
-                "SMTP host missing.");
-
-        var sender = _configuration["Email:SenderEmail"]
-            ?? throw new InvalidOperationException(
-                "Sender email missing.");
-
-        var username = _configuration["Email:Username"]
-            ?? throw new InvalidOperationException(
-                "SMTP username missing.");
-
-        var password = _configuration["Email:Password"]
-            ?? throw new InvalidOperationException(
-                "SMTP password missing.");
-
-        var frontendUrl =
-            _configuration["Email:FrontendBaseUrl"]
-            ?? throw new InvalidOperationException(
-                "Frontend URL missing.");
-
         var (route, subject) = emailType switch
         {
             "VerifyEmail" => (
@@ -328,7 +389,7 @@ public sealed class AuthEmailWorker : BackgroundService
             token = parts[1];
         }
 
-        var link = $"{frontendUrl.TrimEnd('/')}/{route}" +
+        var link = $"{settings.FrontendBaseUrl}/{route}" +
             $"?email={Uri.EscapeDataString(email)}" +
             $"&token={Uri.EscapeDataString(token)}";
 
@@ -338,7 +399,7 @@ public sealed class AuthEmailWorker : BackgroundService
                 Uri.EscapeDataString(activationApplicationId);
         }
 
-        using var message = new MailMessage(sender, email);
+        using var message = new MailMessage(settings.SenderEmail, email);
 
         message.Subject = subject;
 
@@ -350,16 +411,33 @@ public sealed class AuthEmailWorker : BackgroundService
             "\n\nNexaHR Team";
 
         using var client = new SmtpClient(
-            host,
-            _configuration.GetValue<int>("Email:SmtpPort", 587))
+            settings.Host,
+            settings.Port)
         {
             EnableSsl = true,
             UseDefaultCredentials = false,
             Credentials = new NetworkCredential(
-                username, password)
+                settings.Username, settings.Password)
         };
 
-        await client.SendMailAsync(
-            message, cancellationToken);
+        using var deliveryCancellation =
+            CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken);
+
+        deliveryCancellation.CancelAfter(
+            TimeSpan.FromSeconds(settings.TimeoutSeconds));
+
+        try
+        {
+            await client.SendMailAsync(
+                message, deliveryCancellation.Token);
+        }
+        catch (OperationCanceledException)
+            when (!cancellationToken.IsCancellationRequested
+                && deliveryCancellation.IsCancellationRequested)
+        {
+            throw new TimeoutException(
+                "SMTP delivery deadline exceeded.");
+        }
     }
 }

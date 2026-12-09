@@ -2,15 +2,48 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
 
-## Development server
+## Local development
 
-To start a local development server, run:
+Run the frontend and backend on the same host, either Windows or Ubuntu WSL.
+
+From the repository root, start the API with its HTTP development profile:
 
 ```bash
-ng serve
+dotnet run --project backend/src/NexaHR.Api --launch-profile http
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+SQL Server and local JWT configuration are separate prerequisites for the API. Keep local settings and secrets outside committed source. Once the API is running, open [the development OpenAPI document](http://localhost:5293/openapi/v1.json) to check that the API responds. This check does not establish database readiness.
+
+From the `frontend` directory:
+
+```bash
+npm ci
+npm start
+```
+
+Open [the frontend](http://localhost:4200). The API listens at `http://localhost:5293`, and the frontend development server forwards `/api/**` to `http://127.0.0.1:5293`. If sign-in reports that the service is temporarily unavailable, first check the direct OpenAPI URL and the proxy error in the frontend terminal.
+
+### Override the development API target
+
+Set `NEXAHR_API_PROXY_TARGET` before starting Angular. Use a bare HTTP(S) origin with an explicit port. HTTP is restricted to loopback. Change the target only to a backend you trust because the proxy forwards login credentials and authorization headers. Angular reads the setting at startup.
+
+Bash, for an intentional HTTPS profile:
+
+```bash
+NEXAHR_API_PROXY_TARGET=https://localhost:7120 npm start
+```
+
+PowerShell, for the same HTTPS profile:
+
+```powershell
+$previous = $env:NEXAHR_API_PROXY_TARGET
+$env:NEXAHR_API_PROXY_TARGET = 'https://localhost:7120'
+try { npm start } finally { $env:NEXAHR_API_PROXY_TARGET = $previous }
+```
+
+The HTTPS profile also listens on HTTP, which can redirect away from the frontend origin. Set the proxy target directly to the HTTPS endpoint and ensure Node trusts its certificate and the certificate matches the hostname. For example, when needed, set `NODE_EXTRA_CA_CERTS` before starting Node to an approved PEM file containing the public development certificate or issuing CA. OS trust alone may not be reflected in Node's default CA store.
+
+When Angular runs in WSL and the API runs on Windows, NAT and mirrored networking have different reachability. In NAT mode, a Windows loopback-only backend may be unreachable from WSL. Use a reachable, approved HTTPS endpoint with a matching certificate trusted by Node for a non-loopback target. The override selects the endpoint but does not establish connectivity.
 
 ## Code scaffolding
 

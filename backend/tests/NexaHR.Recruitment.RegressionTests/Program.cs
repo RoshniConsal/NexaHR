@@ -11,6 +11,12 @@ using NexaHR.Domain.Entities;
 using NexaHR.Infrastructure.Persistence;
 using NexaHR.Infrastructure.Services.Vacancies;
 
+if (args is ["--cv-storage-restrictive-umask"])
+    return CvFileStorageRegressionChecks.RunRestrictiveUmaskChild();
+
+if (args is ["--scanner-fixture", .. var fixtureArgs])
+    return ClamAvScannerRegressionChecks.RunFixture(fixtureArgs);
+
 var tests = new (string Name, Action Run)[]
 {
     ("Scorecard builder maps normalized create input to the supplied revision", CreateCriteria),
@@ -24,6 +30,12 @@ var tests = new (string Name, Action Run)[]
     ("Internal authorization attributes and public DTOs match the scorecard contract", ScorecardVisibility),
     ("Interview criteria leave deterministic skill matching unchanged", Matching),
 };
+
+SmtpEmailRegressionChecks.Run();
+
+tests = tests
+    .Concat(InitialAccountSetupRegressionChecks.Tests)
+    .ToArray();
 
 var failures = 0;
 foreach (var (name, run) in tests)
@@ -41,7 +53,9 @@ foreach (var (name, run) in tests)
 }
 
 Console.WriteLine($"{tests.Length - failures}/{tests.Length} regression checks passed.");
-return failures == 0 ? 0 : 1;
+var storageFailures = CvFileStorageRegressionChecks.Run();
+var scannerFailures = await ClamAvScannerRegressionChecks.RunAsync();
+return failures + storageFailures + scannerFailures == 0 ? 0 : 1;
 
 static void Require(bool condition, string message)
 {
