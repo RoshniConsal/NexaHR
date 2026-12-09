@@ -58,7 +58,12 @@ describe('ActivationApiService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(),
-        { provide: AuthService, useValue: { accessToken, clear } },
+        { provide: AuthService, useValue: {
+          accessToken,
+          clear,
+          getSessionGeneration: () => 0,
+          isAuthenticated: () => true,
+        } },
         { provide: Router, useValue: { navigateByUrl: navigate } },
       ],
     });
