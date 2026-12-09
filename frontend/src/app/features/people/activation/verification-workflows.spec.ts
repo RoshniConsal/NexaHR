@@ -111,6 +111,7 @@ describe('Activation work-email verification', () => {
         ]),
         { provide: AuthService, useValue: {
           profile, isAuthenticated: () => profile() !== null,
+          getSessionGeneration: () => 0,
           accessToken: () => of(profile() ? 'test-bearer' : ''), clear: () => profile.set(null),
         } },
       ],

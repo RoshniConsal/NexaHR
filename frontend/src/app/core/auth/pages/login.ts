@@ -4,7 +4,7 @@ import {
 } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { TimeoutError, finalize } from 'rxjs';
 import { AuthService } from '../auth.service';
 import { BRAND } from '../../config/brand';
 
@@ -47,8 +47,20 @@ export class Login {
         void this.router.navigateByUrl('/workspace');
       },
       error: (error: unknown) => {
+        if (error instanceof TimeoutError) {
+          this.error.set(
+            'Sign-in timed out. Please try again shortly.'
+          );
+          return;
+        }
+
         if (error instanceof HttpErrorResponse) {
           const message = error.error?.message;
+          if ([502, 503, 504].includes(error.status)) {
+            this.error.set('The sign-in service is temporarily unavailable. Please try again shortly.');
+            return;
+          }
+
           this.error.set(
             error.status === 0
               ? 'Unable to connect. Please try again shortly.'

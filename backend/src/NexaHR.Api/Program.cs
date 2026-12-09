@@ -43,7 +43,26 @@ using NexaHR.Api.Extensions;
 using NexaHR.Application.Interfaces.Auth;
 using NexaHR.Infrastructure.Services.Auth;
 
-var builder = WebApplication.CreateBuilder(args);
+const string initializeAccountsCommand =
+    "--initialize-accounts";
+
+var initializeAccounts = args.Any(argument =>
+    argument.StartsWith(
+        initializeAccountsCommand,
+        StringComparison.OrdinalIgnoreCase));
+
+if (initializeAccounts &&
+    (args.Length != 1 ||
+     args[0] != initializeAccountsCommand))
+{
+    Console.Error.WriteLine(
+        "Initial account setup requires the exact standalone command.");
+    Environment.ExitCode = 1;
+    return;
+}
+
+var builder = WebApplication.CreateBuilder(
+    initializeAccounts ? Array.Empty<string>() : args);
 
 // Register API services
 builder.Services.AddControllers();
@@ -88,6 +107,7 @@ builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IInvitationService, InvitationService>();
 builder.Services.AddScoped<ICompanySettingsService, CompanySettingsService>();
 builder.Services.AddScoped<IAuthEmailService, AuthEmailService>();
+builder.Services.AddScoped<InitialAccountSetupService>();
 builder.Services.AddHostedService<AuthEmailWorker>();
 builder.Services.AddDataProtection();
 
@@ -145,6 +165,8 @@ builder.Services.AddScoped<CvExtractionProcessor>();
 builder.Services.AddHostedService<CvExtractionWorker>();
 builder.Services.AddScoped<ICvFileStorage, CvFileStorage>();
 builder.Services.AddScoped<ICvFileValidator, CvFileValidator>();
+builder.Services.AddOptions<ClamAvScannerOptions>()
+    .Bind(builder.Configuration.GetSection(ClamAvScannerOptions.SectionName));
 builder.Services.AddScoped<ICvMalwareScanner, ClamAvMalwareScanner>();
 
 // Package 3: Employee Management
@@ -226,6 +248,249 @@ builder.Services.AddScoped<
     NexaHR.Infrastructure.Services.Reports.ReportService>();
 
 var app = builder.Build();
+
+if (initializeAccounts)
+{
+    await using var setupApplication = app;
+
+    using var cancellation = new CancellationTokenSource();
+
+    var accountWritesMayBegin = 0;
+
+    ConsoleCancelEventHandler cancelHandler = (_, eventArgs) =>
+    {
+        if (Volatile.Read(ref accountWritesMayBegin) == 0)
+        {
+            // No account writes have started.
+            // Do not suppress normal terminal termination.
+            return;
+        }
+
+        eventArgs.Cancel = true;
+        cancellation.Cancel();
+    };
+
+    Console.CancelKeyPress += cancelHandler;
+
+    try
+    {
+        // Share the email worker's configuration validation.
+        if (!SmtpEmailSettings.TryCreate(
+                app.Configuration, out _, out var emailError))
+        {
+            Console.Error.WriteLine(
+                "Initial account setup requires valid email configuration.");
+            Console.Error.WriteLine(emailError);
+            Environment.ExitCode = 1;
+            return;
+        }
+
+        Console.WriteLine(
+            "Email configuration validation passed.");
+
+        Console.WriteLine(
+            "SMTP connectivity and delivery have not yet been verified.");
+
+        await using var scope =
+            app.Services.CreateAsyncScope();
+
+        // Initial account setup must use an explicitly
+        // confirmed, migrated and unused account database.
+        if (Console.IsInputRedirected ||
+            Console.IsOutputRedirected ||
+            Console.IsErrorRedirected)
+        {
+            Console.Error.WriteLine(
+                "Initial setup requires an interactive terminal.");
+
+            Environment.ExitCode = 1;
+            return;
+        }
+
+        var db = scope.ServiceProvider
+            .GetRequiredService<NexaHRDbContext>();
+
+        var sqlConnection =
+            new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(
+                connectionString);
+
+        var targetServer = sqlConnection.DataSource;
+        var targetDatabase = sqlConnection.InitialCatalog;
+
+        if (string.IsNullOrWhiteSpace(targetServer) ||
+            string.IsNullOrWhiteSpace(targetDatabase) ||
+            targetServer.Any(char.IsControl) ||
+            targetDatabase.Any(char.IsControl) ||
+            !string.IsNullOrWhiteSpace(
+                sqlConnection.AttachDBFilename) ||
+            new[] { "master", "model", "msdb", "tempdb" }
+                .Contains(
+                    targetDatabase,
+                    StringComparer.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine(
+                "An explicit application database is required.");
+
+            Environment.ExitCode = 1;
+            return;
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("INITIAL ACCOUNT DATABASE TARGET");
+        Console.WriteLine($"Configured server: {targetServer}");
+        Console.WriteLine($"Configured database: {targetDatabase}");
+
+        // Keep the verified connection open for the
+        // lifetime of this account initialization scope.
+        await db.Database.OpenConnectionAsync(
+            cancellation.Token);
+
+        var connectedDatabase = db.Database.GetDbConnection();
+
+        string? actualDatabase;
+
+        await using (var identityCommand =
+            connectedDatabase.CreateCommand())
+        {
+            identityCommand.CommandText = "SELECT DB_NAME()";
+            identityCommand.CommandTimeout = 10;
+
+            actualDatabase =
+                await identityCommand.ExecuteScalarAsync(
+                    cancellation.Token) as string;
+        }
+
+        if (string.IsNullOrWhiteSpace(actualDatabase) ||
+            actualDatabase.Any(char.IsControl) ||
+            !string.Equals(
+                actualDatabase,
+                targetDatabase,
+                StringComparison.Ordinal))
+        {
+            Console.Error.WriteLine(
+                "Connected database identity does not match the configured target.");
+
+            Environment.ExitCode = 1;
+            return;
+        }
+
+        Console.WriteLine(
+            $"Verified connected database: {actualDatabase}");
+
+        Console.WriteLine(
+            "Database identity verification passed.");
+
+        var pendingMigrations =
+            await db.Database.GetPendingMigrationsAsync(
+                cancellation.Token);
+
+        if (pendingMigrations.Any())
+        {
+            Console.Error.WriteLine(
+                "Apply the required database migrations before initial setup.");
+
+            Environment.ExitCode = 1;
+            return;
+        }
+
+        if (await db.Users.AnyAsync(cancellation.Token) ||
+            await db.Employees.AnyAsync(cancellation.Token) ||
+            await db.WorkEmailVerifications.AnyAsync(
+                cancellation.Token) ||
+            await db.ApplicationWorkEmailVerifications.AnyAsync(
+                cancellation.Token) ||
+            await db.AccountInvitations.AnyAsync(
+                cancellation.Token))
+        {
+            Console.Error.WriteLine(
+                "Initial setup requires an unused account database.");
+
+            Environment.ExitCode = 1;
+            return;
+        }
+
+        Console.WriteLine(
+            "Database account preflight validation passed.");
+
+        Console.Write(
+            "Type the exact database name to confirm the target: ");
+
+        var confirmedDatabase = Console.ReadLine();
+
+        cancellation.Token.ThrowIfCancellationRequested();
+
+        if (!string.Equals(
+                confirmedDatabase,
+                targetDatabase,
+                StringComparison.Ordinal))
+        {
+            Console.Error.WriteLine(
+                "Database confirmation did not match. Setup cancelled.");
+
+            Environment.ExitCode = 2;
+            return;
+        }
+
+        Console.WriteLine(
+            "Database target confirmed.");
+
+        var service = scope.ServiceProvider
+            .GetRequiredService<InitialAccountSetupService>();
+
+        var completed =
+            await NexaHR.Api.InitialAccountSetupConsole.RunAsync(
+                service,
+                targetDatabase,
+                () => Interlocked.Exchange(
+                    ref accountWritesMayBegin, 1),
+                cancellation.Token);
+
+        Environment.ExitCode = completed ? 0 : 2;
+    }
+    catch (OperationCanceledException)
+    {
+        Console.Error.WriteLine(
+            "Initial account setup cancelled. Verify database state before retrying.");
+
+        Environment.ExitCode = 2;
+    }
+    catch (Microsoft.Data.SqlClient.SqlException exception)
+        when (exception.Number == 1205)
+    {
+        Console.Error.WriteLine(
+            "Initial account setup encountered a database concurrency conflict.");
+
+        Console.Error.WriteLine(
+            "Another operation may have completed. Verify database state before retrying.");
+
+        Environment.ExitCode = 1;
+    }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException exception)
+        when (exception.InnerException is Microsoft.Data.SqlClient.SqlException
+            { Number: 1205 })
+    {
+        Console.Error.WriteLine(
+            "Initial account setup encountered a database concurrency conflict.");
+
+        Console.Error.WriteLine(
+            "Another operation may have completed. Verify database state before retrying.");
+
+        Environment.ExitCode = 1;
+    }
+    catch (Exception)
+    {
+        Console.Error.WriteLine(
+            "Initial account setup failed. Verify configuration and database state before retrying.");
+
+        Environment.ExitCode = 1;
+    }
+    finally
+    {
+        Console.CancelKeyPress -= cancelHandler;
+    }
+
+    return;
+}
 
 // Initialize configured application roles
 if (app.Configuration.GetValue<bool>(
