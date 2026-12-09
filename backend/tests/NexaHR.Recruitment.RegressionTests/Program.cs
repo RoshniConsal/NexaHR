@@ -31,11 +31,13 @@ var tests = new (string Name, Action Run)[]
     ("Interview criteria leave deterministic skill matching unchanged", Matching),
 };
 
-SmtpEmailRegressionChecks.Run();
-
 tests = tests
     .Concat(InitialAccountSetupRegressionChecks.Tests)
+    .Concat(ApplicationSubmissionRegressionChecks.Tests)
+    .Concat(CvStructuredExtractionRegressionChecks.Tests)
     .ToArray();
+
+SmtpEmailRegressionChecks.Run();
 
 var failures = 0;
 foreach (var (name, run) in tests)

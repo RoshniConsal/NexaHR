@@ -2,6 +2,15 @@ using NexaHR.Infrastructure.Identity;
 
 namespace NexaHR.Api;
 
+internal sealed class InitialAccountInputException
+    : Exception
+{
+    internal InitialAccountInputException(string message)
+        : base(message)
+    {
+    }
+}
+
 internal static class InitialAccountSetupConsole
 {
     private const int MaximumPasswordLength = 256;
@@ -16,7 +25,7 @@ internal static class InitialAccountSetupConsole
             Console.IsOutputRedirected ||
             Console.IsErrorRedirected)
         {
-            throw new InvalidOperationException(
+            throw new InitialAccountInputException(
                 "Initial setup requires an interactive terminal.");
         }
 
@@ -62,17 +71,22 @@ internal static class InitialAccountSetupConsole
             hrEmail,
             StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException(
+            throw new InitialAccountInputException(
                 "The two accounts require distinct email addresses.");
         }
 
-        if (string.Equals(
+        while (string.Equals(
             ceoPassword,
             hrPassword,
             StringComparison.Ordinal))
         {
-            throw new InvalidOperationException(
-                "The two accounts require different passwords.");
+            cancellationToken.ThrowIfCancellationRequested();
+
+            Console.Error.WriteLine(
+                "CEO and HR Manager must use different passwords.");
+
+            hrPassword = ReadConfirmedPassword(
+                "HR Manager password: ");
         }
 
         Console.WriteLine();
@@ -158,7 +172,7 @@ internal static class InitialAccountSetupConsole
             value.Length > maximumLength ||
             value.Any(char.IsControl))
         {
-            throw new InvalidOperationException(
+            throw new InitialAccountInputException(
                 "Invalid or missing account information.");
         }
 
@@ -186,21 +200,52 @@ internal static class InitialAccountSetupConsole
     private static string ReadConfirmedPassword(
         string prompt)
     {
-        var password = ReadHiddenPassword(prompt);
+        Console.WriteLine(
+            "Use at least 8 characters, uppercase and lowercase letters, a number and a special character.");
 
-        var confirmation = ReadHiddenPassword(
-            "Confirm password: ");
-
-        if (!string.Equals(
-            password,
-            confirmation,
-            StringComparison.Ordinal))
+        while (true)
         {
-            throw new InvalidOperationException(
-                "Password confirmation does not match.");
-        }
+            var password = ReadHiddenPassword(prompt);
 
-        return password;
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                Console.Error.WriteLine(
+                    "Password must not be empty or whitespace.");
+
+                continue;
+            }
+
+            if (password.Length < 8 ||
+                !password.Any(c => c >= 'A' && c <= 'Z') ||
+                !password.Any(c => c >= 'a' && c <= 'z') ||
+                !password.Any(c => c >= '0' && c <= '9') ||
+                !password.Any(c =>
+                    !(c >= 'A' && c <= 'Z') &&
+                    !(c >= 'a' && c <= 'z') &&
+                    !(c >= '0' && c <= '9')))
+            {
+                Console.Error.WriteLine(
+                    "Password does not meet the required security rules. Try again.");
+
+                continue;
+            }
+
+            var confirmation = ReadHiddenPassword(
+                "Confirm password: ");
+
+            if (!string.Equals(
+                password,
+                confirmation,
+                StringComparison.Ordinal))
+            {
+                Console.Error.WriteLine(
+                    "Password confirmation does not match. Try again.");
+
+                continue;
+            }
+
+            return password;
+        }
     }
 
     private static string ReadHiddenPassword(
@@ -245,7 +290,7 @@ internal static class InitialAccountSetupConsole
 
                 if (length == buffer.Length)
                 {
-                    throw new InvalidOperationException(
+                    throw new InitialAccountInputException(
                         "Password exceeds the permitted length.");
                 }
 
@@ -254,7 +299,7 @@ internal static class InitialAccountSetupConsole
 
             if (length == 0)
             {
-                throw new InvalidOperationException(
+                throw new InitialAccountInputException(
                     "Password must not be empty.");
             }
 
