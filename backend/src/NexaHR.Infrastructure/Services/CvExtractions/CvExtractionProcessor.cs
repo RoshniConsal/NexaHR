@@ -92,7 +92,9 @@ public sealed class CvExtractionProcessor
                 else if (run.ParserVersion !=
                          CvDocumentTextParser.ParserVersion &&
                          run.ParserVersion !=
-                         CvStructuredFieldExtractorV2.ParserVersion)
+                         CvStructuredFieldExtractorV2.ParserVersion &&
+                         run.ParserVersion !=
+                         CvStructuredFieldExtractorV3.ParserVersion)
                 {
                     failureCode = "parser_version_mismatch";
                 }
@@ -134,6 +136,12 @@ public sealed class CvExtractionProcessor
 
                             CvStructuredFieldExtractorV2.ParserVersion =>
                                 new CvStructuredFieldExtractorV2()
+                                    .Extract(
+                                        segments,
+                                        cancellationToken),
+
+                            CvStructuredFieldExtractorV3.ParserVersion =>
+                                new CvStructuredFieldExtractorV3()
                                     .Extract(
                                         segments,
                                         cancellationToken),
