@@ -69,6 +69,8 @@ describe('Invitation API security', () => {
             profile,
             accessToken,
             clear,
+            getSessionGeneration: () => 0,
+            isAuthenticated: () => profile() !== null,
           },
         },
         {
